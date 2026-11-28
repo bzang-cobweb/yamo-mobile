@@ -6,11 +6,15 @@ import type { LoginChannel, User } from '../types';
 /**
  * Le dernier moyen de connexion, gardé sur l'appareil après une connexion réussie (le « cookie » de la demande,
  * décision 2026-11-28-app-connexion-panneau) : le canal utilisé, l'e-mail et le numéro du compte (et leurs versions
- * masquées, les seules affichées), le pays du numéro, le prénom et le nom. Il propose « Bon retour » ; « Ce n'est pas
- * vous ? » l'efface. L'indicatif du numéro est gardé à part ({@link readLastPhoneCountry}) : il n'identifie personne et
+ * masquées, les seules affichées), le pays du numéro, le prénom et le nom. Il propose « Bon retour ». « Ce n'est pas
+ * vous ? » ne l'efface pas : seule une connexion réussie le remplace (décision 2026-11-28-app-memoire-gardee). Il est
+ * effacé quand son compte est supprimé, ou quand l'une des informations qu'il garde change (décision
+ * 2026-11-28-app-memoire-effacee). L'indicatif du numéro est gardé à part ({@link readLastPhoneCountry}) : il n'identifie personne et
  * reste l'indicatif par défaut du formulaire, même après « Ce n'est pas vous ? ».
  */
 export type LastSignIn = {
+  /** Le compte mémorisé ; absent d'une mémoire écrite avant qu'il soit gardé. */
+  user_id: number | null;
   channel: LoginChannel;
   email: string | null;
   email_masked: string | null;
@@ -59,7 +63,7 @@ export async function readLastPhoneCountry(): Promise<string | null> {
   }
 }
 
-/** « Ce n'est pas vous ? » : l'appareil oublie le dernier moyen (pas l'indicatif). */
+/** L'appareil oublie le dernier moyen (pas l'indicatif). */
 export async function clearLastSignIn(): Promise<void> {
   try {
     await removeItem(KEY);
@@ -68,8 +72,65 @@ export async function clearLastSignIn(): Promise<void> {
   }
 }
 
+/** Le compte est supprimé : l'appareil l'oublie, s'il est celui de la mémoire. */
+export async function forgetLastSignInOf(user: User): Promise<void> {
+  const memory = await readLastSignIn();
+  if (memory === null) {
+    return;
+  }
+  if (!belongsTo(memory, user)) {
+    return;
+  }
+  await clearLastSignIn();
+}
+
+/**
+ * Le compte vient de changer (profil enregistré, compte relu) : si l'une des informations gardées n'est plus la même
+ * (e-mail, numéro, prénom, nom), l'appareil oublie la mémoire de ce compte.
+ */
+export async function forgetLastSignInIfChanged(user: User): Promise<void> {
+  const memory = await readLastSignIn();
+  if (memory === null) {
+    return;
+  }
+  if (!belongsTo(memory, user)) {
+    return;
+  }
+  if (sameStoredInfo(memory, user)) {
+    return;
+  }
+  await clearLastSignIn();
+}
+
+/** La mémoire est celle de ce compte : par son identifiant, sinon (mémoire plus ancienne) par l'e-mail ou le numéro. */
+function belongsTo(memory: LastSignIn, user: User): boolean {
+  if (memory.user_id !== null) {
+    return memory.user_id === user.id;
+  }
+  if (memory.email !== null && memory.email === user.email) {
+    return true;
+  }
+
+  return memory.phone !== null && memory.phone === user.phone;
+}
+
+function sameStoredInfo(memory: LastSignIn, user: User): boolean {
+  if (memory.email !== (user.email ?? null)) {
+    return false;
+  }
+  if (memory.phone !== (user.phone ?? null)) {
+    return false;
+  }
+  if (memory.first_name !== user.first_name) {
+    return false;
+  }
+
+  return memory.last_name === user.last_name;
+}
+
 export function lastSignInFrom(user: User, channel: LoginChannel): LastSignIn {
   return {
+    user_id: user.id,
     channel,
     email: user.email,
     email_masked: user.email_masked ?? null,
@@ -114,6 +175,7 @@ function parse(value: unknown): LastSignIn | null {
   const text = (key: string) => (typeof memory[key] === 'string' ? (memory[key] as string) : null);
 
   const parsed: LastSignIn = {
+    user_id: typeof memory.user_id === 'number' ? memory.user_id : null,
     channel: memory.channel,
     email: text('email'),
     email_masked: text('email_masked'),

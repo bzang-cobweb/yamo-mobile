@@ -16,7 +16,7 @@ import { registerService } from '../services/RegisterService';
 import { sessionService } from '../services/SessionService';
 import type { Challenge, LoginChannel, Session, VerifyResult } from '../types';
 import { deviceName } from '../utils/device-name';
-import { channelOf, clearLastSignIn, loginValuesFor, readLastPhoneCountry, readLastSignIn, saveLastSignIn, type LastSignIn } from '../utils/last-sign-in';
+import { channelOf, loginValuesFor, readLastPhoneCountry, readLastSignIn, saveLastSignIn, type LastSignIn } from '../utils/last-sign-in';
 import { CodeForm } from './CodeForm';
 import { RestoreAccountPrompt } from './RestoreAccountPrompt';
 import { WelcomeBackStep } from './WelcomeBackStep';
@@ -160,7 +160,8 @@ export function AuthFlow({ onDone, frame }: Props) {
             }
           }}
           onNotYou={() => {
-            void clearLastSignIn();
+            // Le panneau oublie le compte mémorisé, l'appareil le garde : il n'est remplacé que par une connexion
+            // réussie avec un autre compte (décision 2026-11-28-app-memoire-gardee).
             setMemory(null);
             setStep({ kind: 'form' });
           }}

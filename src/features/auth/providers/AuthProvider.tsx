@@ -15,6 +15,7 @@ import { AuthContext } from '../context/AuthContext';
 import { logoutService } from '../services/LogoutService';
 import { profileService } from '../services/ProfileService';
 import type { AuthContextValue, Session, User } from '../types';
+import { forgetLastSignInIfChanged } from '../utils/last-sign-in';
 import { clearToken, readToken, saveToken } from '../utils/token-storage';
 
 const ME_KEY = ['auth', 'me'] as const;
@@ -95,6 +96,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [applyToken, meQuery.error]);
 
   const user = typeof token === 'string' ? (meQuery.data ?? null) : null;
+
+  // Le compte a changé (profil enregistré, compte relu) : une information gardée par la mémoire de l'appareil qui
+  // n'est plus la même l'efface (décision 2026-11-28-app-memoire-effacee).
+  useEffect(() => {
+    if (user !== null) {
+      void forgetLastSignInIfChanged(user);
+    }
+  }, [user]);
   const locale = user?.locale ?? guestLocale;
 
   // Langue des requêtes : messages et formulaires de l'API dans la langue de l'app.

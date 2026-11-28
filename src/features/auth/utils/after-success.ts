@@ -7,6 +7,7 @@ import { showToast } from '@/shared/components/Toast';
 import { AuthContext } from '../context/AuthContext';
 import { profileFormService, type ProfileSubmission } from '../services/ProfileFormService';
 import { verifyByCode } from './code-page';
+import { forgetLastSignInOf } from './last-sign-in';
 import { backToProfile, backWithNotice } from './profile-notice';
 
 /**
@@ -44,6 +45,10 @@ export function useSuccessHandlers(): SuccessHandlers {
     profile: backToProfile,
     signOut: async (message) => {
       Alert.alert(message);
+      // `sign-out` suit la suppression du compte : l'appareil l'oublie (décision 2026-11-28-app-memoire-effacee).
+      if (auth?.user) {
+        await forgetLastSignInOf(auth.user);
+      }
       await auth?.signOut();
     },
     ...overrides,

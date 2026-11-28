@@ -501,7 +501,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.getByTestId('auth-welcome-note')).toHaveTextContent('Nous allons vous envoyer un code par SMS pour vous connecter.');
   });
 
-  it('« Ce n’est pas vous ? » efface la mémoire et montre le formulaire, l’indicatif mémorisé par défaut', async () => {
+  it('« Ce n’est pas vous ? » montre le formulaire et garde la mémoire de l’appareil, l’indicatif mémorisé par défaut', async () => {
     await saveLastSignIn(user, 'email');
     jest.mocked(loginService.login).mockResolvedValue(bySms);
     await show();
@@ -510,9 +510,10 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await fireEvent.press(screen.getByTestId('auth-not-you'));
     await settle();
 
-    await expect(readLastSignIn()).resolves.toBeNull();
+    // L'appareil garde la mémoire : seule une connexion réussie avec un autre compte la remplace.
+    await expect(readLastSignIn()).resolves.toMatchObject({ channel: 'email', email: user.email });
     expect(screen.getByTestId('form-auth.login')).toBeTruthy();
-    // La mémoire effacée : le logo, comme sans mémoire.
+    // Le panneau l'oublie : le logo, comme sans mémoire.
     expect(screen.getByTestId('auth-logo')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('field-channel-option-phone'));
     await fireEvent.changeText(screen.getByTestId('field-phone'), '790000067');
@@ -520,6 +521,22 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await settle();
 
     expect(loginService.login).toHaveBeenCalledWith({ channel: 'phone', phone: '790000067', phone_country: 'CH' });
+  });
+
+  it('« Ce n’est pas vous ? », puis le panneau refermé et rouvert : « Bon retour » revient', async () => {
+    await saveLastSignIn(user, 'email');
+    await show();
+    await settle();
+
+    await fireEvent.press(screen.getByTestId('auth-not-you'));
+    await settle();
+    expect(screen.getByTestId('form-auth.login')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('auth-sheet-close'));
+    await act(async () => openAuthSheet());
+    await settle();
+
+    expect(screen.getByTestId('auth-welcome-title')).toBeTruthy();
   });
 
   it('« Envoyer un nouveau code » : le renvoi, le message dans le bandeau', async () => {
