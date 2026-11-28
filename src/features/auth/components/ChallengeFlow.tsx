@@ -67,7 +67,8 @@ export function ChallengeFlow({ form, record, start, onVerified, hideFormTitle =
 
 type CodeStepProps = {
   challenge: Challenge;
-  onBack: () => void;
+  /** Revenir au formulaire de l'opération ; absent (le panneau du code, qui se ferme par sa croix) : pas de retour. */
+  onBack?: () => void;
   onSubmit: (values: FormValues) => Promise<void>;
 };
 
@@ -79,13 +80,13 @@ type CodeStepProps = {
 export function CodeStep({ challenge, onBack, onSubmit }: CodeStepProps) {
   const { t } = useI18n();
   // Avec un en-tête de retour, sa flèche revient au formulaire ; sinon, un lien dans l'étape.
-  const hasBackHeader = useBackStep(true, onBack);
+  const hasBackHeader = useBackStep(onBack !== undefined, () => onBack?.());
 
   return (
     <View style={styles.step} testID="code-step">
       <FormLoader name="auth.code" params={{ challenge: challenge.challenge }} onSubmit={onSubmit} />
       <ResendCodeLink challenge={challenge} />
-      {!hasBackHeader && (
+      {onBack !== undefined && !hasBackHeader && (
         <Pressable accessibilityRole="button" style={styles.back} testID="code-back" onPress={onBack}>
           <ThemedText type="linkPrimary">← {t('auth.previousStep')}</ThemedText>
         </Pressable>

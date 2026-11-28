@@ -9,8 +9,10 @@ import * as filterStore from '@/features/list/utils/filters';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
+import { CodeSheetHost, closeCodeSheet, isCodeSheetOpen } from '../components/CodeSheet';
 import { AuthContext } from '../context/AuthContext';
 import { ProfileListScreen } from '../screens/ProfileListScreen';
+import { verificationService } from '../services/VerificationService';
 import type { AuthContextValue } from '../types';
 import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { currentToast, hideToast } from '@/shared/components/Toast';
@@ -56,6 +58,22 @@ jest.mock('expo-router', () => {
     useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
   };
 });
+
+// L'étape du code d'une action (contrat 2026-11-28-panneau-et-profil, point 7) : le formulaire `auth.code` remplacé par
+// un bouton qui envoie un code fixe, et qui montre le défi demandé ; la vérification simulée.
+jest.mock('@/features/form/components/FormLoader', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    FormLoader: ({ name, params, onSubmit }: { name: string; params?: Record<string, string>; onSubmit: (values: Record<string, string>) => Promise<void> }) => (
+      <Pressable testID={`submit-${name}`} onPress={() => onSubmit({ code: '123456' }).catch(() => undefined)}>
+        <Text testID={`params-${name}`}>{params?.challenge ?? ''}</Text>
+      </Pressable>
+    ),
+  };
+});
+jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn(), resend: jest.fn() } }));
+jest.mock('../utils/device-name', () => ({ deviceName: () => 'iPhone' }));
 
 const mockRequest = jest.fn();
 jest.mock('@/shared/api/ApiClient', () => ({ apiClient: { request: (...args: unknown[]) => mockRequest(...args) } }));
@@ -118,12 +136,16 @@ function list(items: ListItem[], overrides: Partial<ListDefinition> = {}): ListD
   };
 }
 
+const mockSetUser = jest.fn();
+
 async function renderScreen(props: Partial<ComponentProps<typeof ProfileListScreen>> = {}) {
-  const auth = { t: TEST_I18N.t };
+  const auth = { t: TEST_I18N.t, setUser: mockSetUser };
   await render(
     <I18nContext.Provider value={TEST_I18N}>
       <AuthContext.Provider value={auth as unknown as AuthContextValue}>
         <ProfileListScreen list="payments.cards" {...props} />
+        {/* Le panneau du code, posé au niveau de l'app. */}
+        <CodeSheetHost />
       </AuthContext.Provider>
     </I18nContext.Provider>,
   );
@@ -1014,4 +1036,78 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.queryByTestId('profile-list-quote-4')).toBeNull();
     });
   });
+
+  describe('une action qui envoie un code (contrat 2026-11-28-panneau-et-profil, point 7)', () => {
+    const challenge = { challenge: 'c-phone', channel: 'sms', destination: '+41 ••• 67' };
+    const verify = {
+      label: 'Vérifier',
+      style: 'primary' as const,
+      confirm: null,
+      submission: { method: 'POST', endpoint: '/v1/auth/me/phones/3/verify', destructive: false, success: { action: 'back', message: 'Numéro vérifié.' } },
+      form: null,
+      link: null,
+    };
+
+    afterEach(() => closeCodeSheet());
+
+    it('carte : le défi ouvre l’étape du code ; le code validé, le message servi et la liste rechargée', async () => {
+      mockList = list([item('3', { edit: null, delete: null, actions: [verify] })]);
+      mockRequest.mockResolvedValue(challenge);
+      const user = { id: 1, phone_verified: true };
+      jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'user', user } as never);
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-action-3-primary'));
+      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
+      expect(mockRequest).toHaveBeenCalledWith('/v1/auth/me/phones/3/verify', expect.objectContaining({ method: 'POST' }));
+      // Le formulaire générique du code, pour ce défi ; le renvoi, le même qu'à la connexion ; pas encore de message.
+      expect(within(screen.getByTestId('code-sheet')).getByTestId('params-auth.code')).toHaveTextContent('c-phone');
+      expect(screen.getByTestId('code-resend')).toHaveTextContent('Envoyer un nouveau code');
+      expect(currentToast()).toBeNull();
+      mockReload.mockClear();
+
+      await fireEvent.press(screen.getByTestId('submit-auth.code'));
+
+      expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', 'iPhone');
+      expect(mockSetUser).toHaveBeenCalledWith(user);
+      await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Numéro vérifié.', tone: 'success' }));
+      expect(mockReload).toHaveBeenCalled();
+      expect(isCodeSheetOpen()).toBe(false);
+      expect(screen.queryByTestId('code-sheet')).toBeNull();
+    });
+
+    it('carte : le panneau fermé avant le code, pas de message', async () => {
+      mockList = list([item('3', { edit: null, delete: null, actions: [verify] })]);
+      mockRequest.mockResolvedValue(challenge);
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-action-3-primary'));
+      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
+      await fireEvent.press(screen.getByTestId('code-sheet-close'));
+
+      await waitFor(() => expect(isCodeSheetOpen()).toBe(false));
+      expect(verificationService.verify).not.toHaveBeenCalled();
+      expect(currentToast()).toBeNull();
+    });
+
+    it('menu du haut : le défi ouvre l’étape du code ; le code validé, le message et le rechargement', async () => {
+      mockList = list([item('3')], { header_actions: [{ ...verify, label: 'Vérifier tout', submission: { ...verify.submission, success: { action: 'profile', message: 'Fait.' } } }] });
+      mockRequest.mockResolvedValue(challenge);
+      jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'user', user: { id: 1 } } as never);
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
+      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
+      expect(currentToast()).toBeNull();
+      mockReload.mockClear();
+
+      await fireEvent.press(screen.getByTestId('submit-auth.code'));
+
+      await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Fait.', tone: 'success' }));
+      expect(mockReload).toHaveBeenCalled();
+      expect(router.back).not.toHaveBeenCalled();
+    });
+  });
 });
+

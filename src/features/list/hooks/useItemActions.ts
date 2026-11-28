@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { verifyByCode } from '@/features/auth/components/CodeSheet';
 import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ApiError } from '@/shared/api/errors';
 import { showToast } from '@/shared/components/Toast';
@@ -22,7 +23,8 @@ type Options = {
 
 /**
  * Le geste d'un bouton de carte : demander confirmation s'il en a une, puis ouvrir
- * son panneau (`panel`), son formulaire, son écran (`link`), ou envoyer sa requête. Le message de l'envoi,
+ * son panneau (`panel`), son formulaire, son écran (`link`), ou envoyer sa requête (et son code, si elle en envoie un :
+ * le panneau du code, puis la liste rechargée). Le message de l'envoi,
  * réussite ou erreur (celle de l'API, « Ces dates chevauchent… », sinon générique), va dans
  * le bandeau flottant (décision 2026-11-21-bandeau-messages).
  */
@@ -68,8 +70,16 @@ export function useItemActions({ onDone, onPanel }: Options) {
     }
 
     try {
-      await profileFormService.submit(submission, {});
-      showToast(submission.success.message);
+      const result = await profileFormService.submit(submission, {});
+      // Un code envoyé (« Vérifier », « Supprimer » un numéro) : l'opération attend le code, dans son panneau ; le message
+      // une fois le code validé, rien s'il est fermé avant (contrat 2026-11-28-panneau-et-profil, point 7).
+      if (result.kind === 'challenge') {
+        if (await verifyByCode(result.challenge)) {
+          showToast(submission.success.message);
+        }
+      } else {
+        showToast(submission.success.message);
+      }
     } catch (error) {
       showToast(error instanceof ApiError ? (Object.values(error.errors)[0]?.[0] ?? error.message) : t('error.unknown'), 'danger');
     }

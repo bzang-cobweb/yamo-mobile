@@ -25,6 +25,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { Spacing } from '@/shared/theme/theme';
 
+import { verifyByCode } from '../components/CodeSheet';
 import { useAuth } from '../hooks/useAuth';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
 import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
@@ -186,7 +187,17 @@ export function ProfileListScreen({
         return;
       }
       try {
-        await profileFormService.submit(submission, {});
+        const result = await profileFormService.submit(submission, {});
+        // Un code envoyé : l'opération attend le code, dans son panneau ; fermé avant, rien n'est fait, la liste se
+        // recharge quand même (contrat 2026-11-28-panneau-et-profil, point 7).
+        if (result.kind === 'challenge') {
+          const verified = await verifyByCode(result.challenge);
+          if (!verified) {
+            await reload();
+
+            return;
+          }
+        }
       } catch {
         showToast(t('error.unknown'), 'danger');
 
