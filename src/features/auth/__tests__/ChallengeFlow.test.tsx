@@ -21,16 +21,18 @@ jest.mock('@/features/form/components/FormLoader', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    FormLoader: ({ name, onSubmit }: { name: string; onSubmit: (values: FormValues) => Promise<void> }) => (
+    FormLoader: ({ name, params, onSubmit }: { name: string; params?: Record<string, string>; onSubmit: (values: FormValues) => Promise<void> }) => (
       <Pressable testID={`submit-${name}`} onPress={() => onSubmit(name === 'auth.code' ? { code: '123456' } : { channel: 'email', email: 'a@b.c' }).catch(() => undefined)}>
         <Text>{name}</Text>
+        {/* Le défi demandé au formulaire générique du code (`auth.code?challenge=`). */}
+        {params?.challenge !== undefined && <Text testID={`params-${name}`}>{params.challenge}</Text>}
       </Pressable>
     ),
   };
 });
 
 const email: Challenge = { challenge: 'abc', channel: 'email', destination: 'j•••@example.com' };
-const sms: Challenge = { challenge: 'abc', channel: 'sms', destination: '+41 ••• 67' };
+const sms: Challenge = { challenge: 'def', channel: 'sms', destination: '+41 ••• 67' };
 
 async function renderFlow(onVerified = jest.fn().mockResolvedValue(undefined)) {
   const start = jest.fn().mockResolvedValue(email);
@@ -55,7 +57,9 @@ describe('ChallengeFlow', () => {
     await fireEvent.press(screen.getByTestId('submit-auth.login'));
 
     expect(start).toHaveBeenCalledWith({ channel: 'email', email: 'a@b.c' });
-    expect(screen.getByTestId('code-sent')).toHaveTextContent('Code envoyé à j•••@example.com.');
+    // Le formulaire générique du code, pour ce défi ; son sous-titre (servi) dit où le code est parti, pas de note locale.
+    expect(screen.getByTestId('params-auth.code')).toHaveTextContent('abc');
+    expect(screen.queryByTestId('code-sent')).toBeNull();
     expect(onVerified).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
@@ -71,7 +75,7 @@ describe('ChallengeFlow', () => {
     await fireEvent.press(screen.getByTestId('submit-auth.login'));
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
-    expect(screen.getByTestId('code-sent')).toHaveTextContent('Code envoyé à +41 ••• 67.');
+    expect(screen.getByTestId('params-auth.code')).toHaveTextContent('def');
     expect(onVerified).not.toHaveBeenCalled();
   });
 
@@ -90,6 +94,9 @@ describe('ChallengeFlow', () => {
     await renderFlow();
     await fireEvent.press(screen.getByTestId('submit-auth.login'));
 
+    // Le même texte et le même lien qu'à la connexion.
+    expect(screen.getByTestId('code-step')).toHaveTextContent(/Vous ne l'avez pas reçu \?/);
+    expect(screen.getByTestId('code-resend')).toHaveTextContent('Envoyer un nouveau code');
     jest.mocked(verificationService.resend).mockResolvedValueOnce(undefined);
     await fireEvent.press(screen.getByTestId('code-resend'));
     expect(verificationService.resend).toHaveBeenCalledWith(email);

@@ -11,7 +11,7 @@ import { Spacing } from '@/shared/theme/theme';
 import { verificationService } from '../services/VerificationService';
 import type { Challenge, VerifyResult } from '../types';
 import { deviceName } from '../utils/device-name';
-import { resendCode } from '../utils/resend-code';
+import { ResendCodeLink } from './ResendCodeLink';
 
 type Props = {
   /** Formulaire de la première étape (`auth.login`, `auth.register`, un formulaire du profil…). */
@@ -31,7 +31,7 @@ type Props = {
 
 /**
  * Opération vérifiée par code : le formulaire de l'opération, puis le formulaire
- * `auth.code` pour chaque code envoyé (« Code envoyé à … », renvoi possible).
+ * `auth.code?challenge=` pour chaque code envoyé (son sous-titre, servi, dit où le code est parti ; renvoi possible).
  * Rien n'est acquis avant que l'API ait validé le dernier code.
  */
 export function ChallengeFlow({ form, record, start, onVerified, hideFormTitle = false }: Props) {
@@ -71,36 +71,31 @@ type CodeStepProps = {
   onSubmit: (values: FormValues) => Promise<void>;
 };
 
-function CodeStep({ challenge, onBack, onSubmit }: CodeStepProps) {
+/**
+ * L'étape du code d'une opération du profil, ou d'une action de liste qui envoie un code : le formulaire générique
+ * `auth.code?challenge=` (sous-titre servi, sans bouton, envoyé dès le sixième chiffre : contrat
+ * 2026-11-28-panneau-et-profil), « Vous ne l'avez pas reçu ? Envoyer un nouveau code », le retour.
+ */
+export function CodeStep({ challenge, onBack, onSubmit }: CodeStepProps) {
   const { t } = useI18n();
   // Avec un en-tête de retour, sa flèche revient au formulaire ; sinon, un lien dans l'étape.
   const hasBackHeader = useBackStep(true, onBack);
 
-  // Le message du renvoi dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
-  const resend = () => resendCode(challenge, t);
-
   return (
-    <View style={styles.step}>
-      <ThemedText themeColor="textSecondary" testID="code-sent">
-        {t('auth.codeSent', { destination: challenge.destination })}
-      </ThemedText>
-      <FormLoader name="auth.code" onSubmit={onSubmit} />
-      <View style={styles.links}>
-        <Pressable accessibilityRole="button" testID="code-resend" onPress={resend}>
-          <ThemedText type="linkPrimary">{t('auth.resend')}</ThemedText>
+    <View style={styles.step} testID="code-step">
+      <FormLoader name="auth.code" params={{ challenge: challenge.challenge }} onSubmit={onSubmit} />
+      <ResendCodeLink challenge={challenge} />
+      {!hasBackHeader && (
+        <Pressable accessibilityRole="button" style={styles.back} testID="code-back" onPress={onBack}>
+          <ThemedText type="linkPrimary">← {t('auth.previousStep')}</ThemedText>
         </Pressable>
-        {!hasBackHeader && (
-          <Pressable accessibilityRole="button" testID="code-back" onPress={onBack}>
-            <ThemedText type="linkPrimary">← {t('auth.previousStep')}</ThemedText>
-          </Pressable>
-        )}
-      </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   step: { gap: Spacing.three },
-  links: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
+  back: { alignSelf: 'center' },
   hidden: { display: 'none' },
 });
