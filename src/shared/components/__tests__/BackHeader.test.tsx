@@ -100,4 +100,22 @@ describe('BackHeader', () => {
     expect(screen.getByTestId('back-header-link')).toBeTruthy();
     expect(screen.queryByTestId('back-header-close')).toBeNull();
   });
+
+  it('une page qui se ferme (`onClose`, la page du code) : la croix à droite, pas de flèche (décision 2026-11-28-app-page-du-code)', async () => {
+    const onClose = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>
+          <BackHeader title="Code de confirmation" onClose={onClose} />
+        </BackStackProvider>
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('back-header-title')).toHaveTextContent('Code de confirmation');
+    expect(screen.queryByTestId('back-header-link')).toBeNull();
+    expect(screen.getByTestId('back-header-close')).toHaveProp('accessibilityLabel', 'Fermer');
+    await fireEvent.press(screen.getByTestId('back-header-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+  });
 });

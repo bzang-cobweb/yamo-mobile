@@ -17,7 +17,6 @@ import { useCountry } from '@/features/country/context/CountryContext';
 import { CountryProvider } from '@/features/country/providers/CountryProvider';
 import { EntryScreen } from '@/features/country/screens/EntryScreen';
 import { AuthSheetHost } from '@/features/auth/components/AuthSheet';
-import { CodeSheetHost } from '@/features/auth/components/CodeSheet';
 import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { ConnectivityGate } from '@/shared/components/ConnectivityGate';
 import { ToastHost } from '@/shared/components/Toast';
@@ -102,6 +101,8 @@ function RootNavigator() {
           <Stack.Protected guard={user !== null}>
             {/* Un formulaire du profil, par-dessus les onglets (décision 2026-11-19-contrat-bouton-fixe-formulaires). */}
             <Stack.Screen name="profile/[form]" />
+            {/* Le code de confirmation du profil, après un formulaire ou une action de liste (décision 2026-11-28-app-page-du-code). */}
+            <Stack.Screen name="profile/code" />
             {/* Un sous-menu du profil (décision 2026-11-27-menu-profil-icones-sous-menus). */}
             <Stack.Screen name="profile/menu/[menu]" />
             {/* Une liste du profil, par-dessus les onglets, sans menu du bas (décision 2026-11-19-contrat-reservations-logements-profil). */}
@@ -125,8 +126,6 @@ function RootNavigator() {
       )}
       {/* Se connecter ou s'inscrire, dans un panneau ouvert depuis n'importe quel écran (décision 2026-11-28-app-connexion-panneau). */}
       {!isLoading && country.country !== null && <AuthSheetHost />}
-      {/* Le code demandé par une action de liste (« Vérifier » un numéro…), dans un panneau (contrat 2026-11-28-panneau-et-profil). */}
-      {!isLoading && <CodeSheetHost />}
       {/* Le bandeau des messages qui suivent une action, par-dessus tous les écrans (décision 2026-11-21-bandeau-messages). */}
       <ToastHost />
     </ConnectivityGate>

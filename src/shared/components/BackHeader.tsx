@@ -14,6 +14,11 @@ type Props = {
   title: string;
   /** Ce qui se pose à droite (le menu « ⋮ » d'une notification, décision 2026-11-27-notification-menu-info). */
   right?: ReactNode;
+  /**
+   * Une page qui se ferme au lieu de revenir (la page du code, décision 2026-11-28-app-page-du-code) : pas de flèche à
+   * gauche, une croix à droite qui appelle `onClose`.
+   */
+  onClose?: () => void;
 };
 
 /**
@@ -22,9 +27,10 @@ type Props = {
  * dans un formulaire à étapes, à partir de la 2e étape : elle ferme la page (décision
  * 2026-11-26-croix-etapes-seulement). La flèche revient
  * à l'étape précédente d'un formulaire à étapes, sinon à l'écran précédent
- * (`BackStackProvider`). Le placer hors du `ScrollView`.
+ * (`BackStackProvider`). Avec `onClose`, ni flèche ni `right` : la seule croix, qui ferme la page. Le placer hors du
+ * `ScrollView`.
  */
-export function BackHeader({ title, right }: Props) {
+export function BackHeader({ title, right, onClose }: Props) {
   const theme = useTheme();
   const { t } = useI18n();
   const back = useBack();
@@ -32,6 +38,17 @@ export function BackHeader({ title, right }: Props) {
   // 2026-11-26-croix-etapes-seulement).
   const formStep = useCurrentFormStep();
   const closable = formStep !== null && formStep >= 1;
+
+  if (onClose !== undefined) {
+    return (
+      <View testID="back-header" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
+        <ThemedText type="smallBold" numberOfLines={1} style={styles.title} accessibilityRole="header" testID="back-header-title">
+          {title}
+        </ThemedText>
+        <CloseButton label={t('nav.close')} color={theme.text} onPress={onClose} />
+      </View>
+    );
+  }
 
   return (
     <View
@@ -50,18 +67,17 @@ export function BackHeader({ title, right }: Props) {
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={20} tintColor={theme.text} />
       </Pressable>
       {right && !closable && <View style={styles.right}>{right}</View>}
-      {closable && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('nav.close')}
-          testID="back-header-close"
-          onPress={() => router.back()}
-          hitSlop={12}
-          style={styles.close}>
-          <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor={theme.text} />
-        </Pressable>
-      )}
+      {closable && <CloseButton label={t('nav.close')} color={theme.text} onPress={() => router.back()} />}
     </View>
+  );
+}
+
+/** La croix de droite, qui ferme la page. */
+function CloseButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID="back-header-close" onPress={onPress} hitSlop={12} style={styles.close}>
+      <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor={color} />
+    </Pressable>
   );
 }
 

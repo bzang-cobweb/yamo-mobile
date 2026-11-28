@@ -71,6 +71,7 @@ export const TEST_MESSAGES: Messages = {
   'nav.back': 'Retour',
   'nav.close': 'Fermer',
   'auth.previousStep': 'Étape précédente',
+  'auth.confirmationCode': 'Code de confirmation',
   'auth.signIn': 'Se connecter',
   'auth.signInOrUp': "Se connecter ou s'inscrire",
   'auth.panel.signIn': 'Se connecter',

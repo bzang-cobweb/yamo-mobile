@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { Alert, type AlertButton } from 'react-native';
 
@@ -9,14 +9,15 @@ import * as filterStore from '@/features/list/utils/filters';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
-import { CodeSheetHost, closeCodeSheet, isCodeSheetOpen } from '../components/CodeSheet';
 import { AuthContext } from '../context/AuthContext';
+import { CodeScreen } from '../screens/CodeScreen';
 import { ProfileListScreen } from '../screens/ProfileListScreen';
 import { verificationService } from '../services/VerificationService';
 import type { AuthContextValue } from '../types';
 import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { currentToast, hideToast } from '@/shared/components/Toast';
 
+import { isCodePageOpen, settleCodePage } from '../utils/code-page';
 import { backWithNotice } from '../utils/profile-notice';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
@@ -59,7 +60,7 @@ jest.mock('expo-router', () => {
   };
 });
 
-// L'étape du code d'une action (contrat 2026-11-28-panneau-et-profil, point 7) : le formulaire `auth.code` remplacé par
+// La page du code d'une action (décision 2026-11-28-app-page-du-code) : le formulaire `auth.code` remplacé par
 // un bouton qui envoie un code fixe, et qui montre le défi demandé ; la vérification simulée.
 jest.mock('@/features/form/components/FormLoader', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -138,14 +139,30 @@ function list(items: ListItem[], overrides: Partial<ListDefinition> = {}): ListD
 
 const mockSetUser = jest.fn();
 
+/** La page du code (`/profile/code`), par-dessus la liste : montée par `router.push`, démontée par `router.back`. */
+function CodeRoute() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    jest.mocked(router.push).mockImplementation((href) => {
+      if (href === '/profile/code') {
+        setOpen(true);
+      }
+    });
+    jest.mocked(router.back).mockImplementation(() => setOpen(false));
+  }, []);
+
+  return open ? <CodeScreen /> : null;
+}
+
 async function renderScreen(props: Partial<ComponentProps<typeof ProfileListScreen>> = {}) {
   const auth = { t: TEST_I18N.t, setUser: mockSetUser };
   await render(
     <I18nContext.Provider value={TEST_I18N}>
       <AuthContext.Provider value={auth as unknown as AuthContextValue}>
         <ProfileListScreen list="payments.cards" {...props} />
-        {/* Le panneau du code, posé au niveau de l'app. */}
-        <CodeSheetHost />
+        {/* La route de la page du code. */}
+        <CodeRoute />
       </AuthContext.Provider>
     </I18nContext.Provider>,
   );
@@ -1037,7 +1054,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     });
   });
 
-  describe('une action qui envoie un code (contrat 2026-11-28-panneau-et-profil, point 7)', () => {
+  describe('une action qui envoie un code : la page du code (décision 2026-11-28-app-page-du-code)', () => {
     const challenge = { challenge: 'c-phone', channel: 'sms', destination: '+41 ••• 67' };
     const verify = {
       label: 'Vérifier',
@@ -1048,9 +1065,11 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       link: null,
     };
 
-    afterEach(() => closeCodeSheet());
+    afterEach(async () => {
+      await act(async () => settleCodePage(null));
+    });
 
-    it('carte : le défi ouvre l’étape du code ; le code validé, le message servi et la liste rechargée', async () => {
+    it('carte : le défi ouvre la page du code ; le code validé, retour à la liste, le message servi et la liste rechargée', async () => {
       mockList = list([item('3', { edit: null, delete: null, actions: [verify] })]);
       mockRequest.mockResolvedValue(challenge);
       const user = { id: 1, phone_verified: true };
@@ -1058,10 +1077,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await renderScreen();
 
       await fireEvent.press(screen.getByTestId('profile-list-action-3-primary'));
-      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
+      await waitFor(() => expect(isCodePageOpen()).toBe(true));
       expect(mockRequest).toHaveBeenCalledWith('/v1/auth/me/phones/3/verify', expect.objectContaining({ method: 'POST' }));
-      // Le formulaire générique du code, pour ce défi ; le renvoi, le même qu'à la connexion ; pas encore de message.
-      expect(within(screen.getByTestId('code-sheet')).getByTestId('params-auth.code')).toHaveTextContent('c-phone');
+      // Une page, pas un panneau : « Code de confirmation », la croix ; le formulaire générique du code, pour ce défi ;
+      // le renvoi, le même qu'à la connexion ; pas encore de message.
+      expect(router.push).toHaveBeenCalledWith('/profile/code');
+      expect(screen.queryByTestId('code-sheet')).toBeNull();
+      expect(screen.getByText('Code de confirmation')).toBeTruthy();
+      expect(within(screen.getByTestId('code-step')).getByTestId('params-auth.code')).toHaveTextContent('c-phone');
       expect(screen.getByTestId('code-resend')).toHaveTextContent('Envoyer un nouveau code');
       expect(currentToast()).toBeNull();
       mockReload.mockClear();
@@ -1070,27 +1093,33 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
       expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', 'iPhone');
       expect(mockSetUser).toHaveBeenCalledWith(user);
+      expect(router.back).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Numéro vérifié.', tone: 'success' }));
       expect(mockReload).toHaveBeenCalled();
-      expect(isCodeSheetOpen()).toBe(false);
-      expect(screen.queryByTestId('code-sheet')).toBeNull();
+      expect(isCodePageOpen()).toBe(false);
+      expect(screen.queryByTestId('code-step')).toBeNull();
     });
 
-    it('carte : le panneau fermé avant le code, pas de message', async () => {
+    it('carte : la croix ferme la page sans valider, pas de message, la liste rechargée', async () => {
       mockList = list([item('3', { edit: null, delete: null, actions: [verify] })]);
       mockRequest.mockResolvedValue(challenge);
       await renderScreen();
 
       await fireEvent.press(screen.getByTestId('profile-list-action-3-primary'));
-      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
-      await fireEvent.press(screen.getByTestId('code-sheet-close'));
+      await waitFor(() => expect(isCodePageOpen()).toBe(true));
+      mockReload.mockClear();
+      // La seule croix : celle de la page du code (la liste n'en a pas).
+      await fireEvent.press(screen.getByTestId('back-header-close'));
 
-      await waitFor(() => expect(isCodeSheetOpen()).toBe(false));
+      await waitFor(() => expect(isCodePageOpen()).toBe(false));
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('code-step')).toBeNull();
       expect(verificationService.verify).not.toHaveBeenCalled();
       expect(currentToast()).toBeNull();
+      await waitFor(() => expect(mockReload).toHaveBeenCalled());
     });
 
-    it('menu du haut : le défi ouvre l’étape du code ; le code validé, le message et le rechargement', async () => {
+    it('menu du haut : le défi ouvre la page du code ; le code validé, le message et le rechargement', async () => {
       mockList = list([item('3')], { header_actions: [{ ...verify, label: 'Vérifier tout', submission: { ...verify.submission, success: { action: 'profile', message: 'Fait.' } } }] });
       mockRequest.mockResolvedValue(challenge);
       jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'user', user: { id: 1 } } as never);
@@ -1098,7 +1127,8 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
-      await waitFor(() => expect(isCodeSheetOpen()).toBe(true));
+      await waitFor(() => expect(isCodePageOpen()).toBe(true));
+      expect(router.push).toHaveBeenCalledWith('/profile/code');
       expect(currentToast()).toBeNull();
       mockReload.mockClear();
 
@@ -1106,7 +1136,8 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
       await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Fait.', tone: 'success' }));
       expect(mockReload).toHaveBeenCalled();
-      expect(router.back).not.toHaveBeenCalled();
+      // Le seul retour : celui de la page du code (la suite « profile » ne ferme pas la liste).
+      expect(router.back).toHaveBeenCalledTimes(1);
     });
   });
 });

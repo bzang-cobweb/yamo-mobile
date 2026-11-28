@@ -1,18 +1,23 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
 import type { FormDefinition, FormValues } from '@/features/form/types';
+import { I18nContext } from '@/shared/i18n/I18nContext';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 
 import { AuthContext } from '../context/AuthContext';
+import { CodeScreen } from '../screens/CodeScreen';
 import { ProfileFormScreen } from '../screens/ProfileFormScreen';
 import { verificationService } from '../services/VerificationService';
 import type { AuthContextValue } from '../types';
 import { currentToast, hideToast } from '@/shared/components/Toast';
+import { isCodePageOpen, settleCodePage } from '../utils/code-page';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), canGoBack: () => true } , useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true } , useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -39,7 +44,10 @@ jest.mock('@/features/form/components/FormLoader', () => {
 
   return {
     FormLoader: ({ name, record, onSubmit }: { name: string; record?: string; onSubmit: (values: FormValues) => Promise<void> }) => (
-      <Pressable testID={`submit-${name}`} accessibilityHint={record} onPress={() => onSubmit(name === 'auth.code' ? { code: '123456' } : { enabled: true }).catch(() => undefined)}>
+      <Pressable testID={`submit-${name}`} accessibilityHint={record} onPress={() => {
+        // Sans attendre l'envoi : un code demandé le laisse en cours tant que sa page est ouverte.
+        void onSubmit(name === 'auth.code' ? { code: '123456' } : { enabled: true }).catch(() => undefined);
+      }}>
         <Text>{name}</Text>
       </Pressable>
     ),
@@ -59,12 +67,34 @@ function definition(submit: Partial<FormDefinition['submit']> = {}): FormDefinit
 
 const user = { id: 1, full_name: 'Jeanne Dupont', locale: 'en' };
 
+/**
+ * La page du code (`/profile/code`, décision 2026-11-28-app-page-du-code), par-dessus le formulaire : montée par
+ * `router.push`, démontée par `router.back` (la pile).
+ */
+function CodeRoute() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    jest.mocked(router.push).mockImplementation((href) => {
+      if (href === '/profile/code') {
+        setOpen(true);
+      }
+    });
+    jest.mocked(router.back).mockImplementation(() => setOpen(false));
+  }, []);
+
+  return open ? <CodeScreen /> : null;
+}
+
 async function renderScreen(record?: string) {
   const auth = { t: TEST_I18N.t, setUser: jest.fn(), signOut: jest.fn().mockResolvedValue(undefined) };
   await render(
-    <AuthContext.Provider value={auth as unknown as AuthContextValue}>
-      <ProfileFormScreen form="notifications.settings" record={record} />
-    </AuthContext.Provider>,
+    <I18nContext.Provider value={TEST_I18N}>
+      <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+        <ProfileFormScreen form="notifications.settings" record={record} />
+        <CodeRoute />
+      </AuthContext.Provider>
+    </I18nContext.Provider>,
   );
 
   return auth;
@@ -75,6 +105,9 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     jest.clearAllMocks();
     hideToast();
     mockDefinition = definition();
+  });
+  afterEach(async () => {
+    await act(async () => settleCodePage(null));
   });
 
   it('affiche le titre servi par l’API dans l’en-tête, envoie au point d’API décrit et revient au profil avec le message', async () => {
@@ -100,7 +133,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(router.dismissTo).toHaveBeenCalledWith('/profile');
   });
 
-  it('un code demandé : étape du code, puis compte mis à jour et retour au profil', async () => {
+  it('un code demandé : la page du code, puis compte mis à jour, retour à l’écran d’avant et au profil', async () => {
     const challenge = { challenge: 'abc', channel: 'email', destination: 'j•••@example.com' };
     mockRequest.mockResolvedValue(challenge);
     (verificationService.verify as jest.Mock).mockResolvedValue({ kind: 'user', user });
@@ -108,13 +141,41 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
 
     await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
 
+    // Une page, pas un panneau : « Code de confirmation », la croix à droite, pas de flèche.
+    expect(router.push).toHaveBeenCalledWith('/profile/code');
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(screen.getByTestId('code-step')).toBeTruthy();
+    expect(screen.getByText('Code de confirmation')).toBeTruthy();
+    expect(screen.getAllByTestId('back-header-close')).toHaveLength(1);
+    // Une seule flèche : celle du formulaire, sous la page.
+    expect(screen.getAllByTestId('back-header-link')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));
+    // La page se retire, puis le formulaire fait sa suite.
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('code-step')).toBeNull();
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith('/profile'));
+    expect(auth.setUser).toHaveBeenCalledTimes(1);
     expect(auth.setUser).toHaveBeenCalledWith(user);
     expect(currentToast()?.message).toBe('Notifications enregistrées.');
+  });
+
+  it('la croix de la page du code : retour au formulaire, rien n’est validé', async () => {
+    mockRequest.mockResolvedValue({ challenge: 'abc', channel: 'email', destination: 'j•••@example.com' });
+    const auth = await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
+    await fireEvent.press(screen.getByTestId('back-header-close'));
+
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('code-step')).toBeNull();
+    expect(isCodePageOpen()).toBe(false);
+    expect(screen.getByTestId('submit-notifications.settings')).toBeTruthy();
+    expect(verificationService.verify).not.toHaveBeenCalled();
+    expect(auth.setUser).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(currentToast()).toBeNull();
   });
 
   it('suite « sign-out » : message, puis déconnexion', async () => {
@@ -147,7 +208,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));
-    expect(alert).toHaveBeenCalledWith('Votre compte a été supprimé.');
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Votre compte a été supprimé.'));
     expect(auth.signOut).toHaveBeenCalled();
     // Le compte supprimé n'est pas remis dans l'app.
     expect(auth.setUser).not.toHaveBeenCalled();

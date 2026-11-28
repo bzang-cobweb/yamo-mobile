@@ -25,9 +25,9 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { Spacing } from '@/shared/theme/theme';
 
-import { verifyByCode } from '../components/CodeSheet';
 import { useAuth } from '../hooks/useAuth';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
+import { verifyByCode } from '../utils/code-page';
 import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
 
 /**
@@ -188,11 +188,11 @@ export function ProfileListScreen({
       }
       try {
         const result = await profileFormService.submit(submission, {});
-        // Un code envoyé : l'opération attend le code, dans son panneau ; fermé avant, rien n'est fait, la liste se
-        // recharge quand même (contrat 2026-11-28-panneau-et-profil, point 7).
+        // Un code envoyé : l'opération attend le code, dans la page du code ; fermée avant, rien n'est fait, la liste se
+        // recharge quand même (décision 2026-11-28-app-page-du-code).
         if (result.kind === 'challenge') {
           const verified = await verifyByCode(result.challenge);
-          if (!verified) {
+          if (verified === null) {
             await reload();
 
             return;

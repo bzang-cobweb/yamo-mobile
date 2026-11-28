@@ -25,13 +25,15 @@ import { backToProfile, backWithNotice } from '../utils/profile-notice';
  *
  * `scrolls={false}` : le contenu défile lui-même (une `List`), qui ne peut pas
  * être placée dans un `ScrollView` ; il reprend alors `profileContentStyle`.
+ *
+ * `onClose` : une page qui se ferme par une croix à droite, sans flèche (la page du code).
  */
-export function ProfileScreenShell({ title, scrolls = true, children }: PropsWithChildren<{ title: string; scrolls?: boolean }>) {
+export function ProfileScreenShell({ title, scrolls = true, onClose, children }: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void }>) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} />
+          <BackHeader title={title} onClose={onClose} />
           <View style={styles.safeArea}>
             {scrolls ? (
               // Un formulaire y place son bouton, fixé en bas ; le menu du bas est masqué
@@ -84,7 +86,7 @@ export function formTitle(definition: { navigation_title?: string | null; title?
  * Le contenu d'un formulaire du profil, sans cadre : un écran (`ProfileFormScreen`) ou un panneau
  * (`ProfileFormSheet`) le pose dans le sien (décision 2026-11-26-formulaires-en-panneau).
  *
- * Selon la réponse : un code demandé → étape du code ; le compte renvoyé → mis à
+ * Selon la réponse : un code demandé → la page du code (décision 2026-11-28-app-page-du-code) ; le compte renvoyé → mis à
  * jour (langue comprise) ; « sign-out » → message et déconnexion ; sinon `onDone`, à qui
  * revient la suite (revenir en arrière, fermer le panneau). Un formulaire sans envoi
  * exécutable affiche une erreur et n'envoie rien.
