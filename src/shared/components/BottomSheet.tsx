@@ -87,7 +87,7 @@ function Sheet({ title = '', onBack, onClose, children, fitContent = false, over
             {title === '' ? (
               <View style={styles.title} />
             ) : (
-              <ThemedText type="smallBold" style={styles.title} accessibilityRole="header" testID={`${testID}-title`}>
+              <ThemedText type="smallBold" style={styles.title} accessibilityRole="header" testID={`${testID}-heading`}>
                 {title}
               </ThemedText>
             )}

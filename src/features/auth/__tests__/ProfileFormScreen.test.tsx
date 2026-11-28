@@ -109,7 +109,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
 
     expect(router.dismissTo).not.toHaveBeenCalled();
-    expect(screen.getByTestId('code-sent')).toBeTruthy();
+    expect(screen.getByTestId('code-step')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));
@@ -143,7 +143,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
 
     // Rien n'est supprimé ni déconnecté avant le code.
     expect(auth.signOut).not.toHaveBeenCalled();
-    expect(screen.getByTestId('code-sent')).toBeTruthy();
+    expect(screen.getByTestId('code-step')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));

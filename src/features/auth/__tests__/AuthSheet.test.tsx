@@ -154,7 +154,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await settle();
 
     // Le panneau sans titre ni retour ; le titre, centré, est celui du formulaire (contrat 2026-11-28-panneau-et-profil).
-    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
     expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
     expect(screen.getByTestId('form-title')).toHaveTextContent("Se connecter ou s'inscrire");
     expect(screen.getByTestId('form-title')).toHaveStyle({ textAlign: 'center' });
@@ -186,7 +186,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.queryByTestId('auth-code-sent')).toBeNull();
     expect(screen.queryByTestId('form-submit')).toBeNull();
     expect(screen.queryByTestId('fixed-footer')).toBeNull();
-    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
     expect(screen.getByTestId('auth-sheet-back')).toBeTruthy();
     expect(screen.queryByTestId('auth-code-back')).toBeNull();
 
@@ -198,7 +198,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     // Compte avec mot de passe : « Votre mot de passe », et « Mot de passe oublié ? » ; le panneau « Se connecter », sans retour.
     expect(await screen.findByText('Votre mot de passe')).toBeTruthy();
-    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent('Se connecter');
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
     expect(screen.getByTestId('auth-forgot-password')).toHaveTextContent('Mot de passe oublié ?');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
@@ -270,7 +270,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(await screen.findByText('Choisissez un mot de passe')).toBeTruthy();
     expect(screen.queryByTestId('auth-forgot-password')).toBeNull();
     // Un compte sans mot de passe : le panneau « Se connecter ».
-    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent('Se connecter');
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
     await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
@@ -296,11 +296,11 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     // Pas de compte : le panneau « S'inscrire » dès le mot de passe, puis à l'inscription.
     await fireEvent.changeText(await screen.findByTestId('field-password'), 'secret');
-    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent("S'inscrire");
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent("S'inscrire");
     await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
-    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent("S'inscrire");
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent("S'inscrire");
 
     // Identifié par téléphone : l'inscription demande l'e-mail, facultatif.
     expect(mockGetForm).toHaveBeenLastCalledWith('auth.register', undefined, { channel: 'phone' });
@@ -368,7 +368,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.getByTestId('auth-welcome-note')).toHaveTextContent('Nous allons vous envoyer un code par e-mail pour vous connecter.');
     expect(screen.queryByTestId('form-auth.login')).toBeNull();
     // « Bon retour » : un panneau sans titre, les textes centrés.
-    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
     for (const id of ['auth-welcome-title', 'auth-welcome-identifier', 'auth-welcome-note']) {
       expect(screen.getByTestId(id)).toHaveStyle({ textAlign: 'center' });
     }

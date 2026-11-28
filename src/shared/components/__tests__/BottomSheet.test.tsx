@@ -74,7 +74,7 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
         </BottomSheet>
       </I18nContext.Provider>,
     );
-    expect(screen.queryByTestId('sheet-title')).toBeNull();
+    expect(screen.queryByTestId('sheet-heading')).toBeNull();
     expect(screen.queryByTestId('sheet-back')).toBeNull();
     expect(screen.getByTestId('sheet-close')).toBeTruthy();
 
@@ -85,7 +85,7 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
         </BottomSheet>
       </I18nContext.Provider>,
     );
-    expect(screen.getByTestId('sheet-title')).toHaveTextContent('Se connecter');
+    expect(screen.getByTestId('sheet-heading')).toHaveTextContent('Se connecter');
     const back = screen.getByTestId('sheet-back');
     expect(back).toHaveProp('accessibilityLabel', 'Retour');
     // À gauche : avant le titre dans l'en-tête.
