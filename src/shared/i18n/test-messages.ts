@@ -73,6 +73,8 @@ export const TEST_MESSAGES: Messages = {
   'auth.previousStep': 'Étape précédente',
   'auth.signIn': 'Se connecter',
   'auth.signInOrUp': "Se connecter ou s'inscrire",
+  'auth.panel.signIn': 'Se connecter',
+  'auth.panel.signUp': "S'inscrire",
   'auth.registerIntro': 'Pas encore de compte avec cet identifiant : créez-le en quelques mots.',
   'auth.guest.notifications': 'Connectez-vous pour suivre vos demandes, vos réservations et vos messages.',
   'auth.guest.profile': 'Connectez-vous pour gérer vos réservations et vos logements.',

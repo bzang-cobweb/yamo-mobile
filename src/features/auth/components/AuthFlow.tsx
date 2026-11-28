@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { FormLoader } from '@/features/form/components/FormLoader';
@@ -41,9 +42,18 @@ type Step =
   | { kind: 'register'; challenge: string; channel: LoginChannel }
   | { kind: 'restore'; challenge: string; deletionDate: string };
 
+/**
+ * L'en-tête du panneau à l'étape affichée (contrat 2026-11-28-panneau-et-profil) : `title`, vide pour le formulaire de
+ * connexion, « Bon retour » et le code, « Se connecter » ou « S'inscrire » ensuite ; `onBack`, la flèche de retour
+ * (l'étape du code seulement).
+ */
+export type AuthHeader = { title: string; onBack: (() => void) | null };
+
 type Props = {
   /** Connecté : le panneau se ferme. */
   onDone: () => void;
+  /** Le cadre (le panneau) autour de l'étape, avec l'en-tête de l'étape. */
+  frame: (header: AuthHeader, body: ReactNode) => ReactNode;
 };
 
 /**
@@ -54,7 +64,7 @@ type Props = {
  * à créer (compte sans mot de passe, ou pas de compte), puis l'inscription. Un compte en attente de suppression propose
  * d'abord d'être récupéré. Connecté : le dernier moyen est mémorisé, la session ouverte.
  */
-export function AuthFlow({ onDone }: Props) {
+export function AuthFlow({ onDone, frame }: Props) {
   const { signIn, t } = useAuth();
   // `undefined` : la mémoire de l'appareil n'est pas encore lue.
   const [memory, setMemory] = useState<LastSignIn | null | undefined>(undefined);
@@ -78,7 +88,7 @@ export function AuthFlow({ onDone }: Props) {
   }, []);
 
   if (step === null || memory === undefined) {
-    return <ActivityIndicator style={styles.loading} accessibilityLabel={t('form.loading')} testID="auth-loading" />;
+    return frame(NO_HEADER, <ActivityIndicator style={styles.loading} accessibilityLabel={t('form.loading')} testID="auth-loading" />);
   }
 
   /** Un code envoyé : l'étape du code, qui revient à `back`. */
@@ -106,14 +116,17 @@ export function AuthFlow({ onDone }: Props) {
     }
   }
 
+  /** Connecté : le dernier moyen mémorisé, la session ouverte, le panneau fermé, et toujours l'accueil. */
   async function finish(session: Session, channel: LoginChannel) {
     await saveLastSignIn(session.user, channel);
     await signIn(session);
     onDone();
+    router.dismissTo('/');
   }
 
   if (step.kind === 'welcome' && memory !== null) {
-    return (
+    return frame(
+      NO_HEADER,
       <WelcomeBackStep
         memory={memory}
         onContinue={async () => {
@@ -127,7 +140,7 @@ export function AuthFlow({ onDone }: Props) {
           setMemory(null);
           setStep({ kind: 'form' });
         }}
-      />
+      />,
     );
   }
 
@@ -140,7 +153,10 @@ export function AuthFlow({ onDone }: Props) {
       ...(step.kind === 'form' ? step.values : {}),
     };
 
-    return <FormLoader key={`login-${channel ?? ''}`} name="auth.login" defaults={defaults} onSubmit={(values) => login(values, false, { kind: 'form', channel, values })} />;
+    return frame(
+      NO_HEADER,
+      <FormLoader key={`login-${channel ?? ''}`} name="auth.login" defaults={defaults} onSubmit={(values) => login(values, false, { kind: 'form', channel, values })} />,
+    );
   }
 
   if (step.kind === 'code') {
@@ -149,11 +165,12 @@ export function AuthFlow({ onDone }: Props) {
     // L'autre identifiant n'est connu que si le code est parti vers celui de la mémoire : même compte.
     const known = fromMemory && memory !== null ? loginValuesFor(memory, other) : null;
 
-    return (
+    // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente »).
+    return frame(
+      { title: '', onBack: () => setStep(back) },
       <AuthCodeStep
         challenge={challenge}
         otherWay={{ channel: other, masked: known !== null && memory ? maskedFor(memory, other) : null }}
-        onBack={() => setStep(back)}
         onOtherWay={async (channel) => {
           if (known === null) {
             // Inconnu : le formulaire, ce canal choisi.
@@ -181,7 +198,7 @@ export function AuthFlow({ onDone }: Props) {
             setStep({ ...step, challenge: result.challenge });
           }
         }}
-      />
+      />,
     );
   }
 
@@ -189,8 +206,11 @@ export function AuthFlow({ onDone }: Props) {
     const { challenge, mode, reset, channel } = step;
     // Un compte avec mot de passe le donne ; sinon (ou « Mot de passe oublié ? ») il en choisit un, confirmé.
     const form = mode === 'sign-in' && !reset ? 'auth.session.password' : 'auth.session.new-password';
+    // Un compte (avec ou sans mot de passe) : « Se connecter » ; pas de compte : « S'inscrire ».
+    const title = mode === 'register' ? t('auth.panel.signUp') : t('auth.panel.signIn');
 
-    return (
+    return frame(
+      { title, onBack: null },
       <View style={styles.step}>
         <FormLoader
           key={form}
@@ -211,26 +231,31 @@ export function AuthFlow({ onDone }: Props) {
             <ThemedText type="linkPrimary">{t('auth.forgotPassword')}</ThemedText>
           </Pressable>
         )}
-      </View>
+      </View>,
     );
   }
 
   if (step.kind === 'register') {
     const { challenge, channel } = step;
 
-    return (
+    return frame(
+      { title: t('auth.panel.signUp'), onBack: null },
       <FormLoader
         name="auth.register"
         params={{ channel }}
         // L'indicatif mémorisé pour l'autre contact, comme à la connexion.
         defaults={phoneCountry ? { phone_country: phoneCountry } : undefined}
         onSubmit={(values) => guard(async () => finish(await registerService.register(challenge, values, deviceName()), channel))}
-      />
+      />,
     );
   }
 
-  return <RestoreAccountPrompt challenge={step.challenge} deletionDate={step.deletionDate} onCancel={onDone} />;
+  // Un compte à récupérer : c'est une connexion, « Se connecter ».
+  return frame({ title: t('auth.panel.signIn'), onBack: null }, <RestoreAccountPrompt challenge={step.challenge} deletionDate={step.deletionDate} onCancel={onDone} />);
 }
+
+/** Le formulaire de connexion, « Bon retour », le chargement : un panneau sans titre ni retour. */
+const NO_HEADER: AuthHeader = { title: '', onBack: null };
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: Spacing.four },

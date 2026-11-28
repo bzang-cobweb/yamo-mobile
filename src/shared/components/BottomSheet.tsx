@@ -17,7 +17,13 @@ export const SHEET_COLUMN_FROM = 600;
 
 type Props = {
   visible: boolean;
-  title: string;
+  /** Le titre de l'en-tête ; vide ou absent, l'en-tête ne garde que la croix (et la flèche). */
+  title?: string;
+  /**
+   * La flèche de retour, à gauche dans l'en-tête : revenir à l'étape précédente du contenu (l'étape du code du panneau
+   * de connexion, contrat 2026-11-28-panneau-et-profil). Absente : pas de flèche.
+   */
+  onBack?: () => void;
   onClose: () => void;
   children: ReactNode;
   /**
@@ -54,7 +60,7 @@ export function BottomSheet(props: Props) {
   );
 }
 
-function Sheet({ title, onClose, children, fitContent = false, overlay = null, keepTouches = false, testID = 'bottom-sheet' }: Props) {
+function Sheet({ title = '', onBack, onClose, children, fitContent = false, overlay = null, keepTouches = false, testID = 'bottom-sheet' }: Props) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
@@ -73,9 +79,18 @@ function Sheet({ title, onClose, children, fitContent = false, overlay = null, k
           onStartShouldSetResponder={keepTouches ? () => true : undefined}
           testID={testID}>
           <View style={[styles.header, { borderBottomColor: theme.backgroundSelected }]} testID={`${testID}-header`}>
-            <ThemedText type="smallBold" style={styles.title} accessibilityRole="header">
-              {title}
-            </ThemedText>
+            {onBack && (
+              <Pressable testID={`${testID}-back`} accessibilityRole="button" accessibilityLabel={t('nav.back')} hitSlop={Spacing.two} onPress={onBack}>
+                <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={theme.text} size={20} />
+              </Pressable>
+            )}
+            {title === '' ? (
+              <View style={styles.title} />
+            ) : (
+              <ThemedText type="smallBold" style={styles.title} accessibilityRole="header" testID={`${testID}-title`}>
+                {title}
+              </ThemedText>
+            )}
             <Pressable testID={`${testID}-close`} accessibilityRole="button" accessibilityLabel={t('nav.close')} hitSlop={Spacing.two} onPress={onClose}>
               <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={theme.text} size={20} />
             </Pressable>

@@ -51,7 +51,7 @@ export function isAuthSheetOpen(): boolean {
  */
 export function AuthSheetHost() {
   const visible = useSyncExternalStore(subscribe, () => open);
-  const { user, t } = useAuth();
+  const { user } = useAuth();
 
   // Connecté par un autre chemin (compte récupéré) : le panneau ne revient pas après une déconnexion.
   useEffect(() => {
@@ -64,12 +64,18 @@ export function AuthSheetHost() {
     return null;
   }
 
+  // Le titre et le retour de l'en-tête suivent l'étape (contrat 2026-11-28-panneau-et-profil).
   return (
-    <BottomSheet visible title={t('auth.signInOrUp')} onClose={closeAuthSheet} overlay={<ToastHost announce={false} />} testID="auth-sheet">
-      <FixedFooterLayout contentStyle={styles.content} testID="auth-sheet-scroll">
-        <AuthFlow onDone={closeAuthSheet} />
-      </FixedFooterLayout>
-    </BottomSheet>
+    <AuthFlow
+      onDone={closeAuthSheet}
+      frame={(header, body) => (
+        <BottomSheet visible title={header.title} onBack={header.onBack ?? undefined} onClose={closeAuthSheet} overlay={<ToastHost announce={false} />} testID="auth-sheet">
+          <FixedFooterLayout contentStyle={styles.content} testID="auth-sheet-scroll">
+            {body}
+          </FixedFooterLayout>
+        </BottomSheet>
+      )}
+    />
   );
 }
 

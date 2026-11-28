@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import type { FormDefinition, FormFieldDefinition } from '@/features/form/types';
 import { ApiError } from '@/shared/api/errors';
@@ -20,7 +21,7 @@ import { readLastSignIn, saveLastSignIn } from '../utils/last-sign-in';
 // les vrais (`FormLoader`, `DynamicForm`), avec des définitions servies par un `formService` simulé.
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true } }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -51,8 +52,11 @@ function field(overrides: Partial<FormFieldDefinition> & Pick<FormFieldDefinitio
 }
 
 function form(name: string, title: string | null, submit: string, fields: FormFieldDefinition[]): FormDefinition {
-  return { name, title, subtitle: null, submit: { label: submit }, fields };
+  return { name, title, subtitle: null, title_align: 'center', submit: { label: submit }, fields };
 }
+
+/** Les défis connus du serveur simulé : `auth.code?challenge=` sert leur titre et leur sous-titre. */
+const DESTINATIONS: Record<string, string> = { 'c-email': 'Nous avons envoyé un code à a•••@example.test.', 'c-sms': 'Nous avons envoyé un SMS au +41 ••• 67.' };
 
 const COUNTRIES = [
   { value: 'CM', label: 'Cameroun', hint: '+237' },
@@ -63,13 +67,21 @@ const COUNTRIES = [
 function definition(name: string, params: Record<string, string>): FormDefinition {
   switch (name) {
     case 'auth.login':
-      return form('auth.login', 'Se connecter', 'Continuer', [
+      return form('auth.login', "Se connecter ou s'inscrire", 'Continuer', [
         field({ name: 'channel', type: 'segmented', default: 'email', options: [{ value: 'email', label: 'E-mail' }, { value: 'phone', label: 'Téléphone' }] }),
         field({ name: 'email', type: 'email', visible_when: { field: 'channel', value: 'email' } }),
         field({ name: 'phone', type: 'phone', default: { country: 'CM', number: null }, options: COUNTRIES, visible_when: { field: 'channel', value: 'phone' } }),
       ]);
-    case 'auth.code':
-      return form('auth.code', null, 'Valider', [field({ name: 'code', type: 'code' })]);
+    case 'auth.code': {
+      // Contrat 2026-11-28-panneau-et-profil, point 2 : sans libellé, sans bouton ; titre et sous-titre selon le défi.
+      const subtitle = DESTINATIONS[params.challenge ?? ''] ?? null;
+
+      return {
+        ...form('auth.code', subtitle === null ? null : "Confirmez qu'il s'agit bien de vous", 'Valider', [field({ name: 'code', type: 'code', label_hidden: true })]),
+        subtitle,
+        submit: { label: 'Valider', hidden: true },
+      };
+    }
     case 'auth.session.password':
       return form(name, 'Votre mot de passe', 'Se connecter', [field({ name: 'password', type: 'password' })]);
     case 'auth.session.new-password':
@@ -137,12 +149,16 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     closeAuthSheet();
   });
 
-  it('s’ouvre à sa taille maximale, titré « Se connecter ou s’inscrire » ; la croix le ferme', async () => {
+  it('s’ouvre à sa taille maximale, sans titre de panneau, le formulaire titré « Se connecter ou s’inscrire » ; la croix le ferme', async () => {
     await show();
     await settle();
 
-    const header = screen.getByTestId('auth-sheet-header');
-    expect(header).toHaveTextContent("Se connecter ou s'inscrire");
+    // Le panneau sans titre ni retour ; le titre, centré, est celui du formulaire (contrat 2026-11-28-panneau-et-profil).
+    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
+    expect(screen.getByTestId('form-title')).toHaveTextContent("Se connecter ou s'inscrire");
+    expect(screen.getByTestId('form-title')).toHaveStyle({ textAlign: 'center' });
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer');
     // Taille maximale : pas la taille du contenu (`flex: 1`).
     expect(screen.getByTestId('auth-sheet')).toHaveStyle({ flex: 1 });
 
@@ -161,7 +177,18 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
     expect(loginService.login).toHaveBeenCalledWith({ channel: 'email', email: 'awa@example.test' });
-    expect(screen.getByTestId('auth-code-sent')).toHaveTextContent('Nous avons envoyé un code à a•••@example.test.');
+    // Le formulaire générique du code, demandé pour ce défi : titre et sous-titre servis, centrés ; ni bouton d'envoi
+    // ni barre fixe ; le panneau sans titre, la flèche de retour dans son en-tête.
+    expect(mockGetForm).toHaveBeenLastCalledWith('auth.code', undefined, { challenge: 'c-email' });
+    expect(screen.getByTestId('form-title')).toHaveTextContent("Confirmez qu'il s'agit bien de vous");
+    expect(screen.getByTestId('form-subtitle')).toHaveTextContent('Nous avons envoyé un code à a•••@example.test.');
+    expect(screen.getByTestId('form-subtitle')).toHaveStyle({ textAlign: 'center' });
+    expect(screen.queryByTestId('auth-code-sent')).toBeNull();
+    expect(screen.queryByTestId('form-submit')).toBeNull();
+    expect(screen.queryByTestId('fixed-footer')).toBeNull();
+    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    expect(screen.getByTestId('auth-sheet-back')).toBeTruthy();
+    expect(screen.queryByTestId('auth-code-back')).toBeNull();
 
     // Cinq chiffres : rien ; le sixième envoie le code, sans toucher le bouton.
     await typeCode('12345');
@@ -169,8 +196,10 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await typeCode('123456');
     expect(verificationService.verify).toHaveBeenCalledWith(byEmail, '123456', 'iPhone');
 
-    // Compte avec mot de passe : « Votre mot de passe », et « Mot de passe oublié ? ».
+    // Compte avec mot de passe : « Votre mot de passe », et « Mot de passe oublié ? » ; le panneau « Se connecter », sans retour.
     expect(await screen.findByText('Votre mot de passe')).toBeTruthy();
+    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent('Se connecter');
+    expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
     expect(screen.getByTestId('auth-forgot-password')).toHaveTextContent('Mot de passe oublié ?');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
@@ -179,6 +208,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret' }, false, 'iPhone');
     expect(mockSignIn).toHaveBeenCalledWith({ user, token: 't' });
     expect(isAuthSheetOpen()).toBe(false);
+    // Toujours l'accueil après la connexion.
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
     await expect(readLastSignIn()).resolves.toMatchObject({ channel: 'email', email: 'awa@example.test', first_name: 'Awa', last_name: 'Diallo' });
   });
 
@@ -238,6 +269,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     expect(await screen.findByText('Choisissez un mot de passe')).toBeTruthy();
     expect(screen.queryByTestId('auth-forgot-password')).toBeNull();
+    // Un compte sans mot de passe : le panneau « Se connecter ».
+    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent('Se connecter');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
     await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
@@ -261,10 +294,13 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(loginService.login).toHaveBeenCalledWith(expect.objectContaining({ channel: 'phone', phone: '790000067' }));
     await typeCode();
 
+    // Pas de compte : le panneau « S'inscrire » dès le mot de passe, puis à l'inscription.
     await fireEvent.changeText(await screen.findByTestId('field-password'), 'secret');
+    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent("S'inscrire");
     await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
+    expect(screen.getByTestId('auth-sheet-title')).toHaveTextContent("S'inscrire");
 
     // Identifié par téléphone : l'inscription demande l'e-mail, facultatif.
     expect(mockGetForm).toHaveBeenLastCalledWith('auth.register', undefined, { channel: 'phone' });
@@ -278,6 +314,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(registerService.register).toHaveBeenCalledWith('c-sms', { first_name: 'Awa', last_name: 'Diallo', email: '' }, 'iPhone');
     expect(mockSignIn).toHaveBeenCalledWith(expect.objectContaining({ token: 'u' }));
     expect(isAuthSheetOpen()).toBe(false);
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
     await expect(readLastSignIn()).resolves.toMatchObject({ channel: 'phone', phone: '+41790000067' });
   });
 
@@ -330,16 +367,22 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.getByTestId('auth-welcome-identifier')).toHaveTextContent('a•••@example.test');
     expect(screen.getByTestId('auth-welcome-note')).toHaveTextContent('Nous allons vous envoyer un code par e-mail pour vous connecter.');
     expect(screen.queryByTestId('form-auth.login')).toBeNull();
+    // « Bon retour » : un panneau sans titre, les textes centrés.
+    expect(screen.queryByTestId('auth-sheet-title')).toBeNull();
+    for (const id of ['auth-welcome-title', 'auth-welcome-identifier', 'auth-welcome-note']) {
+      expect(screen.getByTestId(id)).toHaveStyle({ textAlign: 'center' });
+    }
 
     await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
     await settle();
 
     expect(loginService.login).toHaveBeenCalledWith({ channel: 'email', email: 'awa@example.test' });
-    expect(screen.getByTestId('auth-code-sent')).toHaveTextContent('Nous avons envoyé un code à a•••@example.test.');
+    expect(screen.getByTestId('form-subtitle')).toHaveTextContent('Nous avons envoyé un code à a•••@example.test.');
 
-    // Le retour revient à « Bon retour ».
-    await fireEvent.press(screen.getByTestId('auth-code-back'));
+    // La flèche de l'en-tête du panneau revient à « Bon retour », et disparaît.
+    await fireEvent.press(screen.getByTestId('auth-sheet-back'));
     expect(screen.getByTestId('auth-welcome')).toBeTruthy();
+    expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
   });
 
   it('avec mémoire par SMS : la note du SMS', async () => {
@@ -394,7 +437,11 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
     await settle();
-    await fireEvent.press(screen.getByTestId('auth-code-other-way'));
+    // « Essayer autrement » : un bouton, sous le champ code (à la place du bouton d'envoi).
+    const button = screen.getByTestId('auth-code-other-way');
+    expect(button).toHaveTextContent('Essayer autrement');
+    expect(button).toHaveStyle({ borderWidth: 1 });
+    await fireEvent.press(button);
 
     // Un panneau à la hauteur de son contenu : « Recevoir un code par SMS », le numéro masqué dessous.
     const sheet = screen.getByTestId('auth-other-way');
@@ -409,7 +456,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     expect(loginService.login).toHaveBeenLastCalledWith({ channel: 'phone', phone: '+41790000067', phone_country: 'CH' });
     expect(currentToast()?.message).toBe('Nous avons envoyé un code à +41 ••• 67.');
-    expect(screen.getByTestId('auth-code-sent')).toHaveTextContent('Nous avons envoyé un code à +41 ••• 67.');
+    expect(mockGetForm).toHaveBeenLastCalledWith('auth.code', undefined, { challenge: 'c-sms' });
+    expect(await screen.findByTestId('form-subtitle')).toHaveTextContent('Nous avons envoyé un SMS au +41 ••• 67.');
     expect(screen.queryByTestId('form-auth.login')).toBeNull();
 
     // L'inverse : parti par SMS, l'autre voie est l'e-mail masqué.

@@ -64,4 +64,34 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
     await fireEvent.press(screen.getByTestId('sheet-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it('sans titre : l’en-tête garde la croix, sans flèche ; avec `onBack`, la flèche à gauche revient', async () => {
+    const onBack = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BottomSheet visible onClose={jest.fn()} testID="sheet">
+          <Text>Contenu</Text>
+        </BottomSheet>
+      </I18nContext.Provider>,
+    );
+    expect(screen.queryByTestId('sheet-title')).toBeNull();
+    expect(screen.queryByTestId('sheet-back')).toBeNull();
+    expect(screen.getByTestId('sheet-close')).toBeTruthy();
+
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BottomSheet visible title="Se connecter" onBack={onBack} onClose={jest.fn()} testID="sheet">
+          <Text>Contenu</Text>
+        </BottomSheet>
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByTestId('sheet-title')).toHaveTextContent('Se connecter');
+    const back = screen.getByTestId('sheet-back');
+    expect(back).toHaveProp('accessibilityLabel', 'Retour');
+    // À gauche : avant le titre dans l'en-tête.
+    expect(screen.getByTestId('sheet-header').children[0]).toBe(back);
+    await fireEvent.press(back);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });
+

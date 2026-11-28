@@ -20,7 +20,7 @@ type Props = {
 
 /**
  * « Bon retour, Prénom Nom » (décision 2026-11-28-app-connexion-panneau) : l'identifiant masqué du dernier canal, la
- * note qui dit par où part le code, « Se connecter », et « Ce n'est pas vous ? ».
+ * note qui dit par où part le code, « Se connecter », et « Ce n'est pas vous ? ». Les textes sont centrés.
  */
 export function WelcomeBackStep({ memory, onContinue, onNotYou }: Props) {
   const { t } = useAuth();
@@ -46,16 +46,16 @@ export function WelcomeBackStep({ memory, onContinue, onNotYou }: Props) {
   return (
     <View style={styles.step} testID="auth-welcome">
       <View style={styles.header}>
-        <ThemedText type="subtitle" accessibilityRole="header" testID="auth-welcome-title">
+        <ThemedText type="subtitle" accessibilityRole="header" style={styles.center} testID="auth-welcome-title">
           {t('auth.welcomeBack', { name })}
         </ThemedText>
-        <ThemedText themeColor="textSecondary" testID="auth-welcome-identifier">
+        <ThemedText themeColor="textSecondary" style={styles.center} testID="auth-welcome-identifier">
           {maskedFor(memory, memory.channel) ?? ''}
         </ThemedText>
       </View>
-      <ThemedText testID="auth-welcome-note">{t(memory.channel === 'phone' ? 'auth.welcomeNote.sms' : 'auth.welcomeNote.email')}</ThemedText>
+      <ThemedText style={styles.center} testID="auth-welcome-note">{t(memory.channel === 'phone' ? 'auth.welcomeNote.sms' : 'auth.welcomeNote.email')}</ThemedText>
       {error && (
-        <ThemedText type="small" style={styles.error} accessibilityRole="alert" testID="auth-welcome-error">
+        <ThemedText type="small" style={[styles.error, styles.center]} accessibilityRole="alert" testID="auth-welcome-error">
           {error}
         </ThemedText>
       )}
@@ -70,6 +70,9 @@ export function WelcomeBackStep({ memory, onContinue, onNotYou }: Props) {
 const styles = StyleSheet.create({
   step: { gap: Spacing.three },
   header: { gap: Spacing.one },
+  // Titre, identifiant, note et erreur centrés, comme les titres des formulaires du panneau (contrat
+  // 2026-11-28-panneau-et-profil).
+  center: { textAlign: 'center' },
   error: { color: ERROR_COLOR },
   link: { alignSelf: 'center', padding: Spacing.two },
 });
