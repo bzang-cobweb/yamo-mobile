@@ -80,5 +80,6 @@ export function AuthSheetHost() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: MaxContentWidth / 2, alignSelf: 'center', gap: Spacing.three, padding: Spacing.four },
+  // Le contenu centré verticalement dans le panneau (décision 2026-11-28-app-connexion-centree).
+  content: { width: '100%', maxWidth: MaxContentWidth / 2, alignSelf: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
 });

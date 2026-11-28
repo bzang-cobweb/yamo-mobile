@@ -170,8 +170,11 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
     return fieldError(errors, field.name) ?? (field.type === 'phone' ? fieldError(errors, countryKey(field.name)) : undefined);
   }
 
-  // La barre fixe de l'écran, s'il en a une : le bouton d'envoi y va.
-  const footer = useFixedFooter();
+  // La mise en page à barre fixe de l'écran, s'il en a une : le bouton d'envoi va dans la barre, sauf si la définition
+  // le veut sous les champs (`submit.inline`, décision 2026-11-28-bouton-dans-le-contenu) ; le défilement vers une
+  // étape ou une erreur passe toujours par elle.
+  const layout = useFixedFooter();
+  const footer = definition.submit.inline === true ? null : layout;
   const footerId = useId();
   const root = useRef<RevealTarget>(null);
   const fieldViews = useRef<Record<string, RevealTarget | null>>({});
@@ -216,18 +219,18 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   useEffect(() => {
     if (shownStep.current !== step) {
       shownStep.current = step;
-      footer?.reveal(root.current);
+      layout?.reveal(root.current);
     }
-  }, [footer, step]);
+  }, [layout, step]);
 
   // Un envoi refusé : jusqu'au premier champ en erreur, dans l'ordre d'affichage.
   useEffect(() => {
-    if (revealError === 0 || footer === null) {
+    if (revealError === 0 || layout === null) {
       return;
     }
     const first = visibleFields.find((field) => errorOf(field) !== undefined);
     if (first) {
-      footer.reveal(fieldViews.current[first.name] ?? null);
+      layout.reveal(fieldViews.current[first.name] ?? null);
     }
     // Seulement après un envoi refusé, pas à chaque frappe.
     // eslint-disable-next-line react-hooks/exhaustive-deps

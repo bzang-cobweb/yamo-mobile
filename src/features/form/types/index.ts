@@ -190,6 +190,11 @@ export type FormSubmit = {
    */
   hidden?: boolean;
   /**
+   * Vrai : le bouton d'envoi sous les champs, dans le contenu, même dans un écran à barre fixe (décision
+   * 2026-11-28-bouton-dans-le-contenu).
+   */
+  inline?: boolean;
+  /**
    * Suite au succès, avec le message à afficher : `profile` (retour au profil),
    * `sign-out` (déconnexion) ou `back` (retour à l'écran précédent, une liste).
    */

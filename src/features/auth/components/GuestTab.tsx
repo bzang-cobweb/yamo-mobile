@@ -12,8 +12,8 @@ import { openAuthSheet } from './AuthSheet';
 type Props = {
   /** Le titre de l'onglet (« Profil », « Notifications »). */
   title: string;
-  /** Le sous-titre, sous le titre (`auth.guest.profileSubtitle`…). */
-  subtitle: string;
+  /** Le sous-titre, sous le titre (`auth.guest.notificationsSubtitle`) ; sans lui, pas de sous-titre (Profil). */
+  subtitle?: string;
   /** Pourquoi se connecter, pour cet onglet. */
   message: string;
   testID: string;
@@ -21,7 +21,8 @@ type Props = {
 
 /**
  * Un onglet réservé aux membres, vu par un visiteur, le même pour Profil et Notifications (décisions
- * 2026-11-27-onglets-visiteur-invitation et 2026-11-28-app-connexion-panneau) : le titre de l'onglet, un sous-titre, un
+ * 2026-11-27-onglets-visiteur-invitation et 2026-11-28-app-connexion-panneau) : le titre de l'onglet, un sous-titre
+ * (aucun pour Profil, décision 2026-11-28-app-profil-visiteur-sans-sous-titre), un
  * message d'invitation, un bouton « Se connecter ou s'inscrire » qui ouvre le panneau de connexion (l'inscription y
  * suit) ; la langue en dessous.
  */
@@ -34,9 +35,11 @@ export function GuestTab({ title, subtitle, message, testID }: Props) {
         <ThemedText type="subtitle" accessibilityRole="header" testID={`${testID}-title`}>
           {title}
         </ThemedText>
-        <ThemedText type="smallBold" testID={`${testID}-subtitle`}>
-          {subtitle}
-        </ThemedText>
+        {subtitle !== undefined && (
+          <ThemedText type="smallBold" testID={`${testID}-subtitle`}>
+            {subtitle}
+          </ThemedText>
+        )}
         <ThemedText themeColor="textSecondary" testID={`${testID}-message`}>
           {message}
         </ThemedText>

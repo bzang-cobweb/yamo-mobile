@@ -43,15 +43,19 @@ async function show(element: React.ReactElement) {
 describe('les onglets d’un visiteur (décision 2026-11-27-onglets-visiteur-invitation)', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('visiteur : le titre de l’onglet, son sous-titre, une invitation, « Se connecter ou s’inscrire » qui ouvre le panneau, la langue', async () => {
+  it('visiteur : le titre de l’onglet, son sous-titre (aucun pour Profil), une invitation, « Se connecter ou s’inscrire » qui ouvre le panneau, la langue', async () => {
     mockUser = null;
-    for (const [Tab, id, title] of [
-      [NotificationsTab, 'guest-notifications', 'tabs.notifications'],
-      [ProfileTab, 'guest-profile', 'tabs.profile'],
+    for (const [Tab, id, title, hasSubtitle] of [
+      [NotificationsTab, 'guest-notifications', 'tabs.notifications', true],
+      [ProfileTab, 'guest-profile', 'tabs.profile', false],
     ] as const) {
       await show(<Tab />);
       expect(screen.getByTestId(`${id}-title`)).toHaveTextContent(title);
-      expect(screen.getByTestId(`${id}-subtitle`)).toHaveTextContent(`auth.guest.${title.split('.')[1]}Subtitle`);
+      if (hasSubtitle) {
+        expect(screen.getByTestId(`${id}-subtitle`)).toHaveTextContent(`auth.guest.${title.split('.')[1]}Subtitle`);
+      } else {
+        expect(screen.queryByTestId(`${id}-subtitle`)).toBeNull();
+      }
       expect(screen.getByTestId(`${id}-message`)).toHaveTextContent(`auth.guest.${title.split('.')[1]}`);
       expect(screen.getByTestId(`${id}-sign-in`)).toHaveTextContent('auth.signInOrUp');
       expect(screen.getByTestId('locale-switcher')).toBeTruthy();

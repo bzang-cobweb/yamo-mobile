@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { FormLoader } from '@/features/form/components/FormLoader';
 import type { FormValues } from '@/features/form/types';
 import { ApiError } from '@/shared/api/errors';
+import { BrandLogo } from '@/shared/brand/BrandLogo';
 import { showToast } from '@/shared/components/Toast';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
@@ -153,9 +154,19 @@ export function AuthFlow({ onDone, frame }: Props) {
       ...(step.kind === 'form' ? step.values : {}),
     };
 
+    const form = <FormLoader key={`login-${channel ?? ''}`} name="auth.login" defaults={defaults} onSubmit={(values) => login(values, false, { kind: 'form', channel, values })} />;
+
+    // Sans mémoire de l'appareil (« cookie »), le logo au-dessus du formulaire (décision 2026-11-28-app-logo-connexion).
+    if (memory !== null) {
+      return frame(NO_HEADER, form);
+    }
+
     return frame(
       NO_HEADER,
-      <FormLoader key={`login-${channel ?? ''}`} name="auth.login" defaults={defaults} onSubmit={(values) => login(values, false, { kind: 'form', channel, values })} />,
+      <View style={styles.step}>
+        <BrandLogo variant="symbol" height={LOGO_HEIGHT} style={styles.logo} testID="auth-logo" />
+        {form}
+      </View>,
     );
   }
 
@@ -257,8 +268,13 @@ export function AuthFlow({ onDone, frame }: Props) {
 /** Le formulaire de connexion, « Bon retour », le chargement : un panneau sans titre ni retour. */
 const NO_HEADER: AuthHeader = { title: '', onBack: null };
 
+/** Hauteur du logo au-dessus du formulaire de connexion, sans mémoire de l'appareil. */
+const LOGO_HEIGHT = 56;
+
 const styles = StyleSheet.create({
   loading: { paddingVertical: Spacing.four },
   step: { gap: Spacing.three },
   link: { alignSelf: 'center', padding: Spacing.two },
+  // Le logo un peu détaché du titre du formulaire, en plus de l'écart entre les blocs.
+  logo: { alignSelf: 'center', marginBottom: Spacing.four },
 });

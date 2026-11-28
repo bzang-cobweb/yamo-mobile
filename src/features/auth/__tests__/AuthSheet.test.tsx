@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import type { FormDefinition, FormFieldDefinition } from '@/features/form/types';
 import { ApiError } from '@/shared/api/errors';
@@ -52,7 +53,8 @@ function field(overrides: Partial<FormFieldDefinition> & Pick<FormFieldDefinitio
 }
 
 function form(name: string, title: string | null, submit: string, fields: FormFieldDefinition[]): FormDefinition {
-  return { name, title, subtitle: null, title_align: 'center', submit: { label: submit }, fields };
+  // Les formulaires du panneau servent `submit.inline` : le bouton sous les champs (décision 2026-11-28-bouton-dans-le-contenu).
+  return { name, title, subtitle: null, title_align: 'center', submit: { label: submit, inline: true }, fields };
 }
 
 /** Les défis connus du serveur simulé : `auth.code?challenge=` sert leur titre et leur sous-titre. */
@@ -159,8 +161,19 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.getByTestId('form-title')).toHaveTextContent("Se connecter ou s'inscrire");
     expect(screen.getByTestId('form-title')).toHaveStyle({ textAlign: 'center' });
     expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer');
+    // `submit.inline` : le bouton dans le contenu, sous les champs ; pas de barre fixe.
+    expect(within(screen.getByTestId('auth-sheet-scroll')).getByTestId('form-submit')).toBeTruthy();
+    expect(screen.queryByTestId('fixed-footer')).toBeNull();
+    // Sans mémoire de l'appareil : le logo au-dessus du formulaire.
+    expect(screen.getByTestId('auth-logo')).toBeTruthy();
     // Taille maximale : pas la taille du contenu (`flex: 1`).
     expect(screen.getByTestId('auth-sheet')).toHaveStyle({ flex: 1 });
+    // Le contenu centré verticalement : un parent du logo, sous le défilement, le centre.
+    let parent = screen.getByTestId('auth-logo').parent;
+    while (parent !== null && StyleSheet.flatten(parent.props.style)?.justifyContent !== 'center') {
+      parent = parent.parent;
+    }
+    expect(parent).not.toBeNull();
 
     await fireEvent.press(screen.getByTestId('auth-sheet-close'));
     expect(isAuthSheetOpen()).toBe(false);
@@ -405,6 +418,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     await expect(readLastSignIn()).resolves.toBeNull();
     expect(screen.getByTestId('form-auth.login')).toBeTruthy();
+    // La mémoire effacée : le logo, comme sans mémoire.
+    expect(screen.getByTestId('auth-logo')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('field-channel-option-phone'));
     await fireEvent.changeText(screen.getByTestId('field-phone'), '790000067');
     await fireEvent.press(screen.getByTestId('form-submit'));
@@ -464,6 +479,22 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await fireEvent.press(screen.getByTestId('auth-code-other-way'));
     expect(screen.getByTestId('auth-other-way-email')).toHaveTextContent(/Recevoir un code par e-mail/);
     expect(screen.getByTestId('auth-other-way-masked')).toHaveTextContent('a•••@example.test');
+  });
+
+  it('avec mémoire, le formulaire (« Essayer autrement », numéro inconnu) : sans logo', async () => {
+    await saveLastSignIn({ ...user, phone: null, phone_masked: null }, 'email');
+    jest.mocked(loginService.login).mockResolvedValue(byEmail);
+    await show();
+    await settle();
+
+    await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
+    await settle();
+    await fireEvent.press(screen.getByTestId('auth-code-other-way'));
+    await fireEvent.press(screen.getByTestId('auth-other-way-phone'));
+    await settle();
+
+    expect(screen.getByTestId('form-auth.login')).toBeTruthy();
+    expect(screen.queryByTestId('auth-logo')).toBeNull();
   });
 
   it('« Essayer autrement », l’autre identifiant inconnu : le formulaire, ce canal choisi, sans ligne masquée', async () => {
