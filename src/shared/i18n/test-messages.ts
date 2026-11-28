@@ -88,7 +88,7 @@ export const TEST_MESSAGES: Messages = {
   'auth.codeSentTo': 'Nous avons envoyé un code à :destination.',
   'auth.didntGetIt': "Vous ne l'avez pas reçu ?",
   'auth.sendNewCode': 'Envoyer un nouveau code',
-  'auth.tryAnotherWay': 'Essayer autrement',
+  'auth.tryAnotherWay': 'Essayez autrement',
   'auth.codeBySms': 'Recevoir un code par SMS',
   'auth.codeByEmail': 'Recevoir un code par e-mail',
   'auth.forgotPassword': 'Mot de passe oublié ?',

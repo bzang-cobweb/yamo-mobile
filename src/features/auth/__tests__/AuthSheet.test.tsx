@@ -199,8 +199,12 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.queryByTestId('auth-code-sent')).toBeNull();
     expect(screen.queryByTestId('form-submit')).toBeNull();
     expect(screen.queryByTestId('fixed-footer')).toBeNull();
-    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
+    // Le panneau titré « Code de confirmation », le retour à gauche.
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Code de confirmation');
     expect(screen.getByTestId('auth-sheet-back')).toBeTruthy();
+    // « Essayer autrement » après le lien « Envoyer un nouveau code ».
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('auth-code-resend')).toBeLessThan(tree.indexOf('auth-code-other-way'));
     expect(screen.queryByTestId('auth-code-back')).toBeNull();
 
     // Cinq chiffres : rien ; le sixième envoie le code, sans toucher le bouton.
@@ -380,6 +384,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.getByTestId('auth-welcome-identifier')).toHaveTextContent('a•••@example.test');
     expect(screen.getByTestId('auth-welcome-note')).toHaveTextContent('Nous allons vous envoyer un code par e-mail pour vous connecter.');
     expect(screen.queryByTestId('form-auth.login')).toBeNull();
+    // Le logo, comme sans mémoire.
+    expect(screen.getByTestId('auth-logo')).toBeTruthy();
     // « Bon retour » : un panneau sans titre, les textes centrés.
     expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
     for (const id of ['auth-welcome-title', 'auth-welcome-identifier', 'auth-welcome-note']) {
@@ -452,16 +458,16 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
     await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
     await settle();
-    // « Essayer autrement » : un bouton, sous le champ code (à la place du bouton d'envoi).
+    // « Essayer autrement » : un bouton, sous le lien du nouveau code (à la place du bouton d'envoi).
     const button = screen.getByTestId('auth-code-other-way');
-    expect(button).toHaveTextContent('Essayer autrement');
+    expect(button).toHaveTextContent('Essayez autrement');
     expect(button).toHaveStyle({ borderWidth: 1 });
     await fireEvent.press(button);
 
     // Un panneau à la hauteur de son contenu : « Recevoir un code par SMS », le numéro masqué dessous.
     const sheet = screen.getByTestId('auth-other-way');
     expect(sheet).not.toHaveStyle({ flex: 1 });
-    expect(screen.getByTestId('auth-other-way-header')).toHaveTextContent('Essayer autrement');
+    expect(screen.getByTestId('auth-other-way-header')).toHaveTextContent('Essayez autrement');
     const choice = within(sheet).getByTestId('auth-other-way-phone');
     expect(choice).toHaveTextContent(/Recevoir un code par SMS/);
     expect(within(choice).getByTestId('auth-other-way-masked')).toHaveTextContent('+41 ••• 67');

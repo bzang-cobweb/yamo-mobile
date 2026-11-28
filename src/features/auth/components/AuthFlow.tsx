@@ -27,8 +27,9 @@ import {
   saveLastSignIn,
   type LastSignIn,
 } from '../utils/last-sign-in';
-import { AuthCodeStep } from './AuthCodeStep';
+import { CodeForm } from './CodeForm';
 import { RestoreAccountPrompt } from './RestoreAccountPrompt';
+import { TryAnotherWay } from './TryAnotherWay';
 import { WelcomeBackStep } from './WelcomeBackStep';
 
 /** Le début du parcours : « Bon retour » (un dernier moyen mémorisé) ou le formulaire `auth.login`. */
@@ -125,23 +126,36 @@ export function AuthFlow({ onDone, frame }: Props) {
     router.dismissTo('/');
   }
 
+  /** Le logo au-dessus du début du parcours (décision 2026-11-28-app-logo-connexion). */
+  function withLogo(body: ReactNode) {
+    return (
+      <View style={styles.step}>
+        <BrandLogo variant="symbol" height={LOGO_HEIGHT} style={styles.logo} testID="auth-logo" />
+        {body}
+      </View>
+    );
+  }
+
   if (step.kind === 'welcome' && memory !== null) {
+    // « Bon retour » (mémoire de l'appareil) : le logo aussi.
     return frame(
       NO_HEADER,
-      <WelcomeBackStep
-        memory={memory}
-        onContinue={async () => {
-          const values = loginValuesFor(memory, memory.channel);
-          if (values !== null) {
-            await login(values, true, { kind: 'welcome' });
-          }
-        }}
-        onNotYou={() => {
-          void clearLastSignIn();
-          setMemory(null);
-          setStep({ kind: 'form' });
-        }}
-      />,
+      withLogo(
+        <WelcomeBackStep
+          memory={memory}
+          onContinue={async () => {
+            const values = loginValuesFor(memory, memory.channel);
+            if (values !== null) {
+              await login(values, true, { kind: 'welcome' });
+            }
+          }}
+          onNotYou={() => {
+            void clearLastSignIn();
+            setMemory(null);
+            setStep({ kind: 'form' });
+          }}
+        />,
+      ),
     );
   }
 
@@ -156,18 +170,13 @@ export function AuthFlow({ onDone, frame }: Props) {
 
     const form = <FormLoader key={`login-${channel ?? ''}`} name="auth.login" defaults={defaults} onSubmit={(values) => login(values, false, { kind: 'form', channel, values })} />;
 
-    // Sans mémoire de l'appareil (« cookie »), le logo au-dessus du formulaire (décision 2026-11-28-app-logo-connexion).
+    // Le logo au-dessus du formulaire, sans mémoire de l'appareil (« cookie ») ; avec elle, le formulaire vient
+    // d'« Essayer autrement » et reste sans logo.
     if (memory !== null) {
       return frame(NO_HEADER, form);
     }
 
-    return frame(
-      NO_HEADER,
-      <View style={styles.step}>
-        <BrandLogo variant="symbol" height={LOGO_HEIGHT} style={styles.logo} testID="auth-logo" />
-        {form}
-      </View>,
-    );
+    return frame(NO_HEADER, withLogo(form));
   }
 
   if (step.kind === 'code') {
@@ -178,25 +187,12 @@ export function AuthFlow({ onDone, frame }: Props) {
 
     // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente »).
     return frame(
-      { title: '', onBack: () => setStep(back) },
-      <AuthCodeStep
+      // Le panneau titré « Code de confirmation », le retour à gauche (décision 2026-11-28-app-code-connexion).
+      { title: t('auth.confirmationCode'), onBack: () => setStep(back) },
+      <CodeForm
         challenge={challenge}
-        otherWay={{ channel: other, masked: known !== null && memory ? maskedFor(memory, other) : null }}
-        onOtherWay={async (channel) => {
-          if (known === null) {
-            // Inconnu : le formulaire, ce canal choisi.
-            setStep({ kind: 'form', channel });
-
-            return;
-          }
-          try {
-            const next = await loginService.login(known);
-            showToast(t('auth.codeSentTo', { destination: next.destination }));
-            setStep({ kind: 'code', challenge: next, fromMemory: true, back });
-          } catch (error) {
-            showToast(errorMessage(error, t), 'danger');
-          }
-        }}
+        testID="auth-code"
+        resendTestID="auth-code-resend"
         onVerified={async (result: VerifyResult) => {
           const used = channelOf(challenge.channel);
           if (result.kind === 'password') {
@@ -208,8 +204,28 @@ export function AuthFlow({ onDone, frame }: Props) {
           } else if (result.kind === 'pending') {
             setStep({ ...step, challenge: result.challenge });
           }
-        }}
-      />,
+        }}>
+        {/* « Essayez autrement » après le lien du nouveau code (décision 2026-11-28-app-code-connexion). */}
+        <TryAnotherWay
+          channel={other}
+          masked={known !== null && memory ? maskedFor(memory, other) : null}
+          onChoose={async (channel) => {
+            if (known === null) {
+              // Inconnu : le formulaire, ce canal choisi.
+              setStep({ kind: 'form', channel });
+
+              return;
+            }
+            try {
+              const next = await loginService.login(known);
+              showToast(t('auth.codeSentTo', { destination: next.destination }));
+              setStep({ kind: 'code', challenge: next, fromMemory: true, back });
+            } catch (error) {
+              showToast(errorMessage(error, t), 'danger');
+            }
+          }}
+        />
+      </CodeForm>,
     );
   }
 
