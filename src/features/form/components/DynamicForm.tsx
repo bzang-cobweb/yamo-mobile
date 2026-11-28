@@ -57,6 +57,8 @@ type DynamicFormProps = {
  */
 export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload, record, defaults }: DynamicFormProps) {
   const destructive = definition.submit.destructive === true;
+  // Un formulaire sans bouton (le code, envoyé dès le sixième chiffre) : ni barre fixe ni bouton sous les champs.
+  const submitHidden = definition.submit.hidden === true;
   // L'alignement des titres vient de la définition du formulaire (décision 2026-11-19-alignement-titre-formulaire).
   const titleAlign = { textAlign: definition.title_align === 'center' ? 'center' : 'left' } as const;
   const { t } = useI18n();
@@ -80,6 +82,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   const steps = definition.steps ?? [];
   const [step, setStep] = useState(0);
   const isLastStep = steps.length === 0 || step === steps.length - 1;
+  // Une étape intermédiaire garde « Suivant » : seul l'envoi final peut être caché.
+  const showSubmit = !(submitHidden && isLastStep);
   const currentStep = steps[step];
   // Les champs de l'étape, dans l'ordre où l'étape les cite.
   const visibleFields = (
@@ -193,11 +197,16 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
     if (footer === null) {
       return;
     }
+    if (!showSubmit) {
+      footer.set(footerId, null);
+
+      return;
+    }
     footer.set(
       footerId,
       <SubmitButton label={buttonLabel} busy={busy} submitting={submitting} destructive={destructive} onPress={() => void submitRef.current()} />,
     );
-  }, [footer, footerId, buttonLabel, busy, submitting, destructive]);
+  }, [footer, footerId, buttonLabel, busy, submitting, destructive, showSubmit]);
 
   // En partant (formulaire fermé), il rend la barre.
   useLayoutEffect(() => () => footer?.set(footerId, null), [footer, footerId]);
@@ -368,8 +377,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
         </ThemedText>
       )}
 
-      {/* Sans barre fixe : le bouton sous les champs. */}
-      {footer === null && <SubmitButton label={buttonLabel} busy={busy} submitting={submitting} destructive={destructive} onPress={() => void submit()} />}
+      {/* Sans barre fixe : le bouton sous les champs (aucun si l'envoi est caché). */}
+      {footer === null && showSubmit && <SubmitButton label={buttonLabel} busy={busy} submitting={submitting} destructive={destructive} onPress={() => void submit()} />}
 
       {/* Les liens servis sous le formulaire, chacun vers un autre formulaire : « Vérifier mon adresse » sous le
           changement d'e-mail (décision 2026-11-27-formulaire-liens). */}

@@ -185,6 +185,11 @@ export type FormSubmit = {
   /** Action irréversible : bouton rouge. */
   destructive?: boolean;
   /**
+   * Vrai : aucun bouton d'envoi, ni dans la barre fixe ni sous les champs ; l'envoi vient du champ code complet
+   * (contrat 2026-11-28-panneau-et-profil, point 1). `label` reste servi.
+   */
+  hidden?: boolean;
+  /**
    * Suite au succès, avec le message à afficher : `profile` (retour au profil),
    * `sign-out` (déconnexion) ou `back` (retour à l'écran précédent, une liste).
    */
