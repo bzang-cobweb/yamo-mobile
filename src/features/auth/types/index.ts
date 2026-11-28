@@ -114,6 +114,8 @@ export type ProfileMenuItem = {
   list?: string;
   menu?: string;
   icon?: { ios: string; android: string } | null;
+  /** La ligne grise sous le libellé (contrat 2026-11-28-panneau-et-profil, point 4) ; `null` ou absente : aucune. */
+  description?: string | null;
   group?: { key: string; label: string };
 };
 

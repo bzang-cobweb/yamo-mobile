@@ -34,7 +34,9 @@ export function ProfileMenuLinks({ items }: { items: ProfileMenuItem[] }) {
       {items.map((item) => {
         const href = menuHref(item);
 
-        return href === null ? null : <ProfileMenuLink key={item.key} href={href} label={item.label} icon={item.icon ?? null} testID={`profile-link-${item.key}`} />;
+        return href === null ? null : (
+          <ProfileMenuLink key={item.key} href={href} label={item.label} icon={item.icon ?? null} description={item.description ?? null} testID={`profile-link-${item.key}`} />
+        );
       })}
     </View>
   );

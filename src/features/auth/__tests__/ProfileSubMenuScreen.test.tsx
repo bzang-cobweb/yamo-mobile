@@ -57,6 +57,22 @@ describe('ProfileSubMenuScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.profile.email' } });
   });
 
+  it('chaque lien porte sa ligne grise servie, en petit sous le libellé (contrat 2026-11-28-panneau-et-profil)', async () => {
+    mockSubMenu = {
+      title: 'Informations personnelles',
+      data: [
+        { key: 'preferred-name', label: "Prénom d'usage", form: 'auth.profile.preferred-name', description: 'jdupont' },
+        { key: 'email', label: 'Adresse e-mail', form: 'auth.profile.email', description: 'Non renseigné' },
+        { key: 'avatar', label: 'Photo', form: 'auth.profile.avatar' },
+      ],
+    };
+    await show();
+
+    expect(screen.getByTestId('profile-link-preferred-name-description')).toHaveTextContent('jdupont');
+    expect(screen.getByTestId('profile-link-email-description')).toHaveTextContent('Non renseigné');
+    expect(screen.queryByTestId('profile-link-avatar-description')).toBeNull();
+  });
+
   it('pendant le chargement : un indicateur, aucun lien', async () => {
     mockSubMenu = undefined;
     await show();

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
+import { Colors } from '@/shared/theme/theme';
 
 import { AuthContext } from '../context/AuthContext';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -195,6 +196,21 @@ describe('ProfileScreen', () => {
     await fireEvent.press(screen.getByTestId('profile-link-personal'));
 
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/menu/[menu]', params: { menu: 'personal' } });
+  });
+
+  it('la ligne grise servie (`description`) sous le libellé ; aucune sans elle (contrat 2026-11-28-panneau-et-profil)', async () => {
+    mockMenu = [
+      { key: 'password', label: 'Changer le mot de passe', form: 'auth.profile.password', description: '••••••••' },
+      { key: 'preferences', label: 'Préférences', form: 'auth.profile.preferences', description: null },
+    ];
+    await renderProfile();
+
+    const line = screen.getByTestId('profile-link-password-description');
+    expect(line).toHaveTextContent('••••••••');
+    // En gris (la couleur secondaire du thème).
+    expect(line).toHaveStyle({ color: Colors.light.textSecondary });
+    expect(screen.getByTestId('profile-link-password')).toHaveTextContent(/Changer le mot de passe.*••••••••/);
+    expect(screen.queryByTestId('profile-link-preferences-description')).toBeNull();
   });
 
   it('sans menu (chargement, erreur) : aucun lien, mais la déconnexion reste', async () => {

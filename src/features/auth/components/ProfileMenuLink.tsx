@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -11,11 +11,16 @@ type Props = {
   label: string;
   /** Le symbole devant le libellé (SF Symbols sur iOS, Material ailleurs), servi par l'API ; `null` : aucun. */
   icon?: { ios: string; android: string } | null;
+  /** La ligne grise sous le libellé (la valeur actuelle, masquée, ou « Non renseigné ») ; `null` : aucune. */
+  description?: string | null;
   testID: string;
 };
 
-/** Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord. */
-export function ProfileMenuLink({ href, label, icon = null, testID }: Props) {
+/**
+ * Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord, sa ligne grise sous
+ * le libellé s'il en a une (contrat 2026-11-28-panneau-et-profil, point 4).
+ */
+export function ProfileMenuLink({ href, label, icon = null, description = null, testID }: Props) {
   const theme = useTheme();
 
   return (
@@ -33,7 +38,14 @@ export function ProfileMenuLink({ href, label, icon = null, testID }: Props) {
           tintColor={theme.text}
         />
       )}
-      <ThemedText style={styles.label}>{label}</ThemedText>
+      <View style={styles.label}>
+        <ThemedText>{label}</ThemedText>
+        {description !== null && description !== '' && (
+          <ThemedText type="small" themeColor="textSecondary" testID={`${testID}-description`}>
+            {description}
+          </ThemedText>
+        )}
+      </View>
       <SymbolView
         name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
         size={16}
