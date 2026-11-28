@@ -12,9 +12,10 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
 import { formService } from '../services/FormService';
-import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormValues } from '../types';
+import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormTarget, FormValues } from '../types';
 import { countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isVisible, submittedValues } from '../utils/values';
 import { ERROR_COLOR } from './FieldShell';
+import { FormActions } from './FormActions';
 import { FormField } from './FormField';
 import { CODE_LENGTH } from './fields/CodeField';
 
@@ -33,7 +34,24 @@ type DynamicFormProps = {
    * l'indicatif mémorisé : décision 2026-11-28-app-connexion-panneau). Seuls les champs du formulaire sont repris.
    */
   defaults?: FormValues;
+  /**
+   * Une action sous le formulaire (`after_submit`) ouvre un formulaire (décision 2026-11-28-actions-sous-formulaire) ;
+   * absent : sa page du profil (`/profile/[form]`), avec ses paramètres.
+   */
+  onOpenForm?: (target: FormTarget) => void;
+  /** Recharger ce formulaire (suite `reload` d'une action) ; absent : le message seul. */
+  onReloadForm?: () => void;
 };
+
+/** Par défaut, un formulaire ouvert par une action : sa page du profil, avec ses paramètres en texte. */
+export function openFormPage({ name, params }: FormTarget) {
+  router.push({ pathname: '/profile/[form]', params: { ...formParams(params), form: name } });
+}
+
+/** Les paramètres d'un formulaire ouvert, en texte (la query string de `GET forms/{name}`). */
+export function formParams(params: FormTarget['params']): Record<string, string> {
+  return Object.fromEntries(Object.entries(params ?? {}).map(([key, value]) => [key, String(value)]));
+}
 
 /**
  * Affiche un formulaire décrit par l'API : un composant par champ, valeurs
@@ -55,7 +73,7 @@ type DynamicFormProps = {
  * Pour repartir des valeurs par défaut (autre formulaire, autre langue), le
  * monter avec une `key` différente.
  */
-export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload, record, defaults }: DynamicFormProps) {
+export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload, record, defaults, onOpenForm = openFormPage, onReloadForm }: DynamicFormProps) {
   const destructive = definition.submit.destructive === true;
   // Un formulaire sans bouton (le code, envoyé dès le sixième chiffre) : ni barre fixe ni bouton sous les champs.
   const submitHidden = definition.submit.hidden === true;
@@ -395,6 +413,12 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           <ThemedText type="linkPrimary">{link.label}</ThemedText>
         </Pressable>
       ))}
+
+      {/* Les actions servies sous le formulaire, après le bouton et les liens : « Envoyer un nouveau code »,
+          « Mot de passe oublié ? » (décision 2026-11-28-actions-sous-formulaire). */}
+      {(definition.after_submit ?? []).length > 0 && (
+        <FormActions actions={definition.after_submit ?? []} onOpenForm={onOpenForm} onReload={onReloadForm} disabled={submitting} />
+      )}
 
       {step > 0 && !hasBackHeader && (
         <Pressable testID="form-previous" accessibilityRole="button" disabled={submitting} onPress={previousStep}>

@@ -10,6 +10,7 @@ import { TEST_I18N } from '@/shared/i18n/test-messages';
 
 import { AuthContext } from '../context/AuthContext';
 import { CodeScreen } from '../screens/CodeScreen';
+import { profileFormService } from '../services/ProfileFormService';
 import { verificationService } from '../services/VerificationService';
 import type { AuthContextValue, Challenge } from '../types';
 import { isCodePageOpen, settleCodePage, verifyByCode, type VerifiedResult } from '../utils/code-page';
@@ -29,7 +30,12 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
 });
 jest.mock('../utils/device-name', () => ({ deviceName: () => 'iPhone' }));
-jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn(), resend: jest.fn() } }));
+jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn() } }));
+// Le renvoi servi sous le code appelle sa route : l'envoi simulé, la lecture de l'envoi réelle.
+jest.mock('../services/ProfileFormService', () => ({
+  ...jest.requireActual<typeof import('../services/ProfileFormService')>('../services/ProfileFormService'),
+  profileFormService: { submit: jest.fn() },
+}));
 
 const code: FormDefinition = {
   name: 'auth.code',
@@ -37,6 +43,16 @@ const code: FormDefinition = {
   subtitle: 'Saisissez le code envoyé.',
   submit: { label: 'Valider', hidden: true },
   fields: [{ name: 'code', type: 'code', label: 'Code', placeholder: null, help: null, required: true, default: null, options: [] }],
+  // Un défi du profil : seulement le renvoi, comme le serveur (décision 2026-11-28-actions-sous-formulaire).
+  after_submit: [
+    {
+      type: 'link',
+      key: 'resend',
+      label: 'Envoyer un nouveau code',
+      prefix: "Vous ne l'avez pas reçu ?",
+      submission: { method: 'POST', endpoint: '/v1/auth/codes/resend', destructive: false, success: { action: 'stay', message: 'Nouveau code envoyé.' }, body: { challenge: 'abc' } },
+    },
+  ],
 };
 const mockUseFormDefinition = jest.fn();
 jest.mock('@/features/form/hooks/useFormDefinition', () => ({
@@ -110,7 +126,8 @@ describe('CodeScreen (la page du code du profil)', () => {
     expect(screen.getByText('Saisissez le code envoyé.')).toBeTruthy();
     expect(screen.queryByTestId('form-submit')).toBeNull();
     expect(screen.getByTestId('code-step')).toHaveTextContent(/Vous ne l'avez pas reçu \?/);
-    expect(screen.getByTestId('code-resend')).toHaveTextContent('Envoyer un nouveau code');
+    expect(screen.getByTestId('form-action-resend')).toHaveTextContent('Envoyer un nouveau code');
+    expect(screen.queryByTestId('form-action-other-way')).toBeNull();
   });
 
   it('le sixième chiffre envoie le code ; juste : retour à l’écran d’avant, le compte repris, le résultat rendu', async () => {
@@ -185,14 +202,14 @@ describe('CodeScreen (la page du code du profil)', () => {
   });
 
   it('renvoi : demande un nouveau code pour ce défi', async () => {
-    jest.mocked(verificationService.resend).mockResolvedValueOnce(undefined);
+    jest.mocked(profileFormService.submit).mockResolvedValueOnce({ kind: 'none' });
     await renderRoute();
     await open(sms);
 
-    await fireEvent.press(screen.getByTestId('code-resend'));
+    await fireEvent.press(screen.getByTestId('form-action-resend'));
 
-    expect(verificationService.resend).toHaveBeenCalledWith(sms);
-    expect(currentToast()).toMatchObject({ message: 'Nouveau code envoyé.', tone: 'success' });
+    expect(profileFormService.submit).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', endpoint: '/v1/auth/codes/resend' }), { challenge: 'abc' });
+    await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Nouveau code envoyé.', tone: 'success' }));
   });
 
   it('ouverte sans défi (lien direct) : revient aussitôt', async () => {

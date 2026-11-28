@@ -166,11 +166,42 @@ export type FormDefinition = {
   steps?: FormStep[];
   /** Liens sous le formulaire, chacun ouvre un autre formulaire (« Vérifier mon adresse ») ; vide ou absent : aucun (décision 2026-11-27-formulaire-liens). */
   links?: FormLink[];
+  /**
+   * Actions sous le formulaire, après le bouton d'envoi et les liens, dans l'ordre servi (« Envoyer un nouveau code »,
+   * « Mot de passe oublié ? ») ; vide ou absent : aucune (décision 2026-11-28-actions-sous-formulaire).
+   */
+  after_submit?: FormAction[];
   submit: FormSubmit;
 };
 
 /** Un lien sous un formulaire : son texte et le formulaire qu'il ouvre (`/profile/[form]`). */
 export type FormLink = { label: string; form: string };
+
+/**
+ * Un formulaire qu'une action ouvre à la place du contenu courant : l'app appelle `GET forms/{name}` avec `params` en
+ * query string (`auth.session.new-password`, `{ challenge, reset: 1 }`).
+ */
+export type FormTarget = { name: string; params: Record<string, string | number | boolean> };
+
+/**
+ * Une action sous un formulaire (décision 2026-11-28-actions-sous-formulaire) : un lien texte (`link`) ou un bouton
+ * secondaire (`button`). Elle appelle une route (`submission`, avec `body`), ouvre un petit panneau de choix
+ * (`choices`), ou ouvre un autre formulaire à la place du contenu courant (`form`).
+ */
+export type FormAction = {
+  type: 'link' | 'button';
+  /** Identifiant stable : l'identifiant de test `form-action-<key>`. */
+  key: string;
+  label: string;
+  /** Texte avant le lien (« Vous ne l'avez pas reçu ? »). */
+  prefix?: string;
+  /** L'envoi décrit par l'API, avec le corps à envoyer. */
+  submission?: Omit<FormSubmit, 'label'> & { body?: Record<string, unknown> };
+  /** Les choix du panneau titré du libellé. */
+  choices?: FormAction[];
+  /** Le formulaire ouvert à la place du contenu courant. */
+  form?: FormTarget;
+};
 
 /**
  * Bouton d'envoi. Pour un formulaire que l'app envoie sans le connaître d'avance
@@ -196,7 +227,10 @@ export type FormSubmit = {
   inline?: boolean;
   /**
    * Suite au succès, avec le message à afficher : `profile` (retour au profil),
-   * `sign-out` (déconnexion) ou `back` (retour à l'écran précédent, une liste).
+   * `sign-out` (déconnexion), `back` (retour à l'écran précédent, une liste), `stay` (l'app reste sur place et
+   * affiche le message : une action sous un formulaire) ou `reload` (le message, puis le même formulaire rechargé, mêmes
+   * paramètres, pour montrer les données à jour). Une réponse défi (`{ challenge, channel, destination }`) passe
+   * d'abord par la page du code.
    */
   success?: { action: string; message: string };
 };

@@ -7,9 +7,11 @@ import type { Challenge, User } from '../types';
 /** Méthodes qu'un formulaire du profil peut demander. */
 const METHODS = ['POST', 'PATCH', 'PUT', 'DELETE'] as const;
 
-/** Suites au succès que l'app sait exécuter. */
-const ACTIONS = ['profile', 'sign-out', 'back'] as const;
-
+/**
+ * Suites au succès que l'app sait exécuter (`utils/after-success.ts`) ; `stay` et `reload` : une action sous un
+ * formulaire, décision 2026-11-28-actions-sous-formulaire.
+ */
+const ACTIONS = ['profile', 'sign-out', 'back', 'stay', 'reload'] as const;
 
 /**
  * Envoi d'un formulaire du profil, ou du retrait d'un item d'une liste, tel que

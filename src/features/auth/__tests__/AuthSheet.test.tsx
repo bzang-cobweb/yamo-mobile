@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import type { FormDefinition, FormFieldDefinition } from '@/features/form/types';
+import type { FormAction, FormDefinition, FormFieldDefinition } from '@/features/form/types';
 import { ApiError } from '@/shared/api/errors';
 import { currentToast, hideToast } from '@/shared/components/Toast';
 import { I18nContext } from '@/shared/i18n/I18nContext';
@@ -11,6 +11,7 @@ import { TEST_I18N } from '@/shared/i18n/test-messages';
 
 import { AuthSheetHost, closeAuthSheet, isAuthSheetOpen, openAuthSheet } from '../components/AuthSheet';
 import { loginService } from '../services/LoginService';
+import { profileFormService } from '../services/ProfileFormService';
 import { registerService } from '../services/RegisterService';
 import { sessionService } from '../services/SessionService';
 import { verificationService } from '../services/VerificationService';
@@ -47,6 +48,11 @@ jest.mock('../services/LoginService', () => ({ loginService: { login: jest.fn() 
 jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn(), resend: jest.fn() } }));
 jest.mock('../services/SessionService', () => ({ sessionService: { open: jest.fn() } }));
 jest.mock('../services/RegisterService', () => ({ registerService: { register: jest.fn() } }));
+// Les actions sous le code appellent la route servie : l'envoi simulé, la lecture de l'envoi réelle.
+jest.mock('../services/ProfileFormService', () => ({
+  ...jest.requireActual<typeof import('../services/ProfileFormService')>('../services/ProfileFormService'),
+  profileFormService: { submit: jest.fn() },
+}));
 
 function field(overrides: Partial<FormFieldDefinition> & Pick<FormFieldDefinition, 'name' | 'type'>): FormFieldDefinition {
   return { label: overrides.name, placeholder: null, help: null, required: false, default: null, options: [], ...overrides };
@@ -59,6 +65,28 @@ function form(name: string, title: string | null, submit: string, fields: FormFi
 
 /** Les défis connus du serveur simulé : `auth.code?challenge=` sert leur titre et leur sous-titre. */
 const DESTINATIONS: Record<string, string> = { 'c-email': 'Nous avons envoyé un code à a•••@example.test.', 'c-sms': 'Nous avons envoyé un SMS au +41 ••• 67.' };
+
+/**
+ * L'action sous le code, comme le serveur la sert (décision 2026-11-28-actions-sous-formulaire) : « Envoyer un
+ * nouveau code ».
+ */
+function codeActions(challenge: string): FormAction[] {
+  return [
+    {
+      type: 'link',
+      key: 'resend',
+      label: 'Envoyer un nouveau code',
+      prefix: "Vous ne l'avez pas reçu ?",
+      submission: { method: 'POST', endpoint: '/v1/auth/codes/resend', destructive: false, success: { action: 'stay', message: 'Nouveau code envoyé.' }, body: { challenge } },
+    },
+  ];
+}
+
+/** Le formulaire d'un nouveau mot de passe. */
+const NEW_PASSWORD = 'auth.session.new-password';
+
+/** Les défis d'inscription du serveur simulé (pas de compte). */
+const REGISTERING = ['c-sms'];
 
 const COUNTRIES = [
   { value: 'CM', label: 'Cameroun', hint: '+237' },
@@ -81,19 +109,39 @@ function definition(name: string, params: Record<string, string>): FormDefinitio
       return {
         ...form('auth.code', subtitle === null ? null : "Confirmez qu'il s'agit bien de vous", 'Valider', [field({ name: 'code', type: 'code', label_hidden: true })]),
         subtitle,
+        navigation_title: subtitle === null ? null : 'Code de confirmation',
         submit: { label: 'Valider', hidden: true },
+        after_submit: subtitle === null ? [] : codeActions(params.challenge ?? ''),
       };
     }
     case 'auth.session.password':
-      return form(name, 'Votre mot de passe', 'Se connecter', [field({ name: 'password', type: 'password' })]);
-    case 'auth.session.new-password':
-      return form(name, 'Choisissez un mot de passe', 'Continuer', [field({ name: 'password', type: 'password' }), field({ name: 'password_confirmation', type: 'password' })]);
+      // « Mot de passe oublié ? » servi sous le formulaire, au même défi.
+      return {
+        ...form(name, 'Votre mot de passe', 'Se connecter', [field({ name: 'password', type: 'password' })]),
+        navigation_title: 'Se connecter',
+        after_submit: params.challenge
+          ? [{ type: 'link', key: 'forgot-password', label: 'Mot de passe oublié ?', form: { name: NEW_PASSWORD, params: { challenge: params.challenge, reset: 1 } } }]
+          : [],
+      };
+    case NEW_PASSWORD:
+      // Le drapeau `reset` dans un champ caché, d'après `?reset=` ; « S'inscrire » pour un défi d'inscription.
+      return {
+        ...form(name, 'Choisissez un mot de passe', 'Continuer', [
+          field({ name: 'password', type: 'password' }),
+          field({ name: 'password_confirmation', type: 'password' }),
+          field({ name: 'reset', type: 'hidden', default: params.reset === '1' }),
+        ]),
+        navigation_title: REGISTERING.includes(params.challenge ?? '') ? "S'inscrire" : 'Se connecter',
+      };
     case 'auth.register':
-      return form('auth.register', 'Créer votre compte', 'Créer mon compte', [
+      return {
+        navigation_title: "S'inscrire",
+        ...form('auth.register', 'Créer votre compte', 'Créer mon compte', [
         field({ name: 'first_name', type: 'text' }),
         field({ name: 'last_name', type: 'text' }),
         params.channel === 'email' ? field({ name: 'phone', type: 'phone', default: { country: 'CM', number: null }, options: COUNTRIES }) : field({ name: 'email', type: 'email' }),
-      ]);
+        ]),
+      };
     default:
       throw new Error(`formulaire inattendu : ${name}`);
   }
@@ -202,9 +250,9 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     // Le panneau titré « Code de confirmation », le retour à gauche.
     expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Code de confirmation');
     expect(screen.getByTestId('auth-sheet-back')).toBeTruthy();
-    // « Essayer autrement » après le lien « Envoyer un nouveau code ».
-    const tree = JSON.stringify(screen.toJSON());
-    expect(tree.indexOf('auth-code-resend')).toBeLessThan(tree.indexOf('auth-code-other-way'));
+    // Seul « Envoyer un nouveau code » est servi sous le code (« Essayez autrement » mis de côté).
+    expect(screen.getByTestId('form-action-resend')).toBeTruthy();
+    expect(screen.queryByTestId('form-action-other-way')).toBeNull();
     expect(screen.queryByTestId('auth-code-back')).toBeNull();
 
     // Cinq chiffres : rien ; le sixième envoie le code, sans toucher le bouton.
@@ -217,12 +265,13 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(await screen.findByText('Votre mot de passe')).toBeTruthy();
     expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
-    expect(screen.getByTestId('auth-forgot-password')).toHaveTextContent('Mot de passe oublié ?');
+    expect(mockGetForm).toHaveBeenLastCalledWith('auth.session.password', undefined, { challenge: 'c-email' });
+    expect(screen.getByTestId('form-action-forgot-password')).toHaveTextContent('Mot de passe oublié ?');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
 
-    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret' }, false, 'iPhone');
+    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret' }, 'iPhone');
     expect(mockSignIn).toHaveBeenCalledWith({ user, token: 't' });
     expect(isAuthSheetOpen()).toBe(false);
     // Toujours l'accueil après la connexion.
@@ -249,28 +298,65 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 
-  it('« Mot de passe oublié ? » : un nouveau mot de passe confirmé, envoyé avec reset', async () => {
+  it('« Mot de passe oublié ? » (servi) : le nouveau mot de passe à la place, `?challenge=…&reset=1`, la flèche revient ; envoyé avec reset des valeurs', async () => {
     jest.mocked(loginService.login).mockResolvedValue(byEmail);
     jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'password', challenge: 'c-email', mode: 'sign-in' });
     jest.mocked(sessionService.open).mockResolvedValue({ kind: 'session', session: { user, token: 't' } });
     await show();
 
-    await fireEvent.changeText(await screen.findByTestId('field-email'), 'awa@example.test');
+    await fireEvent.changeText(await screen.findByTestId('field-email'), 'ada@example.com');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
     await typeCode();
-    await fireEvent.press(await screen.findByTestId('auth-forgot-password'));
+    await fireEvent.press(await screen.findByTestId('form-action-forgot-password'));
     await settle();
 
+    // Le formulaire ouvert par l'action, avec ses paramètres, à la place du mot de passe ; la flèche apparaît.
+    expect(mockGetForm).toHaveBeenLastCalledWith(NEW_PASSWORD, undefined, { challenge: 'c-email', reset: '1' });
     expect(screen.getByText('Choisissez un mot de passe')).toBeTruthy();
-    expect(screen.queryByTestId('auth-forgot-password')).toBeNull();
-    await fireEvent.changeText(screen.getByTestId('field-password'), 'nouveau');
-    await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'nouveau');
+    expect(screen.queryByTestId('form-action-forgot-password')).toBeNull();
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
+
+    // La flèche revient au mot de passe, et disparaît.
+    await fireEvent.press(screen.getByTestId('auth-sheet-back'));
+    await settle();
+    expect(screen.getByText('Votre mot de passe')).toBeTruthy();
+    expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('form-action-forgot-password'));
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('field-password'), 'renouvele');
+    await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'renouvele');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
 
-    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'nouveau', password_confirmation: 'nouveau' }, true, 'iPhone');
+    // Le même envoi à `auth/session` ; `reset: true` vient du champ caché, pas de l'app.
+    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'renouvele', password_confirmation: 'renouvele', reset: true }, 'iPhone');
     expect(mockSignIn).toHaveBeenCalled();
+  });
+
+  it('le titre du panneau est celui servi avec le formulaire de l’étape (`navigation_title`)', async () => {
+    jest.mocked(loginService.login).mockResolvedValue(byEmail);
+    jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'password', challenge: 'c-email', mode: 'sign-in' });
+    mockGetForm.mockImplementation((name: string, _record?: string, params: Record<string, string> = {}) => {
+      const served = definition(name, params);
+
+      return Promise.resolve(name === 'auth.login' ? served : { ...served, navigation_title: `Servi : ${name}` });
+    });
+    await show();
+    await settle();
+
+    // La connexion n'en sert pas : pas de titre.
+    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('field-email'), 'ada@example.com');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await settle();
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Servi : auth.code');
+
+    await typeCode();
+    await settle();
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Servi : auth.session.password');
+    mockGetForm.mockImplementation((name: string, _record?: string, params: Record<string, string> = {}) => Promise.resolve(definition(name, params)));
   });
 
   it('compte sans mot de passe (create) : il en choisit un, confirmé, puis connecté', async () => {
@@ -285,7 +371,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await typeCode();
 
     expect(await screen.findByText('Choisissez un mot de passe')).toBeTruthy();
-    expect(screen.queryByTestId('auth-forgot-password')).toBeNull();
+    expect(screen.queryByTestId('form-action-forgot-password')).toBeNull();
     // Un compte sans mot de passe : le panneau « Se connecter ».
     expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     await fireEvent.changeText(screen.getByTestId('field-password'), 'secret');
@@ -293,7 +379,9 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
 
-    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret', password_confirmation: 'secret' }, false, 'iPhone');
+    // Le champ caché `reset`, servi à faux, part avec les valeurs.
+    expect(mockGetForm).toHaveBeenLastCalledWith(NEW_PASSWORD, undefined, { challenge: 'c-email' });
+    expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret', password_confirmation: 'secret', reset: false }, 'iPhone');
     expect(mockSignIn).toHaveBeenCalledWith({ user, token: 't' });
   });
 
@@ -436,6 +524,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
 
   it('« Envoyer un nouveau code » : le renvoi, le message dans le bandeau', async () => {
     jest.mocked(loginService.login).mockResolvedValue(byEmail);
+    jest.mocked(profileFormService.submit).mockResolvedValue({ kind: 'none' });
     await show();
 
     await fireEvent.changeText(await screen.findByTestId('field-email'), 'awa@example.test');
@@ -443,85 +532,14 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     await settle();
 
     expect(screen.getByTestId('auth-code')).toHaveTextContent(/Vous ne l'avez pas reçu \?/);
-    await fireEvent.press(screen.getByTestId('auth-code-resend'));
+    await fireEvent.press(screen.getByTestId('form-action-resend'));
     await settle();
 
-    expect(verificationService.resend).toHaveBeenCalledWith(byEmail);
-    expect(currentToast()?.message).toBe(TEST_I18N.t('auth.resent'));
-  });
-
-  it('« Essayer autrement », l’autre identifiant mémorisé : un code par SMS, sans repasser par le formulaire', async () => {
-    await saveLastSignIn(user, 'email');
-    jest.mocked(loginService.login).mockResolvedValueOnce(byEmail).mockResolvedValueOnce(bySms);
-    await show();
-    await settle();
-
-    await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
-    await settle();
-    // « Essayer autrement » : un bouton, sous le lien du nouveau code (à la place du bouton d'envoi).
-    const button = screen.getByTestId('auth-code-other-way');
-    expect(button).toHaveTextContent('Essayez autrement');
-    expect(button).toHaveStyle({ borderWidth: 1 });
-    await fireEvent.press(button);
-
-    // Un panneau à la hauteur de son contenu : « Recevoir un code par SMS », le numéro masqué dessous.
-    const sheet = screen.getByTestId('auth-other-way');
-    expect(sheet).not.toHaveStyle({ flex: 1 });
-    expect(screen.getByTestId('auth-other-way-header')).toHaveTextContent('Essayez autrement');
-    const choice = within(sheet).getByTestId('auth-other-way-phone');
-    expect(choice).toHaveTextContent(/Recevoir un code par SMS/);
-    expect(within(choice).getByTestId('auth-other-way-masked')).toHaveTextContent('+41 ••• 67');
-
-    await fireEvent.press(choice);
-    await settle();
-
-    expect(loginService.login).toHaveBeenLastCalledWith({ channel: 'phone', phone: '+41790000067', phone_country: 'CH' });
-    expect(currentToast()?.message).toBe('Nous avons envoyé un code à +41 ••• 67.');
-    expect(mockGetForm).toHaveBeenLastCalledWith('auth.code', undefined, { challenge: 'c-sms' });
-    expect(await screen.findByTestId('form-subtitle')).toHaveTextContent('Nous avons envoyé un SMS au +41 ••• 67.');
-    expect(screen.queryByTestId('form-auth.login')).toBeNull();
-
-    // L'inverse : parti par SMS, l'autre voie est l'e-mail masqué.
-    await fireEvent.press(screen.getByTestId('auth-code-other-way'));
-    expect(screen.getByTestId('auth-other-way-email')).toHaveTextContent(/Recevoir un code par e-mail/);
-    expect(screen.getByTestId('auth-other-way-masked')).toHaveTextContent('a•••@example.test');
-  });
-
-  it('avec mémoire, le formulaire (« Essayer autrement », numéro inconnu) : sans logo', async () => {
-    await saveLastSignIn({ ...user, phone: null, phone_masked: null }, 'email');
-    jest.mocked(loginService.login).mockResolvedValue(byEmail);
-    await show();
-    await settle();
-
-    await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
-    await settle();
-    await fireEvent.press(screen.getByTestId('auth-code-other-way'));
-    await fireEvent.press(screen.getByTestId('auth-other-way-phone'));
-    await settle();
-
-    expect(screen.getByTestId('form-auth.login')).toBeTruthy();
-    expect(screen.queryByTestId('auth-logo')).toBeNull();
-  });
-
-  it('« Essayer autrement », l’autre identifiant inconnu : le formulaire, ce canal choisi, sans ligne masquée', async () => {
-    jest.mocked(loginService.login).mockResolvedValue(byEmail);
-    await show();
-
-    await fireEvent.changeText(await screen.findByTestId('field-email'), 'awa@example.test');
-    await fireEvent.press(screen.getByTestId('form-submit'));
-    await settle();
-    await fireEvent.press(screen.getByTestId('auth-code-other-way'));
-
-    expect(screen.getByTestId('auth-other-way-phone')).toHaveTextContent(/Recevoir un code par SMS/);
-    expect(screen.queryByTestId('auth-other-way-masked')).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('auth-other-way-phone'));
-    await settle();
-
-    expect(loginService.login).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('form-auth.login')).toBeTruthy();
-    // Le téléphone présélectionné : son champ est affiché, pas celui de l'e-mail.
-    expect(screen.getByTestId('field-phone')).toBeTruthy();
-    expect(screen.queryByTestId('field-email')).toBeNull();
+    // La route servie, avec le corps servi ; le message servi dans le bandeau (`stay`).
+    expect(profileFormService.submit).toHaveBeenCalledWith(
+      { method: 'POST', endpoint: '/v1/auth/codes/resend', success: { action: 'stay', message: 'Nouveau code envoyé.' } },
+      { challenge: 'c-email' },
+    );
+    expect(currentToast()?.message).toBe('Nouveau code envoyé.');
   });
 });

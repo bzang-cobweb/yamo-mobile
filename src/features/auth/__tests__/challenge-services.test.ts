@@ -54,10 +54,10 @@ describe('services des opérations vérifiées par code (une méthode par appel)
     });
   });
 
-  it('SessionService.open : POST /v1/auth/session (défi, mot de passe, reset, appareil) → connecté ou inscription', async () => {
+  it('SessionService.open : POST /v1/auth/session (défi, valeurs dont reset, appareil) → connecté ou inscription', async () => {
     const signedIn = client({ data: { id: 1 }, token: 't' });
 
-    await expect(new SessionService(signedIn as unknown as ApiClient).open('abc', { password: 'secret' }, false, 'iPhone')).resolves.toEqual({
+    await expect(new SessionService(signedIn as unknown as ApiClient).open('abc', { password: 'secret' }, 'iPhone')).resolves.toEqual({
       kind: 'session',
       session: { user: { id: 1 }, token: 't' },
     });
@@ -65,7 +65,7 @@ describe('services des opérations vérifiées par code (une méthode par appel)
 
     const register = client({ next: 'register', challenge: 'abc' });
     await expect(
-      new SessionService(register as unknown as ApiClient).open('abc', { password: 'secret', password_confirmation: 'secret' }, true, 'iPhone'),
+      new SessionService(register as unknown as ApiClient).open('abc', { password: 'secret', password_confirmation: 'secret', reset: true }, 'iPhone'),
     ).resolves.toEqual({ kind: 'register', challenge: 'abc' });
     expect(register.post).toHaveBeenCalledWith('/v1/auth/session', {
       challenge: 'abc',

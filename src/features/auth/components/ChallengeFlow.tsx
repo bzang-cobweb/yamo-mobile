@@ -9,6 +9,8 @@ type Props = {
   form: string;
   /** Enregistrement auquel le formulaire est lié (une adresse), s'il y en a un. */
   record?: string;
+  /** Les paramètres de la demande du formulaire (`?challenge=…`). */
+  params?: Record<string, string>;
   /**
    * Envoie le formulaire ; l'API répond par le code envoyé. `null` : l'opération
    * est achevée sans code (formulaire du profil qui n'en demande pas).
@@ -26,11 +28,12 @@ type Props = {
  * n'est acquis avant que l'API ait validé le dernier code ; la page fermée avant, on retrouve le formulaire et ses
  * valeurs.
  */
-export function ChallengeFlow({ form, record, start, onVerified, hideFormTitle = false }: Props) {
+export function ChallengeFlow({ form, record, params, start, onVerified, hideFormTitle = false }: Props) {
   return (
     <FormLoader
       name={form}
       record={record}
+      params={params}
       hideTitle={hideFormTitle}
       onSubmit={async (values) => {
         const challenge = await start(values);

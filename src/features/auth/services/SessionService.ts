@@ -9,14 +9,14 @@ export class SessionService {
 
   /**
    * `POST /api/v1/auth/session` — le défi vérifié et le mot de passe (formulaire `auth.session.password`), ou le
-   * nouveau mot de passe et sa confirmation (`auth.session.new-password`) ; `reset` : « Mot de passe oublié ? ».
+   * nouveau mot de passe et sa confirmation (`auth.session.new-password`), avec son champ caché `reset` (« Mot de passe
+   * oublié ? », décision 2026-11-28-actions-sous-formulaire) : les valeurs partent telles quelles.
    * Réponse : connecté, ou (pas de compte) l'inscription à remplir avec le même défi.
    */
-  async open(challenge: string, values: FormValues, reset: boolean, deviceName: string): Promise<SessionResult> {
+  async open(challenge: string, values: FormValues, deviceName: string): Promise<SessionResult> {
     const response = await this.client.post<SessionResponse>('/v1/auth/session', {
       ...values,
       challenge,
-      ...(reset ? { reset: true } : {}),
       device_name: deviceName,
     });
 

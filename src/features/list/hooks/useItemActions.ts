@@ -1,8 +1,8 @@
 import { router, type Href } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { verifyByCode } from '@/features/auth/utils/code-page';
-import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
+import { profileSubmission } from '@/features/auth/services/ProfileFormService';
+import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after-success';
 import { ApiError } from '@/shared/api/errors';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -30,6 +30,7 @@ type Options = {
  */
 export function useItemActions({ onDone, onPanel }: Options) {
   const { t } = useI18n();
+  const handlers = useSuccessHandlers();
 
   async function run(action: ListItemAction) {
     // Un panneau de l'app, par-dessus la liste (« Statistiques » d'un partenaire).
@@ -70,16 +71,11 @@ export function useItemActions({ onDone, onPanel }: Options) {
     }
 
     try {
-      const result = await profileFormService.submit(submission, {});
-      // Un code envoyé (« Vérifier », « Supprimer » un numéro) : l'opération attend le code, dans la page du code ; le
-      // message une fois le code validé, rien si elle est fermée avant (décision 2026-11-28-app-page-du-code).
-      if (result.kind === 'challenge') {
-        if ((await verifyByCode(result.challenge)) !== null) {
-          showToast(submission.success.message);
-        }
-      } else {
-        showToast(submission.success.message);
-      }
+      // La suite servie (`utils/after-success.ts`) ; un code envoyé (« Vérifier », « Supprimer » un numéro) : la page du
+      // code d'abord, le message une fois le code validé, rien si elle est fermée avant (décision
+      // 2026-11-28-app-page-du-code). La liste reste affichée : un retour ou le profil n'y donnent que le message, et
+      // elle est rechargée ensuite.
+      await submitAndFollow(submission, {}, { ...handlers, back: showToast, profile: showToast });
     } catch (error) {
       showToast(error instanceof ApiError ? (Object.values(error.errors)[0]?.[0] ?? error.message) : t('error.unknown'), 'danger');
     }

@@ -1,0 +1,91 @@
+import { createContext, useContext } from 'react';
+import { Alert } from 'react-native';
+
+import type { FormValues } from '@/features/form/types';
+import { showToast } from '@/shared/components/Toast';
+
+import { AuthContext } from '../context/AuthContext';
+import { profileFormService, type ProfileSubmission } from '../services/ProfileFormService';
+import { verifyByCode } from './code-page';
+import { backToProfile, backWithNotice } from './profile-notice';
+
+/**
+ * Ce qui suit un envoi réussi, le même pour le bouton d'envoi d'un formulaire du profil, une action sous un formulaire
+ * et une action d'une liste (décision 2026-11-28-actions-sous-formulaire) :
+ * - `stay` : le message, l'app reste sur place ;
+ * - `reload` : le message, puis le même formulaire rechargé (mêmes paramètres) ;
+ * - `back` : retour à l'écran précédent, avec le message ;
+ * - `profile` : retour au profil, avec le message ;
+ * - `sign-out` : le message, puis la déconnexion.
+ * Une réponse défi passe d'abord par la page du code (`verifyByCode`) : rien ne suit si elle est fermée avant.
+ */
+
+export type Success = ProfileSubmission['success'];
+
+/** Les suites qui dépendent de l'écran (routeur, panneau, session). */
+export type SuccessHandlers = {
+  back: (message: string) => void;
+  profile: (message: string) => void;
+  signOut: (message: string) => Promise<void> | void;
+  /** Recharger le formulaire affiché ; absent : le message seul. */
+  reload?: () => void;
+};
+
+/** Les suites qu'un écran (un panneau) remplace pour les formulaires qu'il affiche ; absentes : celles par défaut. */
+export const SuccessHandlersContext = createContext<Partial<SuccessHandlers>>({});
+
+/** Les suites de l'écran, sinon : retour avec le message, retour au profil, message puis déconnexion. */
+export function useSuccessHandlers(): SuccessHandlers {
+  const overrides = useContext(SuccessHandlersContext);
+  const auth = useContext(AuthContext);
+
+  return {
+    back: backWithNotice,
+    profile: backToProfile,
+    signOut: async (message) => {
+      Alert.alert(message);
+      await auth?.signOut();
+    },
+    ...overrides,
+  };
+}
+
+/** Exécute la suite servie. */
+export async function afterSuccess(success: Success, handlers: SuccessHandlers): Promise<void> {
+  if (success.action === 'stay') {
+    showToast(success.message);
+
+    return;
+  }
+  if (success.action === 'reload') {
+    showToast(success.message);
+    handlers.reload?.();
+
+    return;
+  }
+  if (success.action === 'back') {
+    handlers.back(success.message);
+
+    return;
+  }
+  if (success.action === 'profile') {
+    handlers.profile(success.message);
+
+    return;
+  }
+  await handlers.signOut(success.message);
+}
+
+/**
+ * Envoie `body` comme le décrit `submission`, puis : un défi → la page du code, et la suite une fois le code validé
+ * (rien si la page est fermée avant) ; sinon la suite tout de suite. Une erreur de l'API remonte à l'appelant.
+ */
+export async function submitAndFollow(submission: ProfileSubmission, body: FormValues, handlers: SuccessHandlers): Promise<void> {
+  const result = await profileFormService.submit(submission, body);
+
+  if (result.kind === 'challenge' && (await verifyByCode(result.challenge)) === null) {
+    return;
+  }
+
+  await afterSuccess(submission.success, handlers);
+}

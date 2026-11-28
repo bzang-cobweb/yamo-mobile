@@ -33,6 +33,14 @@ export function initialValue(field: FormFieldDefinition): FieldValue {
     case 'range':
       // Deux bornes, vides au départ.
       return Array.isArray(field.default) ? [0, 1].map((index) => (field.default as unknown[])[index] == null ? '' : String((field.default as unknown[])[index])) : ['', ''];
+    case 'hidden':
+      // Un drapeau servi tel quel (`reset` du nouveau mot de passe, décision 2026-11-28-actions-sous-formulaire) : il
+      // repart en booléen, pas en texte ; sinon, comme un texte.
+      if (typeof field.default === 'boolean') {
+        return field.default;
+      }
+
+      return field.default === null || field.default === undefined ? '' : String(field.default);
     default:
       return field.default === null || field.default === undefined ? '' : String(field.default);
   }

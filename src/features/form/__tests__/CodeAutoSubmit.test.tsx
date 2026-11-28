@@ -15,7 +15,8 @@ function field(overrides: Partial<FormFieldDefinition> & Pick<FormFieldDefinitio
   return { label: overrides.name, placeholder: null, help: null, required: false, default: null, options: [], ...overrides };
 }
 
-const code: FormDefinition = { name: 'auth.code', title: null, subtitle: null, submit: { label: 'Valider' }, fields: [field({ name: 'code', type: 'code' })] };
+// Sans défi, le serveur ne sert aucune action sous le code (décision 2026-11-28-actions-sous-formulaire).
+const code: FormDefinition = { name: 'auth.code', title: null, subtitle: null, submit: { label: 'Valider' }, fields: [field({ name: 'code', type: 'code' })], after_submit: [] };
 
 const login: FormDefinition = {
   name: 'auth.login',

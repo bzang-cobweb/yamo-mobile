@@ -26,15 +26,16 @@ jest.mock('react-native-safe-area-context', () => {
 
 const mockRequest = jest.fn();
 jest.mock('@/shared/api/ApiClient', () => ({ apiClient: { request: (...args: unknown[]) => mockRequest(...args) } }));
-jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn(), resend: jest.fn() } }));
+jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn() } }));
 
 let mockDefinition: FormDefinition;
 const mockUseFormDefinition = jest.fn();
+const mockRefetch = jest.fn().mockResolvedValue(undefined);
 jest.mock('@/features/form/hooks/useFormDefinition', () => ({
   useFormDefinition: (...args: unknown[]) => {
     mockUseFormDefinition(...args);
 
-    return { data: mockDefinition, isPending: false, isError: false };
+    return { data: mockDefinition, isPending: false, isError: false, refetch: mockRefetch };
   },
 }));
 
@@ -43,8 +44,8 @@ jest.mock('@/features/form/components/FormLoader', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    FormLoader: ({ name, record, onSubmit }: { name: string; record?: string; onSubmit: (values: FormValues) => Promise<void> }) => (
-      <Pressable testID={`submit-${name}`} accessibilityHint={record} onPress={() => {
+    FormLoader: ({ name, record, params, onSubmit }: { name: string; record?: string; params?: Record<string, string>; onSubmit: (values: FormValues) => Promise<void> }) => (
+      <Pressable testID={`submit-${name}`} accessibilityHint={record} accessibilityLabel={JSON.stringify(params ?? null)} onPress={() => {
         // Sans attendre l'envoi : un code demandé le laisse en cours tant que sa page est ouverte.
         void onSubmit(name === 'auth.code' ? { code: '123456' } : { enabled: true }).catch(() => undefined);
       }}>
@@ -86,12 +87,12 @@ function CodeRoute() {
   return open ? <CodeScreen /> : null;
 }
 
-async function renderScreen(record?: string) {
+async function renderScreen(record?: string, params?: Record<string, string>) {
   const auth = { t: TEST_I18N.t, setUser: jest.fn(), signOut: jest.fn().mockResolvedValue(undefined) };
   await render(
     <I18nContext.Provider value={TEST_I18N}>
       <AuthContext.Provider value={auth as unknown as AuthContextValue}>
-        <ProfileFormScreen form="notifications.settings" record={record} />
+        <ProfileFormScreen form="notifications.settings" record={record} params={params} />
         <CodeRoute />
       </AuthContext.Provider>
     </I18nContext.Provider>,
@@ -220,7 +221,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     mockRequest.mockResolvedValue(undefined);
     await renderScreen('12');
 
-    expect(mockUseFormDefinition).toHaveBeenCalledWith('notifications.settings', '12');
+    expect(mockUseFormDefinition).toHaveBeenCalledWith('notifications.settings', '12', undefined);
     expect(screen.getByTestId('submit-notifications.settings').props.accessibilityHint).toBe('12');
     await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
 
@@ -249,5 +250,31 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(screen.getByTestId('profile-form-unsupported')).toBeTruthy();
     expect(screen.queryByTestId('submit-notifications.settings')).toBeNull();
     expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('ouvert par une action avec des paramètres : la définition et le formulaire les reçoivent', async () => {
+    await renderScreen(undefined, { challenge: 'abc', reset: '1' });
+
+    expect(mockUseFormDefinition).toHaveBeenCalledWith('notifications.settings', undefined, { challenge: 'abc', reset: '1' });
+    expect(screen.getByTestId('submit-notifications.settings').props.accessibilityLabel).toBe(JSON.stringify({ challenge: 'abc', reset: '1' }));
+  });
+
+  it('suite « stay » : le message, on reste ; « reload » : le message et le formulaire rechargé', async () => {
+    mockRequest.mockResolvedValue(undefined);
+    mockDefinition = definition({ success: { action: 'stay', message: 'Gardé.' } });
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
+    await waitFor(() => expect(currentToast()?.message).toBe('Gardé.'));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(mockRefetch).not.toHaveBeenCalled();
+
+    mockDefinition = definition({ success: { action: 'reload', message: 'Rechargé.' } });
+    await renderScreen();
+    await fireEvent.press(screen.getAllByTestId('submit-notifications.settings').at(-1)!);
+    await waitFor(() => expect(currentToast()?.message).toBe('Rechargé.'));
+    expect(mockRefetch).toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });

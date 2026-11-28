@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { NetworkError } from '@/shared/api/errors';
@@ -8,7 +8,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
 import { useFormDefinition } from '../hooks/useFormDefinition';
-import type { FormValues } from '../types';
+import type { FormDefinition, FormTarget, FormValues } from '../types';
 import { DynamicForm, SubmitButton } from './DynamicForm';
 import { ERROR_COLOR } from './FieldShell';
 
@@ -24,18 +24,32 @@ type FormLoaderProps = {
   params?: Record<string, string>;
   /** Des valeurs de départ choisies par l'app, à la place des valeurs par défaut servies (voir `DynamicForm`). */
   defaults?: FormValues;
+  /** Une action sous le formulaire ouvre un formulaire (voir `DynamicForm`) ; absent : sa page du profil. */
+  onOpenForm?: (target: FormTarget) => void;
+  /** La définition chargée (le titre du panneau de connexion, `navigation_title`). */
+  onDefinition?: (definition: FormDefinition) => void;
 };
 
 /**
  * Charge la définition d'un formulaire depuis l'API et l'affiche. Une nouvelle
  * définition (autre langue) repart de ses valeurs par défaut. Un champ qui
  * recharge le formulaire (`reloads`, ex. la langue de saisie) le redemande avec
- * sa valeur (décision 2026-11-19-contrat-langue-saisie-allemand).
+ * sa valeur (décision 2026-11-19-contrat-langue-saisie-allemand). Une action suivie de `reload` le redemande avec
+ * les mêmes paramètres et repart de ses nouvelles valeurs par défaut (décision 2026-11-28-actions-sous-formulaire).
  */
-export function FormLoader({ name, record, onSubmit, hideTitle = false, params: initialParams, defaults }: FormLoaderProps) {
+export function FormLoader({ name, record, onSubmit, hideTitle = false, params: initialParams, defaults, onOpenForm, onDefinition }: FormLoaderProps) {
   const { t, locale } = useI18n();
   const [params, setParams] = useState<Record<string, string>>(initialParams ?? {});
+  // Chaque rechargement (`reload`) remonte le formulaire, avec la définition à jour.
+  const [generation, setGeneration] = useState(0);
   const query = useFormDefinition(name, record, params);
+
+  // La définition chargée, remontée à l'écran (qui ignore une définition déjà reçue).
+  useEffect(() => {
+    if (query.data) {
+      onDefinition?.(query.data);
+    }
+  }, [query.data, onDefinition]);
   const footer = useFixedFooter();
   const placeholderId = useId();
   const pending = query.isPending;
@@ -78,12 +92,16 @@ export function FormLoader({ name, record, onSubmit, hideTitle = false, params: 
 
   return (
     <DynamicForm
-      key={`${name}-${locale}-${JSON.stringify(params)}`}
+      key={`${name}-${locale}-${JSON.stringify(params)}-${generation}`}
       definition={query.data}
       onSubmit={onSubmit}
       hideTitle={hideTitle}
       record={record}
       defaults={defaults}
+      onOpenForm={onOpenForm}
+      onReloadForm={() => {
+        void query.refetch().then(() => setGeneration((current) => current + 1));
+      }}
       onReload={(field, value) => setParams((current) => ({ ...current, [field]: value }))}
     />
   );

@@ -73,7 +73,7 @@ jest.mock('@/features/form/components/FormLoader', () => {
     ),
   };
 });
-jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn(), resend: jest.fn() } }));
+jest.mock('../services/VerificationService', () => ({ verificationService: { verify: jest.fn() } }));
 jest.mock('../utils/device-name', () => ({ deviceName: () => 'iPhone' }));
 
 const mockRequest = jest.fn();
@@ -1080,12 +1080,11 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await waitFor(() => expect(isCodePageOpen()).toBe(true));
       expect(mockRequest).toHaveBeenCalledWith('/v1/auth/me/phones/3/verify', expect.objectContaining({ method: 'POST' }));
       // Une page, pas un panneau : « Code de confirmation », la croix ; le formulaire générique du code, pour ce défi ;
-      // le renvoi, le même qu'à la connexion ; pas encore de message.
+      // pas encore de message (le renvoi est servi avec le formulaire du code : test de CodeScreen).
       expect(router.push).toHaveBeenCalledWith('/profile/code');
       expect(screen.queryByTestId('code-sheet')).toBeNull();
       expect(screen.getByText('Code de confirmation')).toBeTruthy();
       expect(within(screen.getByTestId('code-step')).getByTestId('params-auth.code')).toHaveTextContent('c-phone');
-      expect(screen.getByTestId('code-resend')).toHaveTextContent('Envoyer un nouveau code');
       expect(currentToast()).toBeNull();
       mockReload.mockClear();
 

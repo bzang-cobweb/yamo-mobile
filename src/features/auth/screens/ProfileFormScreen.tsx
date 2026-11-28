@@ -1,5 +1,5 @@
-import type { PropsWithChildren } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useState, type PropsWithChildren } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -16,6 +16,7 @@ import { ChallengeFlow } from '../components/ChallengeFlow';
 import { useAuth } from '../hooks/useAuth';
 import { profileFormService, profileSubmission, type ProfileSubmission } from '../services/ProfileFormService';
 import type { Challenge } from '../types';
+import { afterSuccess, SuccessHandlersContext, useSuccessHandlers } from '../utils/after-success';
 import { backToProfile, backWithNotice } from '../utils/profile-notice';
 
 /**
@@ -61,9 +62,11 @@ export function ProfileScreenShell({ title, scrolls = true, onClose, children }:
  *
  * `record` : formulaire ouvert depuis un item d'une liste (décision
  * 2026-11-18-adresses-liste-generique), prérempli avec cet enregistrement.
+ * `params` : les paramètres de la demande du formulaire (une action qui l'ouvre, décision
+ * 2026-11-28-actions-sous-formulaire).
  */
-export function ProfileFormScreen({ form, record }: { form: string; record?: string }) {
-  const definition = useFormDefinition(form, record);
+export function ProfileFormScreen({ form, record, params }: { form: string; record?: string; params?: Record<string, string> }) {
+  const definition = useFormDefinition(form, record, params);
 
   return (
     // La barre du haut : le titre de navigation, sinon le titre (décision 2026-11-22-formulaire-titre-navigation).
@@ -71,6 +74,7 @@ export function ProfileFormScreen({ form, record }: { form: string; record?: str
       <ProfileForm
         form={form}
         record={record}
+        params={params}
         onDone={({ action, message }) => (action === 'back' ? backWithNotice(message) : backToProfile(message))}
       />
     </ProfileScreenShell>
@@ -87,22 +91,41 @@ export function formTitle(definition: { navigation_title?: string | null; title?
  * (`ProfileFormSheet`) le pose dans le sien (décision 2026-11-26-formulaires-en-panneau).
  *
  * Selon la réponse : un code demandé → la page du code (décision 2026-11-28-app-page-du-code) ; le compte renvoyé → mis à
- * jour (langue comprise) ; « sign-out » → message et déconnexion ; sinon `onDone`, à qui
- * revient la suite (revenir en arrière, fermer le panneau). Un formulaire sans envoi
- * exécutable affiche une erreur et n'envoie rien.
+ * jour (langue comprise) ; puis la suite servie (`utils/after-success.ts`, la même que pour les actions sous le
+ * formulaire) : `back` et `profile` reviennent à `onDone`, à qui revient la suite (revenir en arrière, fermer le
+ * panneau) ; `sign-out` → message et déconnexion ; `stay` → le message ; `reload` → le message et le formulaire
+ * rechargé. Un formulaire sans envoi exécutable affiche une erreur et n'envoie rien.
  */
-export function ProfileForm({ form, record, onDone }: { form: string; record?: string; onDone: (success: ProfileSubmission['success']) => void }) {
-  const { t, setUser, signOut } = useAuth();
-  const definition = useFormDefinition(form, record);
+export function ProfileForm({
+  form,
+  record,
+  params,
+  onDone,
+}: {
+  form: string;
+  record?: string;
+  params?: Record<string, string>;
+  onDone: (success: ProfileSubmission['success']) => void;
+}) {
+  const { t, setUser } = useAuth();
+  const definition = useFormDefinition(form, record, params);
   const submission = definition.data ? profileSubmission(definition.data.submit) : null;
+  // Chaque rechargement (`reload`) remonte le formulaire, avec la définition à jour.
+  const [generation, setGeneration] = useState(0);
+  // `back` et `profile` reviennent à `onDone`, pour le bouton d'envoi comme pour les actions sous le formulaire.
+  const screen = {
+    back: (message: string) => onDone({ action: 'back', message }),
+    profile: (message: string) => onDone({ action: 'profile', message }),
+  };
+  const handlers = { ...useSuccessHandlers(), ...screen };
 
   async function succeed({ success }: ProfileSubmission) {
-    if (success.action === 'sign-out') {
-      Alert.alert(success.message);
-      await signOut();
-    } else {
-      onDone(success);
-    }
+    await afterSuccess(success, {
+      ...handlers,
+      reload: () => {
+        void definition.refetch().then(() => setGeneration((current) => current + 1));
+      },
+    });
   }
 
   async function start(values: FormValues): Promise<Challenge | null> {
@@ -130,11 +153,14 @@ export function ProfileForm({ form, record, onDone }: { form: string; record?: s
       {t('error.unknown')}
     </ThemedText>
   ) : (
-    <ChallengeFlow
-      hideFormTitle
-      form={form}
-      record={record}
-      start={start}
+    <SuccessHandlersContext.Provider value={screen}>
+      <ChallengeFlow
+        key={generation}
+        hideFormTitle
+        form={form}
+        record={record}
+        params={params}
+        start={start}
       onVerified={async (result) => {
         if (result.kind === 'user' && submission !== null) {
           // Un compte supprimé (suite « sign-out ») n'est pas remis dans l'app : elle se déconnecte (décision
@@ -145,7 +171,8 @@ export function ProfileForm({ form, record, onDone }: { form: string; record?: s
           await succeed(submission);
         }
       }}
-    />
+      />
+    </SuccessHandlersContext.Provider>
   );
 }
 
