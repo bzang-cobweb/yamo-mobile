@@ -69,7 +69,6 @@ export function EntryScreen({ showLanguage }: { showLanguage: boolean }) {
               options={countries.map((country) => ({ value: country.code, label: `${country.flag}  ${countryLabel(country)}` }))}
               selected={choice}
               onSelect={setSelected}
-              searchable
             />
             <Pressable
               testID="entry-enter"

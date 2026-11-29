@@ -147,26 +147,38 @@ describe('Espace pays : écran d’entrée, mémoire, drapeau', () => {
     // La langue affichée devient un choix gardé.
     expect(mockChooseLocale).toHaveBeenCalledWith('fr');
     expect(mockSetCountry).toHaveBeenLastCalledWith('CM');
-    // Un seul pays : le sélecteur de la barre reste et ouvre la liste (décision 2026-11-19-selecteur-pays-toujours).
+    // Un seul pays : le sélecteur de la barre reste et ouvre la liste (décision 2026-11-19-selecteur-pays-toujours), sans
+    // champ de recherche : dix pays au plus (décision 2026-11-29-recherche-au-dela-de-dix).
     expect(screen.getByTestId('country-switcher').props.accessibilityState?.disabled).toBeFalsy();
     await fireEvent.press(screen.getByTestId('country-switcher'));
     expect(screen.getByTestId('country-switcher-option-CM')).toBeTruthy();
+    expect(screen.queryByTestId('country-switcher-search')).toBeNull();
   });
 
-  it('plusieurs pays : on cherche et choisit dans le sélecteur, puis on entre', async () => {
+  it('plusieurs pays : on choisit dans le sélecteur, puis on entre ; la recherche au-delà de dix pays', async () => {
     mockCountries = [CAMEROON, SENEGAL];
     await renderApp();
 
     expect(screen.getByTestId('entry-enter').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
 
     await fireEvent.press(screen.getByTestId('entry-country'));
-    // Recherche proposée même avec deux pays.
-    await fireEvent.changeText(screen.getByTestId('entry-country-search'), 'séné');
-    expect(screen.queryByTestId('entry-country-option-CM')).toBeNull();
+    // Deux pays : pas de recherche (décision 2026-11-29-recherche-au-dela-de-dix).
+    expect(screen.queryByTestId('entry-country-search')).toBeNull();
     await fireEvent.press(screen.getByTestId('entry-country-option-SN'));
     await fireEvent.press(screen.getByTestId('entry-enter'));
 
     expect(screen.getByTestId('inside').props.children).toBe('SN');
+  });
+
+  it('plus de dix pays : la recherche est proposée (décision 2026-11-29-recherche-au-dela-de-dix)', async () => {
+    const others = Array.from({ length: 9 }, (_, index) => ({ ...CAMEROON, code: `X${index}`, name: `Pays ${index}`, native_name: `Pays ${index}` }));
+    mockCountries = [CAMEROON, SENEGAL, ...others];
+    await renderApp();
+
+    await fireEvent.press(screen.getByTestId('entry-country'));
+    await fireEvent.changeText(screen.getByTestId('entry-country-search'), 'séné');
+    expect(screen.queryByTestId('entry-country-option-CM')).toBeNull();
+    expect(screen.getByTestId('entry-country-option-SN')).toBeTruthy();
   });
 
   it('changer de langue avec le sélecteur de l’accueil garde le pays touché', async () => {
@@ -227,7 +239,6 @@ describe('Espace pays : écran d’entrée, mémoire, drapeau', () => {
     setFilterValues('offer.browse', { region: '34', city: 'Douala', rental_type: 'furnished' });
 
     await fireEvent.press(screen.getByTestId('country-switcher'));
-    await fireEvent.changeText(screen.getByTestId('country-switcher-search'), 'séné');
     await act(async () => {
       fireEvent.press(screen.getByTestId('country-switcher-option-SN'));
     });

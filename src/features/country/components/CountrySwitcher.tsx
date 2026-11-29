@@ -44,7 +44,7 @@ export function CountrySwitcher() {
         selected={country.code}
         onSelect={enter}
         onClose={() => setOpen(false)}
-        searchable
+        // La recherche seulement au-delà de dix pays (décision 2026-11-29-recherche-au-dela-de-dix).
         testIDPrefix="country-switcher"
       />
     </>

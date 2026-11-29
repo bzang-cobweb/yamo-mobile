@@ -11,8 +11,11 @@ import { Spacing } from '@/shared/theme/theme';
 
 import type { FieldOption } from '../../types';
 
-/** Au-delà, la liste propose une recherche (ex. les ~245 pays). */
-const SEARCH_FROM = 12;
+/**
+ * Au-delà de ce nombre d'options, la liste propose une recherche (ex. les ~245 pays) ; en deçà, pas de champ de
+ * recherche (décision 2026-11-29-recherche-au-dela-de-dix).
+ */
+const SEARCH_FROM = 10;
 
 type Props = {
   visible: boolean;
@@ -25,6 +28,8 @@ type Props = {
   testIDPrefix: string;
   /** Recherche proposée même avec peu d'options. */
   searchable?: boolean;
+  /** Au-delà de ce nombre d'options, la recherche est proposée ; 10 par défaut. */
+  searchFrom?: number;
   /** Au plus ce nombre d'options affichées ; la recherche trouve les autres. Sans : toutes. */
   limit?: number;
   /** Un champ facultatif : une première ligne (« Aucun ») retire la valeur (décision 2026-11-21-choix-facultatif-effacable). */
@@ -38,7 +43,7 @@ type Props = {
  * la hauteur de son contenu, avec sa recherche ; une option peut avoir une image devant son libellé (décision
  * 2026-11-27-select-images).
  */
-export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchable = false, limit, clearable = false, icon }: Props) {
+export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchable = false, searchFrom = SEARCH_FROM, limit, clearable = false, icon }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const [query, setQuery] = useState('');
@@ -73,7 +78,7 @@ export function OptionsModal({ visible, title, options, selected, onSelect, onCl
           }
         }}
         testID={`${testIDPrefix}-options-body`}>
-        {(searchable || options.length > SEARCH_FROM) && (
+        {(searchable || options.length > searchFrom) && (
           // Une loupe devant, comme la recherche des listes (décision 2026-11-27-select-loupe).
           <View style={[styles.searchField, { backgroundColor: theme.backgroundElement }]}>
             <SymbolView
