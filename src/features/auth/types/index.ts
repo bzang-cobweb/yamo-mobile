@@ -113,6 +113,8 @@ export type ProfileMenuItem = {
   form?: string;
   list?: string;
   menu?: string;
+  /** Un formulaire ouvert en page plutôt qu'en modale (décision 2026-11-29-notifications-et-preferences-en-page). */
+  page?: boolean;
   icon?: { ios: string; android: string } | null;
   /** La ligne grise sous le libellé (contrat 2026-11-28-panneau-et-profil, point 4) ; `null` ou absente : aucune. */
   description?: string | null;

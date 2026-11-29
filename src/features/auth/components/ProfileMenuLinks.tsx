@@ -15,7 +15,12 @@ function isName(name: unknown): name is string {
 }
 
 /** Route ouverte par un lien du menu : son formulaire, sa liste ou son sous-menu. */
-export function menuHref({ form, list, menu }: ProfileMenuItem): Href | null {
+export function menuHref({ form, list, menu, page }: ProfileMenuItem): Href | null {
+  // Un formulaire marqué `page` : en page, avec la flèche de retour (décision 2026-11-29-notifications-et-preferences-en-page).
+  if (isName(form) && page === true) {
+    return { pathname: '/profile/page/[form]', params: { form } };
+  }
+
   if (isName(form)) {
     return { pathname: '/profile/[form]', params: { form } };
   }

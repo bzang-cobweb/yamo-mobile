@@ -91,12 +91,12 @@ function CodeRoute() {
   return open ? <CodeScreen /> : null;
 }
 
-async function renderScreen(record?: string, params?: Record<string, string>) {
+async function renderScreen(record?: string, params?: Record<string, string>, page = false) {
   const auth = { t: TEST_I18N.t, setUser: jest.fn(), signOut: jest.fn().mockResolvedValue(undefined) };
   await render(
     <I18nContext.Provider value={TEST_I18N}>
       <AuthContext.Provider value={auth as unknown as AuthContextValue}>
-        <ProfileFormScreen form="notifications.settings" record={record} params={params} />
+        <ProfileFormScreen form="notifications.settings" record={record} params={params} page={page} />
         <CodeRoute />
       </AuthContext.Provider>
     </I18nContext.Provider>,
@@ -126,6 +126,25 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(auth.setUser).not.toHaveBeenCalled();
     expect(router.dismissTo).toHaveBeenCalledWith('/profile');
     expect(currentToast()?.message).toBe('Notifications enregistrées.');
+  });
+
+  it('en page : la flèche de retour, pas la croix de la modale (décision 2026-11-29-notifications-et-preferences-en-page)', async () => {
+    await renderScreen(undefined, undefined, false);
+    expect(screen.getByTestId('back-header-close')).toBeTruthy();
+
+    await renderScreen(undefined, undefined, true);
+    expect(screen.queryByTestId('back-header-close')).toBeNull();
+    expect(screen.getByTestId('back-header-link')).toBeTruthy();
+  });
+
+  it('sans bouton d’envoi, un envoi inconnu n’est pas une erreur (décision 2026-11-29-formulaire-sans-bouton-sans-envoi)', async () => {
+    mockDefinition = definition({ method: 'GET', hidden: true });
+    await renderScreen();
+    expect(screen.queryByTestId('profile-form-unsupported')).toBeNull();
+
+    mockDefinition = definition({ method: 'GET' });
+    await renderScreen();
+    expect(screen.getByTestId('profile-form-unsupported')).toBeTruthy();
   });
 
   it('le compte renvoyé est mis à jour dans l’app (langue comprise)', async () => {

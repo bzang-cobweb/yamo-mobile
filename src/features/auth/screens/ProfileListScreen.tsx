@@ -374,14 +374,14 @@ export { SEARCH_DELAY };
 
 /**
  * Le cadre d'une liste dont la barre du haut porte un menu ⋮ à droite (une liste de favoris ouverte, décision
- * 2026-11-27-listes-de-favoris) : celui de `ProfileScreenShell` (sans défilement), avec `right` dans la barre.
+ * 2026-11-27-listes-de-favoris) : celui de `ProfileScreenShell` (sans défilement, titre à gauche), avec `right` dans la barre.
  */
 function MenuShell({ title, right, children }: PropsWithChildren<{ title: string; right: ReactNode }>) {
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} right={right} />
+          <BackHeader title={title} right={right} titleAlign="left" />
           <View style={styles.fill}>{children}</View>
         </BackStackProvider>
       </SafeAreaView>

@@ -201,6 +201,8 @@ export type FormAction = {
   choices?: FormAction[];
   /** Le formulaire ouvert à la place du contenu courant. */
   form?: FormTarget;
+  /** Une page web ouverte dans le navigateur de l'app (les conditions d'utilisation, décision 2026-11-29-consentements). */
+  url?: string;
 };
 
 /**

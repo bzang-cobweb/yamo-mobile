@@ -35,7 +35,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "yamo accède à vos photos pour choisir votre photo de profil.",
+          "photosPermission": "yamo accède à vos photos pour votre photo de profil, les photos de vos logements et votre pièce d'identité.",
           "cameraPermission": false,
           "microphonePermission": false
         }

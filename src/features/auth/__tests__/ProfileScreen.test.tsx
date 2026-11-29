@@ -141,6 +141,15 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'notifications.settings' } });
   });
 
+  it('un formulaire marqué `page` s’ouvre en page, pas en modale (décision 2026-11-29-notifications-et-preferences-en-page)', async () => {
+    mockMenu = [{ key: 'preferences', label: 'Préférences', form: 'auth.profile.preferences', page: true }];
+    await renderProfile();
+
+    await fireEvent.press(screen.getByTestId('profile-link-preferences'));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/page/[form]', params: { form: 'auth.profile.preferences' } });
+  });
+
   it('ouvre la liste servie par l’API pour un lien `list`', async () => {
     mockMenu = [{ key: 'addresses', label: 'Mes adresses', list: 'auth.addresses' }];
     await renderProfile();

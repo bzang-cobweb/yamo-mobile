@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet } from 'react-native';
 
 import { profileFormService } from '@/features/auth/services/ProfileFormService';
@@ -19,6 +20,7 @@ import type { FormAction, FormDefinition, FormTarget } from '../types';
 // route et suit la suite servie, un bouton qui ouvre un panneau de choix, une action qui ouvre un formulaire.
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -228,6 +230,17 @@ describe('FormActions : les actions sous un formulaire', () => {
       </I18nContext.Provider>,
     );
     expect(StyleSheet.flatten(screen.getByTestId('form-action-resend-line').props.style).justifyContent).toBe('flex-start');
+  });
+
+  it('un lien vers une page web l\'ouvre dans le navigateur de l\'app (décision 2026-11-29-consentements)', async () => {
+    const terms: FormAction = { type: 'link', key: 'terms', label: "Conditions d'utilisation", url: 'https://yamo.test/legal/terms?lang=fr' };
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={definition([terms])} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    await act(async () => fireEvent.press(screen.getByTestId('form-action-terms')));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://yamo.test/legal/terms?lang=fr');
   });
 
   it('sans actions : rien', async () => {

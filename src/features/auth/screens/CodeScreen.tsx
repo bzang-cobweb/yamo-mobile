@@ -58,7 +58,6 @@ export function CodeScreen() {
       // Le titre du formulaire de départ (la tâche) ; ouverte seule, « Code de confirmation » (décision
       // 2026-11-29-titre-du-code).
       title={title || t('auth.confirmationCode')}
-      modal
       onClose={afterForm ? undefined : modal.close}
       onCloseAll={afterForm ? modal.close : undefined}>
       <CodeForm

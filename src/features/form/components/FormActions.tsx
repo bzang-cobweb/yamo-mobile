@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,7 +30,7 @@ type Props = {
  * (« Vous ne l'avez pas reçu ? Envoyer un nouveau code », « Mot de passe oublié ? ») ou un bouton secondaire. Une action
  * appelle la route servie avec son corps, puis suit la suite servie (`utils/after-success.ts` : `stay`, `reload`,
  * `back`, `profile`, `sign-out`, la page du code pour un défi) ; ouvre un panneau de choix à la hauteur de son contenu ;
- * ou ouvre un formulaire (`onOpenForm`).
+ * ouvre un formulaire (`onOpenForm`) ; ou ouvre une page web (`url`) dans le navigateur de l'app.
  */
 export function FormActions({ actions, onOpenForm, onReload, disabled = false, align = 'center' }: Props) {
   const { t } = useI18n();
@@ -63,6 +64,11 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
     }
     if (action.form) {
       onOpenForm(action.form);
+
+      return;
+    }
+    if (action.url) {
+      void WebBrowser.openBrowserAsync(action.url);
     }
   }
 
