@@ -188,7 +188,7 @@ export function AuthFlow({ onDone, frame }: Props) {
     const { challenge, back } = step;
 
     // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente ») ; le titre servi avec le
-    // formulaire du code (« Code de confirmation »).
+    // formulaire du code (aucun : décision 2026-11-29-app-code-sans-titre-de-panneau).
     return frame(
       served('auth.code', () => setStep(back)),
       <CodeForm

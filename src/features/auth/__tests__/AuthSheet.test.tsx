@@ -103,13 +103,14 @@ function definition(name: string, params: Record<string, string>): FormDefinitio
         field({ name: 'phone', type: 'phone', default: { country: 'CM', number: null }, options: COUNTRIES, visible_when: { field: 'channel', value: 'phone' } }),
       ]);
     case 'auth.code': {
-      // Contrat 2026-11-28-panneau-et-profil, point 2 : sans libellé, sans bouton ; titre et sous-titre selon le défi.
+      // Contrat 2026-11-28-panneau-et-profil, point 2 : sans libellé, sans bouton ; titre et sous-titre selon le défi ;
+      // pas de titre de panneau (décision 2026-11-29-app-code-sans-titre-de-panneau).
       const subtitle = DESTINATIONS[params.challenge ?? ''] ?? null;
 
       return {
         ...form('auth.code', subtitle === null ? null : "Confirmez qu'il s'agit bien de vous", 'Valider', [field({ name: 'code', type: 'code', label_hidden: true })]),
         subtitle,
-        navigation_title: subtitle === null ? null : 'Code de confirmation',
+        navigation_title: null,
         submit: { label: 'Valider', hidden: true },
         after_submit: subtitle === null ? [] : codeActions(params.challenge ?? ''),
       };
@@ -247,8 +248,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.queryByTestId('auth-code-sent')).toBeNull();
     expect(screen.queryByTestId('form-submit')).toBeNull();
     expect(screen.queryByTestId('fixed-footer')).toBeNull();
-    // Le panneau titré « Code de confirmation », le retour à gauche.
-    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Code de confirmation');
+    // Le panneau sans titre, le retour à gauche.
+    expect(screen.queryByText('Code de confirmation')).toBeNull();
     expect(screen.getByTestId('auth-sheet-back')).toBeTruthy();
     // Seul « Envoyer un nouveau code » est servi sous le code (« Essayez autrement » mis de côté).
     expect(screen.getByTestId('form-action-resend')).toBeTruthy();
