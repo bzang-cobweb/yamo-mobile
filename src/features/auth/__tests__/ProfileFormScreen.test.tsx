@@ -17,7 +17,10 @@ import { isCodePageOpen, settleCodePage } from '../utils/code-page';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true } , useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+// La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
+// 2026-11-29-app-formulaire-en-modale).
+const mockModal = { canGoBack: () => true, goBack: jest.fn() };
+jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => mockModal }), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -82,6 +85,7 @@ function CodeRoute() {
       }
     });
     jest.mocked(router.back).mockImplementation(() => setOpen(false));
+    mockModal.goBack.mockImplementation(() => setOpen(false));
   }, []);
 
   return open ? <CodeScreen /> : null;
@@ -147,9 +151,10 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(screen.getByTestId('code-step')).toBeTruthy();
     expect(screen.getByText('Code de confirmation')).toBeTruthy();
-    expect(screen.getAllByTestId('back-header-close')).toHaveLength(1);
-    // Une seule flèche : celle du formulaire, sous la page.
-    expect(screen.getAllByTestId('back-header-link')).toHaveLength(1);
+    // Deux croix, aucune flèche : celle du formulaire, première page de la modale, et celle du code (décision
+    // 2026-11-29-app-formulaire-en-modale).
+    expect(screen.getAllByTestId('back-header-close')).toHaveLength(2);
+    expect(screen.queryByTestId('back-header-link')).toBeNull();
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));
@@ -162,14 +167,16 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(currentToast()?.message).toBe('Notifications enregistrées.');
   });
 
-  it('la croix de la page du code : retour au formulaire, rien n’est validé', async () => {
+  it('la croix de la page du code ferme la modale (le formulaire avec), rien n’est validé', async () => {
     mockRequest.mockResolvedValue({ challenge: 'abc', channel: 'email', destination: 'j•••@example.com' });
     const auth = await renderScreen();
 
     await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
-    await fireEvent.press(screen.getByTestId('back-header-close'));
+    // La croix de la page du code, posée sur le formulaire.
+    await fireEvent.press(screen.getAllByTestId('back-header-close')[1]);
 
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(mockModal.goBack).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
     expect(screen.queryByTestId('code-step')).toBeNull();
     expect(isCodePageOpen()).toBe(false);
     expect(screen.getByTestId('submit-notifications.settings')).toBeTruthy();

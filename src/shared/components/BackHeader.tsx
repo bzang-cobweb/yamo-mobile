@@ -19,7 +19,17 @@ type Props = {
    * gauche, une croix à droite qui appelle `onClose`.
    */
   onClose?: () => void;
+  /**
+   * La première page d'une modale (décision 2026-11-29-app-formulaire-en-modale) : une croix à droite qui ferme la
+   * modale, sans flèche ; à partir de la 2e étape d'un formulaire à étapes, la flèche revient, et la croix ferme la
+   * modale.
+   */
+  onDismiss?: () => void;
+  /** L'alignement du titre : au centre par défaut ; à gauche dans une modale (décision 2026-11-29-titre-de-modale-a-gauche). */
+  titleAlign?: TitleAlign;
 };
+
+export type TitleAlign = 'left' | 'center' | 'right';
 
 /**
  * En-tête d'un sous-écran, fixé en haut comme le menu du bas l'est en bas : la flèche
@@ -30,7 +40,7 @@ type Props = {
  * (`BackStackProvider`). Avec `onClose`, ni flèche ni `right` : la seule croix, qui ferme la page. Le placer hors du
  * `ScrollView`.
  */
-export function BackHeader({ title, right, onClose }: Props) {
+export function BackHeader({ title, right, onClose, onDismiss, titleAlign = 'center' }: Props) {
   const theme = useTheme();
   const { t } = useI18n();
   const back = useBack();
@@ -39,13 +49,16 @@ export function BackHeader({ title, right, onClose }: Props) {
   const formStep = useCurrentFormStep();
   const closable = formStep !== null && formStep >= 1;
 
-  if (onClose !== undefined) {
+  // La croix seule : une page qui se ferme (`onClose`), ou la première page d'une modale, hors 2e étape et suivantes.
+  const closeOnly = onClose ?? (onDismiss !== undefined && !closable ? onDismiss : undefined);
+
+  if (closeOnly !== undefined) {
     return (
       <View testID="back-header" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
-        <ThemedText type="smallBold" numberOfLines={1} style={styles.title} accessibilityRole="header" testID="back-header-title">
+        <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, false)]} accessibilityRole="header" testID="back-header-title">
           {title}
         </ThemedText>
-        <CloseButton label={t('nav.close')} color={theme.text} onPress={onClose} />
+        <CloseButton label={t('nav.close')} color={theme.text} onPress={closeOnly} />
       </View>
     );
   }
@@ -54,7 +67,7 @@ export function BackHeader({ title, right, onClose }: Props) {
     <View
       testID="back-header"
       style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
-      <ThemedText type="smallBold" numberOfLines={1} style={styles.title} accessibilityRole="header" testID="back-header-title">
+      <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, true)]} accessibilityRole="header" testID="back-header-title">
         {title}
       </ThemedText>
       <Pressable
@@ -67,9 +80,24 @@ export function BackHeader({ title, right, onClose }: Props) {
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={20} tintColor={theme.text} />
       </Pressable>
       {right && !closable && <View style={styles.right}>{right}</View>}
-      {closable && <CloseButton label={t('nav.close')} color={theme.text} onPress={() => router.back()} />}
+      {closable && <CloseButton label={t('nav.close')} color={theme.text} onPress={onDismiss ?? (() => router.back())} />}
     </View>
   );
+}
+
+/**
+ * Le titre aligné : au centre, entre deux marges égales (jamais sous la flèche ni sous la croix) ; à gauche, contre la
+ * marge du contenu, ou après la flèche quand elle est là ; à droite, avant la croix.
+ */
+function aligned(align: TitleAlign, withBack: boolean) {
+  if (align === 'left') {
+    return { textAlign: 'left' as const, left: withBack ? SIDE : Spacing.four };
+  }
+  if (align === 'right') {
+    return { textAlign: 'right' as const };
+  }
+
+  return null;
 }
 
 /** La croix de droite, qui ferme la page. */
@@ -81,6 +109,9 @@ function CloseButton({ label, color, onPress }: { label: string; color: string; 
   );
 }
 
+/** La place de la flèche ou de la croix, de chaque côté du titre. */
+const SIDE = 56;
+
 const styles = StyleSheet.create({
   bar: {
     height: 52,
@@ -90,7 +121,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   // Centré sur toute la largeur, avec une marge pour ne jamais passer sous la flèche.
-  title: { position: 'absolute', left: 56, right: 56, textAlign: 'center' },
+  title: { position: 'absolute', left: SIDE, right: SIDE, textAlign: 'center' },
   back: { position: 'absolute', left: Spacing.three, padding: Spacing.one },
   close: { position: 'absolute', right: Spacing.three, padding: Spacing.one },
   right: { position: 'absolute', right: Spacing.three, top: 10, zIndex: 3 },

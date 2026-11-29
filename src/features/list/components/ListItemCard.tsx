@@ -255,6 +255,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     if (fullWidthActions && (item.actions?.length ?? 0) > 0) {
       return true;
     }
+    // Plus de deux boutons : à côté du texte, ils lui prendraient toute la place ; ils passent dessous (décision
+    // 2026-11-29-cartes-boutons-sous-le-texte).
+    if ((item.actions?.length ?? 0) > MAX_INLINE_ACTIONS) {
+      return true;
+    }
     // À côté d'une image, le statut sur la première ligne, au-dessus (décision 2026-11-27-statut-premiere-ligne).
     if (side && tagsRow) {
       return true;
@@ -461,6 +466,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
 /** Le vert doux des compteurs d'information, et son texte (décision 2026-11-22-compteurs-non-lus-info). */
 const SOFT_GREEN = '#E3F4EA';
 const SOFT_GREEN_TEXT = '#2E7D4F';
+
+/** Au-delà, les boutons d'une carte passent sous le texte (décision 2026-11-29-cartes-boutons-sous-le-texte). */
+const MAX_INLINE_ACTIONS = 2;
 
 const styles = StyleSheet.create({
   error: { color: ERROR_COLOR },

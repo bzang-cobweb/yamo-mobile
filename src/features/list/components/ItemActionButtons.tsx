@@ -45,7 +45,8 @@ export function ItemActionButtons({ actions, testID, onPress, fullWidth = false 
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two },
+  // Trop larges pour une ligne : ils passent à la ligne suivante, toujours à droite.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two },
   action: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 8 },
   // Toute la largeur, partagée à parts égales, deux par ligne ; plus d'espace au-dessus, sous la date (décisions
   // 2026-11-22-calendrier-espace-boutons et 2026-11-22-calendrier-deux-boutons-par-ligne).

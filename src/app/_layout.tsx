@@ -99,10 +99,9 @@ function RootNavigator() {
               (décision 2026-11-27-visiteur-onglets). */}
           <Stack.Screen name="(tabs)" />
           <Stack.Protected guard={user !== null}>
-            {/* Un formulaire du profil, par-dessus les onglets (décision 2026-11-19-contrat-bouton-fixe-formulaires). */}
-            <Stack.Screen name="profile/[form]" />
-            {/* Le code de confirmation du profil, après un formulaire ou une action de liste (décision 2026-11-28-app-page-du-code). */}
-            <Stack.Screen name="profile/code" />
+            {/* Un formulaire du profil et son code de confirmation, dans une modale (décisions
+                2026-11-19-contrat-bouton-fixe-formulaires, 2026-11-28-app-page-du-code, 2026-11-29-app-formulaire-en-modale). */}
+            <Stack.Screen name="profile/(modal)" options={{ presentation: 'modal' }} />
             {/* Un sous-menu du profil (décision 2026-11-27-menu-profil-icones-sous-menus). */}
             <Stack.Screen name="profile/menu/[menu]" />
             {/* Une liste du profil, par-dessus les onglets, sans menu du bas (décision 2026-11-19-contrat-reservations-logements-profil). */}

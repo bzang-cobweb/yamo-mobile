@@ -54,6 +54,7 @@ jest.mock('expo-router', () => {
 
   return {
     router: { back: jest.fn(), push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true },
+    useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => ({ canGoBack: () => true, goBack: () => jest.requireMock<typeof import('expo-router')>('expo-router').router.back() }) }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
     useRootNavigationState: () => undefined,
     useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
@@ -222,6 +223,20 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     // Sans « Retirer », ni photo, ni formulaire : sur une ligne, sans ligne d'actions.
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-9').props.style).flexDirection).toBe('row');
     expect(screen.queryByTestId('profile-list-actions-9')).toBeNull();
+  });
+
+  it('plus de deux boutons passent sous le texte ; deux restent à côté (décision 2026-11-29-cartes-boutons-sous-le-texte)', async () => {
+    const button = (label: string) => ({ label, style: 'default', confirm: null, submission: null, form: null, link: null });
+    mockList = list([
+      item('7', { edit: null, delete: null, actions: [button('Rendre principal'), button('Vérifier'), button('Supprimer')] }),
+      item('8', { edit: null, delete: null, actions: [button('Changer'), button('Vérifier')] }),
+    ]);
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-7').props.style).flexDirection).toBe('column');
+    expect(screen.getByText('Carte 7')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-action-7-buttons').props.style)).toMatchObject({ flexWrap: 'wrap', justifyContent: 'flex-end' });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-8').props.style).flexDirection).toBe('row');
   });
 
   it('les compteurs sans ton : pour information, sans lien, à droite, sur un vert doux (décision 2026-11-22-compteurs-non-lus-info)', async () => {

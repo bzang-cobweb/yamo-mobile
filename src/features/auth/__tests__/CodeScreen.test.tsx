@@ -18,8 +18,12 @@ import { isCodePageOpen, settleCodePage, verifyByCode, type VerifiedResult } fro
 // La page « Code de confirmation » du profil (décision 2026-11-28-app-page-du-code) : le vrai formulaire du code, sa
 // définition servie simulée (`submit.hidden`, comme le serveur).
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
+// La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
+// 2026-11-29-app-formulaire-en-modale).
+const mockModal = { canGoBack: () => true, goBack: jest.fn() };
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => mockModal }),
   useRootNavigationState: () => undefined,
   useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
 }));
@@ -78,6 +82,7 @@ function CodeRoute() {
       }
     });
     jest.mocked(router.back).mockImplementation(() => setOpen(false));
+    mockModal.goBack.mockImplementation(() => setOpen(false));
   }, []);
 
   return open ? <CodeScreen /> : null;
@@ -188,13 +193,14 @@ describe('CodeScreen (la page du code du profil)', () => {
     expect(outcome()).toBe('waiting');
   });
 
-  it('la croix ferme la page sans valider : retour à l’écran d’avant, `null` rendu', async () => {
+  it('la croix ferme toute la modale sans valider : retour à l’écran qui l’a ouverte, `null` rendu', async () => {
     await renderRoute();
     const outcome = await open(sms);
 
     await fireEvent.press(screen.getByTestId('back-header-close'));
 
-    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(mockModal.goBack).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
     expect(screen.queryByTestId('code-step')).toBeNull();
     await waitFor(() => expect(outcome()).toBeNull());
     expect(verificationService.verify).not.toHaveBeenCalled();

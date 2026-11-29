@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { useModal } from '@/shared/navigation/modal';
 
 import { CodeForm } from '../components/CodeForm';
 import { useAuth } from '../hooks/useAuth';
@@ -10,13 +11,15 @@ import { ProfileScreenShell } from './ProfileFormScreen';
 
 /**
  * La page « Code de confirmation » du profil (`/profile/code`, décision 2026-11-28-app-page-du-code), pour tout code
- * demandé par un formulaire du profil ou une action de liste : l'en-tête titré, une croix à droite qui ferme la page
- * sans valider, pas de flèche ; le formulaire du code partagé avec la connexion (`CodeForm`). Le défi vient de `verifyByCode`, à qui la page rend le
+ * demandé par un formulaire du profil ou une action de liste : l'en-tête titré, une croix à droite qui ferme sans valider
+ * toute la modale où la page s'ouvre (avec le formulaire qui l'a ouverte, décision 2026-11-29-app-formulaire-en-modale),
+ * pas de flèche ; le formulaire du code partagé avec la connexion (`CodeForm`). Le défi vient de `verifyByCode`, à qui la page rend le
  * résultat : le dernier code validé, après être revenue à l'écran d'avant ; `null` si elle est quittée avant.
  */
 export function CodeScreen() {
   const { t } = useI18n();
   const { setUser } = useAuth();
+  const modal = useModal();
   const request = useSyncExternalStore(subscribeCodePage, currentCodeRequest);
   // Le code validé, la demande est close pendant que la page se retire : elle garde son dernier contenu.
   const [shown, setShown] = useState(request);
@@ -48,7 +51,8 @@ export function CodeScreen() {
   const { challenge, applyUser } = shown;
 
   return (
-    <ProfileScreenShell title={t('auth.confirmationCode')} onClose={() => router.back()}>
+    // La croix ferme la modale (la pile `profile/(modal)`) : le formulaire dessous aussi.
+    <ProfileScreenShell title={t('auth.confirmationCode')} modal onClose={modal.close}>
       <CodeForm
         challenge={challenge}
         testID="code-step"

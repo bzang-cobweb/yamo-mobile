@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { DynamicForm } from '@/features/form/components/DynamicForm';
 import { formService } from '@/features/form/services/FormService';
@@ -117,5 +118,40 @@ describe('BackHeader', () => {
     await fireEvent.press(screen.getByTestId('back-header-close'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('la première page d’une modale (`onDismiss`) : la croix qui ferme la modale, pas de flèche (décision 2026-11-29-app-formulaire-en-modale)', async () => {
+    const onDismiss = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>
+          <BackHeader title="Changer de numéro" onDismiss={onDismiss} />
+        </BackStackProvider>
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.queryByTestId('back-header-link')).toBeNull();
+    await fireEvent.press(screen.getByTestId('back-header-close'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('le titre : au centre par défaut ; à gauche ou à droite si demandé (décision 2026-11-29-titre-de-modale-a-gauche)', async () => {
+    const header = (titleAlign?: 'left' | 'center' | 'right') => (
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>
+          <BackHeader title="Changer de numéro" onDismiss={jest.fn()} titleAlign={titleAlign} />
+        </BackStackProvider>
+      </I18nContext.Provider>
+    );
+    const style = () => StyleSheet.flatten(screen.getByTestId('back-header-title').props.style);
+
+    await render(header());
+    expect(style()).toMatchObject({ textAlign: 'center' });
+    await render(header('left'));
+    // Sans flèche : contre la marge du contenu.
+    expect(style()).toMatchObject({ textAlign: 'left', left: 24 });
+    await render(header('right'));
+    expect(style()).toMatchObject({ textAlign: 'right' });
   });
 });

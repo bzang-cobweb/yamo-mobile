@@ -5,9 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { useFormDefinition } from '@/features/form/hooks/useFormDefinition';
 import type { FormValues } from '@/features/form/types';
-import { BackHeader } from '@/shared/components/BackHeader';
+import { BackHeader, type TitleAlign } from '@/shared/components/BackHeader';
 import { FixedFooterLayout } from '@/shared/components/FixedFooterLayout';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
+import { useModal } from '@/shared/navigation/modal';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
@@ -28,13 +29,23 @@ import { backToProfile, backWithNotice } from '../utils/profile-notice';
  * être placée dans un `ScrollView` ; il reprend alors `profileContentStyle`.
  *
  * `onClose` : une page qui se ferme par une croix à droite, sans flèche (la page du code).
+ * `onDismiss` : la première page d'une modale, fermée par une croix (décision 2026-11-29-app-formulaire-en-modale).
+ * `modal` : une page de modale, son titre à gauche, sauf `titleAlign` donné (décision 2026-11-29-titre-de-modale-a-gauche).
  */
-export function ProfileScreenShell({ title, scrolls = true, onClose, children }: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void }>) {
+export function ProfileScreenShell({
+  title,
+  scrolls = true,
+  onClose,
+  onDismiss,
+  modal = false,
+  titleAlign,
+  children,
+}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; modal?: boolean; titleAlign?: TitleAlign }>) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} onClose={onClose} />
+          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} titleAlign={titleAlign ?? (modal ? 'left' : 'center')} />
           <View style={styles.safeArea}>
             {scrolls ? (
               // Un formulaire y place son bouton, fixé en bas ; le menu du bas est masqué
@@ -67,10 +78,12 @@ export function ProfileScreenShell({ title, scrolls = true, onClose, children }:
  */
 export function ProfileFormScreen({ form, record, params }: { form: string; record?: string; params?: Record<string, string> }) {
   const definition = useFormDefinition(form, record, params);
+  // Première page de la modale : la croix la ferme ; un formulaire ouvert depuis un autre, dans la modale : la flèche.
+  const modal = useModal();
 
   return (
     // La barre du haut : le titre de navigation, sinon le titre (décision 2026-11-22-formulaire-titre-navigation).
-    <ProfileScreenShell title={formTitle(definition.data)}>
+    <ProfileScreenShell title={formTitle(definition.data)} modal onDismiss={modal.first ? modal.close : undefined}>
       <ProfileForm
         form={form}
         record={record}
