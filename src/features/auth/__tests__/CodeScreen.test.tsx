@@ -21,9 +21,11 @@ jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 // La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
 // 2026-11-29-app-formulaire-en-modale).
 const mockModal = { canGoBack: () => true, goBack: jest.fn() };
+// La place de la page dans la pile de la modale : 0, seule ; 1, ouverte par un formulaire.
+let mockIndex = 0;
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
-  useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => mockModal }),
+  useNavigation: () => ({ getState: () => ({ index: mockIndex }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => mockModal }),
   useRootNavigationState: () => undefined,
   useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
 }));
@@ -116,6 +118,20 @@ describe('CodeScreen (la page du code du profil)', () => {
   beforeEach(() => jest.clearAllMocks());
   afterEach(async () => {
     await act(async () => settleCodePage(null));
+  });
+
+  it('ouverte par un formulaire, dans sa modale : la flèche revient au formulaire, la croix ferme la modale (décision 2026-11-29-code-retour-et-alignement)', async () => {
+    mockIndex = 1;
+    try {
+      await renderRoute();
+      await open(sms);
+
+      expect(screen.getByTestId('back-header-link')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('back-header-close'));
+      expect(mockModal.goBack).toHaveBeenCalledTimes(1);
+    } finally {
+      mockIndex = 0;
+    }
   });
 
   it('une page « Code de confirmation » : la croix à droite, pas de flèche, pas de bouton, le renvoi', async () => {

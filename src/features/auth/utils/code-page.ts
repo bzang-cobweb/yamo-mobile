@@ -16,6 +16,8 @@ export type CodeRequest = {
   challenge: Challenge;
   /** Le compte renvoyé est repris par la page (`setUser`) ; faux : l'appelant s'en charge (formulaire du profil). */
   applyUser: boolean;
+  /** Le titre de la page : celui du formulaire qui l'a ouverte ; sans, « Code de confirmation » (décision 2026-11-29-titre-du-code). */
+  title?: string;
   resolve: (result: VerifiedResult | null) => void;
 };
 
@@ -63,16 +65,20 @@ export function settleCodePage(result: VerifiedResult | null) {
  * Ouvre la page du code pour `challenge` ; la promesse rend le dernier résultat validé, ou `null` si la page est
  * quittée avant. Une nouvelle demande clôt la précédente (`null`).
  */
-export function verifyByCode(challenge: Challenge, { applyUser = true }: { applyUser?: boolean } = {}): Promise<VerifiedResult | null> {
+export function verifyByCode(
+  challenge: Challenge,
+  { applyUser = true, open = () => router.push('/profile/code'), title }: { applyUser?: boolean; open?: () => void; title?: string } = {},
+): Promise<VerifiedResult | null> {
   if (request !== null) {
     settleCodePage(null);
   }
 
   const promise = new Promise<VerifiedResult | null>((resolve) => {
-    request = { challenge, applyUser, resolve };
+    request = { challenge, applyUser, title, resolve };
   });
   emit();
-  router.push('/profile/code');
+  // `open` : un formulaire l'ouvre dans sa propre modale (décision 2026-11-29-code-retour-et-alignement).
+  open();
 
   return promise;
 }

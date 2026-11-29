@@ -20,7 +20,7 @@ jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
 // La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
 // 2026-11-29-app-formulaire-en-modale).
 const mockModal = { canGoBack: () => true, goBack: jest.fn() };
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => mockModal }), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => mockModal }), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -146,11 +146,13 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
 
     await fireEvent.press(screen.getByTestId('submit-notifications.settings'));
 
-    // Une page, pas un panneau : « Code de confirmation », la croix à droite, pas de flèche.
+    // Une page, pas un panneau, titrée comme le formulaire de départ (décision 2026-11-29-titre-du-code), la croix à
+    // droite, pas de flèche.
     expect(router.push).toHaveBeenCalledWith('/profile/code');
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(screen.getByTestId('code-step')).toBeTruthy();
-    expect(screen.getByText('Code de confirmation')).toBeTruthy();
+    expect(screen.queryByText('Code de confirmation')).toBeNull();
+    expect(screen.getAllByTestId('back-header-title').map((title) => title.props.children)).toEqual(['Notifications', 'Notifications']);
     // Deux croix, aucune flèche : celle du formulaire, première page de la modale, et celle du code (décision
     // 2026-11-29-app-formulaire-en-modale).
     expect(screen.getAllByTestId('back-header-close')).toHaveLength(2);

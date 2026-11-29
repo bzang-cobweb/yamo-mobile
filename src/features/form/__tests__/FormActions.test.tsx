@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { profileFormService } from '@/features/auth/services/ProfileFormService';
 import { SuccessHandlersContext } from '@/features/auth/utils/after-success';
@@ -56,10 +57,11 @@ function action(key: string, success: { action: string; message: string }): Form
   return { type: 'link', key, label: key, submission: { method: 'POST', endpoint: '/v1/things', destructive: false, success } };
 }
 
-function definition(actions?: FormAction[], title = 'Version 1'): FormDefinition {
+function definition(actions?: FormAction[], title = 'Version 1', titleAlign?: 'center' | 'start'): FormDefinition {
   return {
     name: 'test.form',
     title,
+    ...(titleAlign ? { title_align: titleAlign } : {}),
     subtitle: null,
     fields: [{ name: 'code', type: 'code', label: 'Code', placeholder: null, help: null, required: true, default: null, options: [] }],
     links: [{ label: 'Un lien', form: 'test.other' }],
@@ -210,6 +212,22 @@ describe('FormActions : les actions sous un formulaire', () => {
     await fireEvent.press(within(sheet).getByTestId('form-action-more-forgot'));
 
     expect(onOpenForm).toHaveBeenCalledWith(forgot.form);
+  });
+
+  it('les liens alignés comme le titre servi : au centre, ou à gauche (décision 2026-11-29-code-retour-et-alignement)', async () => {
+    const shown = await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={definition([resend], 'Code', 'center')} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-resend-line').props.style).justifyContent).toBe('center');
+
+    await shown.rerender(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={definition([resend], 'Code', 'start')} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-resend-line').props.style).justifyContent).toBe('flex-start');
   });
 
   it('sans actions : rien', async () => {

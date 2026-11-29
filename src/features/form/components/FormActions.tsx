@@ -20,6 +20,8 @@ type Props = {
   /** Recharger le formulaire affiché (suite `reload`). */
   onReload?: () => void;
   disabled?: boolean;
+  /** Les liens alignés comme le titre du formulaire : au centre (la connexion) ou à gauche (décision 2026-11-29-code-retour-et-alignement). */
+  align?: 'center' | 'start';
 };
 
 /**
@@ -29,7 +31,7 @@ type Props = {
  * `back`, `profile`, `sign-out`, la page du code pour un défi) ; ouvre un panneau de choix à la hauteur de son contenu ;
  * ou ouvre un formulaire (`onOpenForm`).
  */
-export function FormActions({ actions, onOpenForm, onReload, disabled = false }: Props) {
+export function FormActions({ actions, onOpenForm, onReload, disabled = false, align = 'center' }: Props) {
   const { t } = useI18n();
   const handlers = useSuccessHandlers();
   const [open, setOpen] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false }:
     <>
       {actions.map((action) => (
         <View key={action.key}>
-          <ActionControl action={action} disabled={disabled} onPress={() => run(action)} />
+          <ActionControl action={action} disabled={disabled} align={align} onPress={() => run(action)} />
           {action.choices && (
             <BottomSheet visible={open === action.key} title={action.label} fitContent onClose={() => setOpen(null)} testID={`form-action-${action.key}-sheet`}>
               <View style={styles.choices}>
@@ -94,7 +96,7 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false }:
 }
 
 /** Le lien (avec son texte d'avant), ou le bouton secondaire bordé de la couleur principale. */
-function ActionControl({ action, disabled, onPress }: { action: FormAction; disabled: boolean; onPress: () => void }) {
+function ActionControl({ action, disabled, align, onPress }: { action: FormAction; disabled: boolean; align: 'center' | 'start'; onPress: () => void }) {
   const theme = useTheme();
 
   if (action.type === 'button') {
@@ -113,7 +115,7 @@ function ActionControl({ action, disabled, onPress }: { action: FormAction; disa
   }
 
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, align === 'start' && styles.lineStart]} testID={`form-action-${action.key}-line`}>
       {action.prefix ? <ThemedText themeColor="textSecondary">{action.prefix}</ThemedText> : null}
       <Pressable accessibilityRole="button" testID={`form-action-${action.key}`} disabled={disabled} onPress={onPress}>
         <ThemedText type="linkPrimary">{action.label}</ThemedText>
@@ -124,6 +126,7 @@ function ActionControl({ action, disabled, onPress }: { action: FormAction; disa
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: Spacing.one },
+  lineStart: { justifyContent: 'flex-start' },
   // Un bouton secondaire : bordé de la couleur principale, comme le bouton d'une section.
   button: { alignSelf: 'stretch', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: Spacing.three },
   pressed: { opacity: 0.6 },

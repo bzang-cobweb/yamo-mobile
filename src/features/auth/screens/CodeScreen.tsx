@@ -12,8 +12,8 @@ import { ProfileScreenShell } from './ProfileFormScreen';
 /**
  * La page « Code de confirmation » du profil (`/profile/code`, décision 2026-11-28-app-page-du-code), pour tout code
  * demandé par un formulaire du profil ou une action de liste : l'en-tête titré, une croix à droite qui ferme sans valider
- * toute la modale où la page s'ouvre (avec le formulaire qui l'a ouverte, décision 2026-11-29-app-formulaire-en-modale),
- * pas de flèche ; le formulaire du code partagé avec la connexion (`CodeForm`). Le défi vient de `verifyByCode`, à qui la page rend le
+ * toute la modale où la page s'ouvre (avec le formulaire qui l'a ouverte, décision 2026-11-29-app-formulaire-en-modale) ;
+ * ouverte par un formulaire, la flèche qui y revient (décision 2026-11-29-code-retour-et-alignement) ; le formulaire du code partagé avec la connexion (`CodeForm`). Le défi vient de `verifyByCode`, à qui la page rend le
  * résultat : le dernier code validé, après être revenue à l'écran d'avant ; `null` si elle est quittée avant.
  */
 export function CodeScreen() {
@@ -48,11 +48,19 @@ export function CodeScreen() {
     return null;
   }
 
-  const { challenge, applyUser } = shown;
+  const { challenge, applyUser, title } = shown;
 
   return (
     // La croix ferme la modale (la pile `profile/(modal)`) : le formulaire dessous aussi.
-    <ProfileScreenShell title={t('auth.confirmationCode')} modal onClose={modal.close}>
+    // Ouverte par un formulaire, dans sa modale : la flèche revient au formulaire, la croix ferme la modale ; seule dans
+    // sa modale (une carte, le menu du haut) : la croix seule (décision 2026-11-29-code-retour-et-alignement).
+    <ProfileScreenShell
+      // Le titre du formulaire de départ (la tâche) ; ouverte seule, « Code de confirmation » (décision
+      // 2026-11-29-titre-du-code).
+      title={title || t('auth.confirmationCode')}
+      modal
+      onClose={modal.first ? modal.close : undefined}
+      onCloseAll={modal.first ? undefined : modal.close}>
       <CodeForm
         challenge={challenge}
         testID="code-step"

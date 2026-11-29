@@ -30,6 +30,8 @@ import { backToProfile, backWithNotice } from '../utils/profile-notice';
  *
  * `onClose` : une page qui se ferme par une croix à droite, sans flèche (la page du code).
  * `onDismiss` : la première page d'une modale, fermée par une croix (décision 2026-11-29-app-formulaire-en-modale).
+ * `onCloseAll` : une page suivante d'une modale, la flèche et la croix qui ferme la modale (décision
+ * 2026-11-29-code-retour-et-alignement).
  * `modal` : une page de modale, son titre à gauche, sauf `titleAlign` donné (décision 2026-11-29-titre-de-modale-a-gauche).
  */
 export function ProfileScreenShell({
@@ -37,15 +39,16 @@ export function ProfileScreenShell({
   scrolls = true,
   onClose,
   onDismiss,
+  onCloseAll,
   modal = false,
   titleAlign,
   children,
-}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; modal?: boolean; titleAlign?: TitleAlign }>) {
+}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; onCloseAll?: () => void; modal?: boolean; titleAlign?: TitleAlign }>) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} titleAlign={titleAlign ?? (modal ? 'left' : 'center')} />
+          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} onCloseAll={onCloseAll} titleAlign={titleAlign ?? (modal ? 'left' : 'center')} />
           <View style={styles.safeArea}>
             {scrolls ? (
               // Un formulaire y place son bouton, fixé en bas ; le menu du bas est masqué
@@ -83,7 +86,11 @@ export function ProfileFormScreen({ form, record, params }: { form: string; reco
 
   return (
     // La barre du haut : le titre de navigation, sinon le titre (décision 2026-11-22-formulaire-titre-navigation).
-    <ProfileScreenShell title={formTitle(definition.data)} modal onDismiss={modal.first ? modal.close : undefined}>
+    <ProfileScreenShell
+      title={formTitle(definition.data)}
+      modal
+      onDismiss={modal.first ? modal.close : undefined}
+      onCloseAll={modal.first ? undefined : modal.close}>
       <ProfileForm
         form={form}
         record={record}
@@ -174,6 +181,8 @@ export function ProfileForm({
         record={record}
         params={params}
         start={start}
+        // La page du code garde le titre de ce formulaire (décision 2026-11-29-titre-du-code).
+        title={definition.data ? formTitle(definition.data) : undefined}
       onVerified={async (result) => {
         if (result.kind === 'user' && submission !== null) {
           // Un compte supprimé (suite « sign-out ») n'est pas remis dans l'app : elle se déconnecte (décision

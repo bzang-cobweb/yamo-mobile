@@ -417,7 +417,13 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       {/* Les actions servies sous le formulaire, après le bouton et les liens : « Envoyer un nouveau code »,
           « Mot de passe oublié ? » (décision 2026-11-28-actions-sous-formulaire). */}
       {(definition.after_submit ?? []).length > 0 && (
-        <FormActions actions={definition.after_submit ?? []} onOpenForm={onOpenForm} onReload={onReloadForm} disabled={submitting} />
+        <FormActions
+          actions={definition.after_submit ?? []}
+          onOpenForm={onOpenForm}
+          onReload={onReloadForm}
+          disabled={submitting}
+          align={definition.title_align === 'center' ? 'center' : 'start'}
+        />
       )}
 
       {step > 0 && !hasBackHeader && (

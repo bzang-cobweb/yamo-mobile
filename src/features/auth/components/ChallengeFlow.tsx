@@ -1,5 +1,6 @@
 import { FormLoader } from '@/features/form/components/FormLoader';
 import type { FormValues } from '@/features/form/types';
+import { useModal } from '@/shared/navigation/modal';
 
 import type { Challenge } from '../types';
 import { verifyByCode, type VerifiedResult } from '../utils/code-page';
@@ -20,6 +21,8 @@ type Props = {
   onVerified: (result: VerifiedResult) => Promise<void>;
   /** Le titre du formulaire est affiché par l'en-tête de l'écran. */
   hideFormTitle?: boolean;
+  /** Le titre de l'écran, repris par la page du code (décision 2026-11-29-titre-du-code). */
+  title?: string;
 };
 
 /**
@@ -28,7 +31,9 @@ type Props = {
  * n'est acquis avant que l'API ait validé le dernier code ; la page fermée avant, on retrouve le formulaire et ses
  * valeurs.
  */
-export function ChallengeFlow({ form, record, params, start, onVerified, hideFormTitle = false }: Props) {
+export function ChallengeFlow({ form, record, params, start, onVerified, hideFormTitle = false, title }: Props) {
+  const modal = useModal();
+
   return (
     <FormLoader
       name={form}
@@ -42,7 +47,8 @@ export function ChallengeFlow({ form, record, params, start, onVerified, hideFor
           return;
         }
         // Le compte renvoyé est repris par le formulaire (un compte supprimé ne l'est pas).
-        const result = await verifyByCode(challenge, { applyUser: false });
+        // Le code dans la modale du formulaire : la flèche y revient, la croix ferme les deux.
+        const result = await verifyByCode(challenge, { applyUser: false, open: () => modal.push('code'), title });
 
         if (result !== null) {
           await onVerified(result);

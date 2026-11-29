@@ -25,6 +25,11 @@ type Props = {
    * modale.
    */
   onDismiss?: () => void;
+  /**
+   * Une page suivante d'une modale (le code ouvert par un formulaire, décision 2026-11-29-code-retour-et-alignement) :
+   * la flèche revient à la page d'avant, la croix à droite ferme toute la modale.
+   */
+  onCloseAll?: () => void;
   /** L'alignement du titre : au centre par défaut ; à gauche dans une modale (décision 2026-11-29-titre-de-modale-a-gauche). */
   titleAlign?: TitleAlign;
 };
@@ -40,7 +45,7 @@ export type TitleAlign = 'left' | 'center' | 'right';
  * (`BackStackProvider`). Avec `onClose`, ni flèche ni `right` : la seule croix, qui ferme la page. Le placer hors du
  * `ScrollView`.
  */
-export function BackHeader({ title, right, onClose, onDismiss, titleAlign = 'center' }: Props) {
+export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, titleAlign = 'center' }: Props) {
   const theme = useTheme();
   const { t } = useI18n();
   const back = useBack();
@@ -79,8 +84,8 @@ export function BackHeader({ title, right, onClose, onDismiss, titleAlign = 'cen
         style={styles.back}>
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={20} tintColor={theme.text} />
       </Pressable>
-      {right && !closable && <View style={styles.right}>{right}</View>}
-      {closable && <CloseButton label={t('nav.close')} color={theme.text} onPress={onDismiss ?? (() => router.back())} />}
+      {right && !closable && !onCloseAll && <View style={styles.right}>{right}</View>}
+      {(closable || onCloseAll) && <CloseButton label={t('nav.close')} color={theme.text} onPress={onCloseAll ?? onDismiss ?? (() => router.back())} />}
     </View>
   );
 }

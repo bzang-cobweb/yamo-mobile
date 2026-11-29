@@ -54,7 +54,7 @@ jest.mock('expo-router', () => {
 
   return {
     router: { back: jest.fn(), push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true },
-    useNavigation: () => ({ getState: () => ({ index: 0 }), getParent: () => ({ canGoBack: () => true, goBack: () => jest.requireMock<typeof import('expo-router')>('expo-router').router.back() }) }),
+    useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => ({ canGoBack: () => true, goBack: () => jest.requireMock<typeof import('expo-router')>('expo-router').router.back() }) }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
     useRootNavigationState: () => undefined,
     useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
