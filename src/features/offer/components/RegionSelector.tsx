@@ -52,7 +52,6 @@ export function RegionSelector({ field, value, onChange }: { field: FormFieldDef
         onSelect={onChange}
         onClose={() => setOpen(false)}
         testIDPrefix={`field-${field.name}`}
-        searchable
         // L'épingle devant chaque région (décision 2026-11-25-region-icone).
         icon={PIN}
       />

@@ -50,7 +50,6 @@ export function SelectField({ field, value, onChange, error, disabled }: FieldPr
         onSelect={onChange}
         onClose={() => setOpen(false)}
         testIDPrefix={`field-${field.name}`}
-        searchable={Boolean(field.searchable)}
         // La limite servie par le champ ; à défaut, une liste à rechercher (un membre, un logement) : SEARCHABLE_LIMIT options
         // au plus, la recherche trouve les autres (décision 2026-11-27-select-limite).
         limit={field.search_limit ?? (field.searchable ? SEARCHABLE_LIMIT : undefined)}

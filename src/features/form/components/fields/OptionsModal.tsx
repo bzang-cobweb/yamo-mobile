@@ -26,8 +26,6 @@ type Props = {
   onClose: () => void;
   /** Préfixe des testID des options (`field-<nom>`). */
   testIDPrefix: string;
-  /** Recherche proposée même avec peu d'options. */
-  searchable?: boolean;
   /** Au-delà de ce nombre d'options, la recherche est proposée ; 10 par défaut. */
   searchFrom?: number;
   /** Au plus ce nombre d'options affichées ; la recherche trouve les autres. Sans : toutes. */
@@ -43,7 +41,7 @@ type Props = {
  * la hauteur de son contenu, avec sa recherche ; une option peut avoir une image devant son libellé (décision
  * 2026-11-27-select-images).
  */
-export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchable = false, searchFrom = SEARCH_FROM, limit, clearable = false, icon }: Props) {
+export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchFrom = SEARCH_FROM, limit, clearable = false, icon }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const [query, setQuery] = useState('');
@@ -78,7 +76,8 @@ export function OptionsModal({ visible, title, options, selected, onSelect, onCl
           }
         }}
         testID={`${testIDPrefix}-options-body`}>
-        {(searchable || options.length > searchFrom) && (
+        {/* La recherche au-delà du seuil, ou de la limite servie (décision 2026-11-29-recherche-au-dela-de-dix). */}
+        {(options.length > searchFrom || (limit !== undefined && options.length > limit)) && (
           // Une loupe devant, comme la recherche des listes (décision 2026-11-27-select-loupe).
           <View style={[styles.searchField, { backgroundColor: theme.backgroundElement }]}>
             <SymbolView

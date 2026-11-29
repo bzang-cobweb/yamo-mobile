@@ -92,9 +92,21 @@ describe('la fenêtre de choix (décision 2026-11-27-select-images)', () => {
     expect(screen.queryByTestId('field-smoking-option-no-image')).toBeNull();
   });
 
+  it('un champ à rechercher avec dix options au plus : pas de recherche (décision 2026-11-29-recherche-au-dela-de-dix)', async () => {
+    const definition = field('select', true);
+    const regions = Array.from({ length: 8 }, (_, index) => ({ value: `r${index}`, label: `Région ${index}` }));
+    await show(<SelectField field={{ ...definition, searchable: true, options: [...definition.options, ...regions] }} value="no" onChange={jest.fn()} />);
+
+    await fireEvent.press(screen.getByTestId('field-smoking'));
+    expect(screen.getByTestId('field-smoking-option-r0')).toBeTruthy();
+    expect(screen.queryByTestId('field-smoking-search')).toBeNull();
+  });
+
   it('la recherche ne réduit pas le panneau : sa hauteur d’ouverture reste (décision 2026-11-27-select-hauteur-stable)', async () => {
     const definition = field('select', true);
-    await show(<SelectField field={{ ...definition, searchable: true }} value="no" onChange={jest.fn()} />);
+    // Plus de dix options : la recherche s'affiche (décision 2026-11-29-recherche-au-dela-de-dix).
+    const extra = Array.from({ length: 10 }, (_, index) => ({ value: `x${index}`, label: `Choix ${index}` }));
+    await show(<SelectField field={{ ...definition, searchable: true, search_limit: 20, options: [...definition.options, ...extra] }} value="no" onChange={jest.fn()} />);
 
     await fireEvent.press(screen.getByTestId('field-smoking'));
     // Une loupe devant la recherche (décision 2026-11-27-select-loupe).

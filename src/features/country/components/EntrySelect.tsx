@@ -20,7 +20,6 @@ export function EntrySelect({
   options,
   selected,
   onSelect,
-  searchable = false,
   testID,
 }: {
   label: string;
@@ -28,7 +27,6 @@ export function EntrySelect({
   options: Option[];
   selected: string | null;
   onSelect: (value: string) => void;
-  searchable?: boolean;
   testID: string;
 }) {
   const theme = useTheme();
@@ -63,7 +61,6 @@ export function EntrySelect({
         selected={selected ?? ''}
         onSelect={onSelect}
         onClose={() => setOpen(false)}
-        searchable={searchable}
         testIDPrefix={testID}
       />
     </View>
