@@ -48,7 +48,7 @@ export function CodeScreen() {
     return null;
   }
 
-  const { challenge, applyUser, title } = shown;
+  const { challenge, applyUser, title, afterForm } = shown;
 
   return (
     // La croix ferme la modale (la pile `profile/(modal)`) : le formulaire dessous aussi.
@@ -59,8 +59,8 @@ export function CodeScreen() {
       // 2026-11-29-titre-du-code).
       title={title || t('auth.confirmationCode')}
       modal
-      onClose={modal.first ? modal.close : undefined}
-      onCloseAll={modal.first ? undefined : modal.close}>
+      onClose={afterForm ? undefined : modal.close}
+      onCloseAll={afterForm ? modal.close : undefined}>
       <CodeForm
         challenge={challenge}
         testID="code-step"

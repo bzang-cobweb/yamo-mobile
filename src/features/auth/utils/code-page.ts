@@ -18,6 +18,11 @@ export type CodeRequest = {
   applyUser: boolean;
   /** Le titre de la page : celui du formulaire qui l'a ouverte ; sans, « Code de confirmation » (décision 2026-11-29-titre-du-code). */
   title?: string;
+  /**
+   * Ouverte par un formulaire, dans sa modale : la flèche y revient, la croix ferme tout (décision
+   * 2026-11-29-code-retour-et-alignement). Dit par l'appelant : l'état de la pile lu dans la page est figé.
+   */
+  afterForm: boolean;
   resolve: (result: VerifiedResult | null) => void;
 };
 
@@ -67,14 +72,19 @@ export function settleCodePage(result: VerifiedResult | null) {
  */
 export function verifyByCode(
   challenge: Challenge,
-  { applyUser = true, open = () => router.push('/profile/code'), title }: { applyUser?: boolean; open?: () => void; title?: string } = {},
+  {
+    applyUser = true,
+    open = () => router.push('/profile/code'),
+    title,
+    afterForm = false,
+  }: { applyUser?: boolean; open?: () => void; title?: string; afterForm?: boolean } = {},
 ): Promise<VerifiedResult | null> {
   if (request !== null) {
     settleCodePage(null);
   }
 
   const promise = new Promise<VerifiedResult | null>((resolve) => {
-    request = { challenge, applyUser, title, resolve };
+    request = { challenge, applyUser, title, afterForm, resolve };
   });
   emit();
   // `open` : un formulaire l'ouvre dans sa propre modale (décision 2026-11-29-code-retour-et-alignement).

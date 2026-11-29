@@ -153,10 +153,10 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     expect(screen.getByTestId('code-step')).toBeTruthy();
     expect(screen.queryByText('Code de confirmation')).toBeNull();
     expect(screen.getAllByTestId('back-header-title').map((title) => title.props.children)).toEqual(['Notifications', 'Notifications']);
-    // Deux croix, aucune flèche : celle du formulaire, première page de la modale, et celle du code (décision
-    // 2026-11-29-app-formulaire-en-modale).
+    // Le formulaire, première page de la modale : sa croix ; le code qui le suit : la flèche vers le formulaire et la croix
+    // qui ferme tout (décisions 2026-11-29-app-formulaire-en-modale, 2026-11-29-code-retour-et-alignement).
     expect(screen.getAllByTestId('back-header-close')).toHaveLength(2);
-    expect(screen.queryByTestId('back-header-link')).toBeNull();
+    expect(screen.getAllByTestId('back-header-link')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('submit-auth.code'));
 
     expect(verificationService.verify).toHaveBeenCalledWith(challenge, '123456', expect.any(String));

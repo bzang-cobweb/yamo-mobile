@@ -48,7 +48,7 @@ export function ChallengeFlow({ form, record, params, start, onVerified, hideFor
         }
         // Le compte renvoyé est repris par le formulaire (un compte supprimé ne l'est pas).
         // Le code dans la modale du formulaire : la flèche y revient, la croix ferme les deux.
-        const result = await verifyByCode(challenge, { applyUser: false, open: () => modal.push('code'), title });
+        const result = await verifyByCode(challenge, { applyUser: false, open: () => modal.push('code'), title, afterForm: true });
 
         if (result !== null) {
           await onVerified(result);
