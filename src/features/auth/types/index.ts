@@ -1,4 +1,5 @@
 import type { Locale, Translate } from '@/shared/i18n/messages';
+import type { AppearancePreference } from '@/shared/theme/appearance';
 
 /** Utilisateur renvoyé par l'API (`UserResource` du contrat `openapi.json`). */
 export type User = {
@@ -36,6 +37,8 @@ export type User = {
   last_seen_at: string | null;
   is_online: boolean;
   locale: Locale;
+  /** L'apparence de l'app choisie par le membre (décision 2026-11-30-preference-apparence) ; absente : celle du téléphone. */
+  appearance?: AppearancePreference;
   /** Vignette carrée de la photo de profil, ou `null` sans photo. */
   avatar_url: string | null;
 };

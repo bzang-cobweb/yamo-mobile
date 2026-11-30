@@ -10,6 +10,7 @@ import { readChosenLocale, saveChosenLocale } from '@/shared/i18n/locale-storage
 import { APP_LOCALES, DEFAULT_LOCALE } from '@/shared/i18n/messages';
 import { localeService } from '@/shared/services/LocaleService';
 import { messageService } from '@/shared/services/MessageService';
+import { applyAppearance } from '@/shared/theme/appearance';
 
 import { AuthContext } from '../context/AuthContext';
 import { logoutService } from '../services/LogoutService';
@@ -96,6 +97,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [applyToken, meQuery.error]);
 
   const user = typeof token === 'string' ? (meQuery.data ?? null) : null;
+
+  // L'apparence du compte, sinon (déconnecté) celle du téléphone (décision 2026-11-30-preference-apparence).
+  useEffect(() => {
+    applyAppearance(user?.appearance);
+  }, [user?.appearance]);
 
   // Le compte a changé (profil enregistré, compte relu) : une information gardée par la mémoire de l'appareil qui
   // n'est plus la même l'efface (décision 2026-11-28-app-memoire-effacee).
