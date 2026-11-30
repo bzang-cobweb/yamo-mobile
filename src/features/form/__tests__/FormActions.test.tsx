@@ -243,6 +243,15 @@ describe('FormActions : les actions sous un formulaire', () => {
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://yamo.test/legal/terms?lang=fr');
   });
 
+  it('les actions, plus serrées que les champs (décision 2026-11-30-liens-resserres)', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={definition([resend, forgot])} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('form-actions').props.style).gap).toBe(4);
+  });
+
   it('sans actions : rien', async () => {
     await show(undefined);
     expect(screen.queryAllByTestId(/^form-action-/)).toHaveLength(0);

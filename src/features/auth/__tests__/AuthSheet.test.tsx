@@ -97,11 +97,15 @@ const COUNTRIES = [
 function definition(name: string, params: Record<string, string>): FormDefinition {
   switch (name) {
     case 'auth.login':
-      return form('auth.login', "Se connecter ou s'inscrire", 'Continuer', [
-        field({ name: 'channel', type: 'segmented', default: 'email', options: [{ value: 'email', label: 'E-mail' }, { value: 'phone', label: 'Téléphone' }] }),
-        field({ name: 'email', type: 'email', visible_when: { field: 'channel', value: 'email' } }),
-        field({ name: 'phone', type: 'phone', default: { country: 'CM', number: null }, options: COUNTRIES, visible_when: { field: 'channel', value: 'phone' } }),
-      ]);
+      // Le titre du panneau (décision 2026-11-30-titre-du-panneau-de-connexion).
+      return {
+        ...form('auth.login', "Se connecter ou s'inscrire", 'Continuer', [
+          field({ name: 'channel', type: 'segmented', default: 'email', options: [{ value: 'email', label: 'E-mail' }, { value: 'phone', label: 'Téléphone' }] }),
+          field({ name: 'email', type: 'email', visible_when: { field: 'channel', value: 'email' } }),
+          field({ name: 'phone', type: 'phone', default: { country: 'CM', number: null }, options: COUNTRIES, visible_when: { field: 'channel', value: 'phone' } }),
+        ]),
+        navigation_title: "Se connecter ou s'inscrire",
+      };
     case 'auth.code': {
       // Contrat 2026-11-28-panneau-et-profil, point 2 : sans libellé, sans bouton ; titre et sous-titre selon le défi ;
       // pas de titre de panneau (décision 2026-11-29-app-code-sans-titre-de-panneau).
@@ -192,6 +196,11 @@ async function typeCode(code = '123456') {
   await settle();
 }
 
+/** L'alignement vertical du contenu du panneau (`justifyContent`). */
+function contentAlignment(): unknown {
+  return StyleSheet.flatten(screen.getByTestId('auth-sheet-scroll-content').props.style).justifyContent;
+}
+
 describe('le panneau « Se connecter ou s’inscrire »', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -200,12 +209,12 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     closeAuthSheet();
   });
 
-  it('s’ouvre à sa taille maximale, sans titre de panneau, le formulaire titré « Se connecter ou s’inscrire » ; la croix le ferme', async () => {
+  it('s’ouvre à sa taille maximale, titré « Se connecter ou s’inscrire », comme le formulaire ; la croix le ferme', async () => {
     await show();
     await settle();
 
-    // Le panneau sans titre ni retour ; le titre, centré, est celui du formulaire (contrat 2026-11-28-panneau-et-profil).
-    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
+    // Le titre du panneau, sans retour (décision 2026-11-30-titre-du-panneau-de-connexion) ; le titre du formulaire, centré.
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent("Se connecter ou s'inscrire");
     expect(screen.queryByTestId('auth-sheet-back')).toBeNull();
     expect(screen.getByTestId('form-title')).toHaveTextContent("Se connecter ou s'inscrire");
     expect(screen.getByTestId('form-title')).toHaveStyle({ textAlign: 'center' });
@@ -336,23 +345,23 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(mockSignIn).toHaveBeenCalled();
   });
 
-  it('le titre du panneau est celui servi avec le formulaire de l’étape (`navigation_title`)', async () => {
+  it('le titre du panneau est celui servi avec le formulaire de l’étape (`navigation_title`) ; le code garde celui de la connexion', async () => {
     jest.mocked(loginService.login).mockResolvedValue(byEmail);
     jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'password', challenge: 'c-email', mode: 'sign-in' });
     mockGetForm.mockImplementation((name: string, _record?: string, params: Record<string, string> = {}) => {
       const served = definition(name, params);
 
-      return Promise.resolve(name === 'auth.login' ? served : { ...served, navigation_title: `Servi : ${name}` });
+      return Promise.resolve({ ...served, navigation_title: `Servi : ${name}` });
     });
     await show();
     await settle();
 
-    // La connexion n'en sert pas : pas de titre.
-    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Servi : auth.login');
     await fireEvent.changeText(screen.getByTestId('field-email'), 'ada@example.com');
     await fireEvent.press(screen.getByTestId('form-submit'));
     await settle();
-    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Servi : auth.code');
+    // Le code garde le titre de la connexion (décision 2026-11-30-code-garde-le-titre-de-connexion).
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Servi : auth.login');
 
     await typeCode();
     await settle();
@@ -384,6 +393,42 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(mockGetForm).toHaveBeenLastCalledWith(NEW_PASSWORD, undefined, { challenge: 'c-email' });
     expect(sessionService.open).toHaveBeenCalledWith('c-email', { password: 'secret', password_confirmation: 'secret', reset: false }, 'iPhone');
     expect(mockSignIn).toHaveBeenCalledWith({ user, token: 't' });
+  });
+
+  it('à l’inscription, la flèche revient au nouveau mot de passe, renvoyé avec le même défi (décision 2026-11-30-inscription-retour-au-mot-de-passe)', async () => {
+    await saveLastSignIn(user, 'email');
+    jest.mocked(loginService.login).mockResolvedValue(byEmail);
+    jest.mocked(verificationService.verify).mockResolvedValue({ kind: 'password', challenge: 'c-email', mode: 'register' });
+    jest.mocked(sessionService.open).mockResolvedValue({ kind: 'register', challenge: 'c-email' });
+    await show();
+    await settle();
+    // « Bon retour » centré ; le code en haut du panneau (décision 2026-11-30-connexion-en-haut-a-gauche).
+    expect(contentAlignment()).toBe('center');
+
+    await fireEvent.press(screen.getByTestId('auth-welcome-sign-in'));
+    await settle();
+    expect(contentAlignment()).toBe('flex-start');
+    await typeCode();
+    await fireEvent.changeText(await screen.findByTestId('field-password'), 'secret');
+    // Le nouveau mot de passe, puis l'inscription, en haut du panneau (décision 2026-11-30-connexion-en-haut-a-gauche).
+    expect(contentAlignment()).toBe('flex-start');
+    await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await settle();
+    expect(await screen.findByTestId('field-first_name')).toBeTruthy();
+    expect(contentAlignment()).toBe('flex-start');
+
+    await fireEvent.press(screen.getByTestId('auth-sheet-back'));
+    await settle();
+    expect(await screen.findByTestId('field-password_confirmation')).toBeTruthy();
+    expect(screen.queryByTestId('field-first_name')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('field-password'), 'secret2');
+    await fireEvent.changeText(screen.getByTestId('field-password_confirmation'), 'secret2');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await settle();
+    expect(sessionService.open).toHaveBeenLastCalledWith('c-email', expect.objectContaining({ password: 'secret2' }), 'iPhone');
+    expect(await screen.findByTestId('field-first_name')).toBeTruthy();
   });
 
   it('pas de compte (register) : mot de passe confirmé, puis l’inscription (?channel du défi), puis connecté', async () => {
@@ -475,8 +520,8 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(screen.queryByTestId('form-auth.login')).toBeNull();
     // Le logo, comme sans mémoire.
     expect(screen.getByTestId('auth-logo')).toBeTruthy();
-    // « Bon retour » : un panneau sans titre, les textes centrés.
-    expect(screen.queryByTestId('auth-sheet-heading')).toBeNull();
+    // « Bon retour » : le titre « Se connecter » (décision 2026-11-30-titre-bon-retour), les textes centrés.
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     for (const id of ['auth-welcome-title', 'auth-welcome-identifier', 'auth-welcome-note']) {
       expect(screen.getByTestId(id)).toHaveStyle({ textAlign: 'center' });
     }
@@ -487,6 +532,7 @@ describe('le panneau « Se connecter ou s’inscrire »', () => {
     expect(loginService.login).toHaveBeenCalledWith({ channel: 'email', email: 'awa@example.test' });
     expect(screen.getByTestId('form-subtitle')).toHaveTextContent('Nous avons envoyé un code à a•••@example.test.');
 
+    expect(screen.getByTestId('auth-sheet-heading')).toHaveTextContent('Se connecter');
     // La flèche de l'en-tête du panneau revient à « Bon retour », et disparaît.
     await fireEvent.press(screen.getByTestId('auth-sheet-back'));
     expect(screen.getByTestId('auth-welcome')).toBeTruthy();

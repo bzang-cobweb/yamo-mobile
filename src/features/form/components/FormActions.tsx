@@ -72,8 +72,9 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
     }
   }
 
+  // Les actions entre elles, plus serrées que les champs du formulaire (décision 2026-11-30-liens-resserres).
   return (
-    <>
+    <View style={styles.actions} testID="form-actions">
       {actions.map((action) => (
         <View key={action.key}>
           <ActionControl action={action} disabled={disabled} align={align} onPress={() => run(action)} />
@@ -97,7 +98,7 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
           )}
         </View>
       ))}
-    </>
+    </View>
   );
 }
 
@@ -131,6 +132,7 @@ function ActionControl({ action, disabled, align, onPress }: { action: FormActio
 }
 
 const styles = StyleSheet.create({
+  actions: { gap: Spacing.one },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: Spacing.one },
   lineStart: { justifyContent: 'flex-start' },
   // Un bouton secondaire : bordé de la couleur principale, comme le bouton d'une section.

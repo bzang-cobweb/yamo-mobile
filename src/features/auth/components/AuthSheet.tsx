@@ -70,7 +70,7 @@ export function AuthSheetHost() {
       onDone={closeAuthSheet}
       frame={(header, body) => (
         <BottomSheet visible title={header.title} onBack={header.onBack ?? undefined} onClose={closeAuthSheet} overlay={<ToastHost announce={false} />} testID="auth-sheet">
-          <FixedFooterLayout contentStyle={styles.content} testID="auth-sheet-scroll">
+          <FixedFooterLayout contentStyle={[styles.content, header.top === true && styles.top]} testID="auth-sheet-scroll">
             {body}
           </FixedFooterLayout>
         </BottomSheet>
@@ -80,6 +80,8 @@ export function AuthSheetHost() {
 }
 
 const styles = StyleSheet.create({
-  // Le contenu centré verticalement dans le panneau (décision 2026-11-28-app-connexion-centree).
+  // Le contenu centré verticalement dans le panneau : la connexion et « Bon retour » (décision 2026-11-28-app-connexion-centree).
   content: { width: '100%', maxWidth: MaxContentWidth / 2, alignSelf: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
+  // Une étape en haut du panneau : le code, les mots de passe, l'inscription (décision 2026-11-30-connexion-en-haut-a-gauche).
+  top: { justifyContent: 'flex-start' },
 });

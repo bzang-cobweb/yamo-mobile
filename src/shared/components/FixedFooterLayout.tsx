@@ -112,7 +112,7 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
           contentContainerStyle={fit ? undefined : styles.scroll}
           keyboardShouldPersistTaps="handled"
           testID={testID}>
-          <View ref={content} collapsable={false} style={[styles.grow, contentStyle]}>
+          <View ref={content} collapsable={false} style={[styles.grow, contentStyle]} testID={testID === undefined ? undefined : `${testID}-content`}>
             {children}
           </View>
         </ScrollView>

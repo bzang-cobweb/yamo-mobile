@@ -36,16 +36,23 @@ type Step =
   | StartStep
   | { kind: 'code'; challenge: Challenge; back: StartStep }
   | PasswordStep
-  | { kind: 'register'; challenge: string; channel: LoginChannel }
+  // `back` : le nouveau mot de passe, que la flèche retrouve (décision 2026-11-30-inscription-retour-au-mot-de-passe).
+  | { kind: 'register'; challenge: string; channel: LoginChannel; back: PasswordStep }
   | { kind: 'restore'; challenge: string; deletionDate: string };
 
 /**
  * L'en-tête du panneau à l'étape affichée (contrat 2026-11-28-panneau-et-profil) : `title`, le titre de panneau servi
  * avec le formulaire de l'étape (`navigation_title`, vide s'il n'y en a pas : la connexion ; décision
- * 2026-11-28-actions-sous-formulaire), vide pour « Bon retour », « Se connecter » pour la récupération du compte ;
+ * 2026-11-28-actions-sous-formulaire), « Se connecter » pour « Bon retour » et la récupération du compte ;
  * `onBack`, la flèche de retour (le code ; un formulaire ouvert par une action).
  */
-export type AuthHeader = { title: string; onBack: (() => void) | null };
+export type AuthHeader = {
+  title: string;
+  onBack: (() => void) | null;
+  /** Le contenu en haut du panneau plutôt que centré verticalement : le code, les mots de passe, l'inscription
+   *  (décision 2026-11-30-connexion-en-haut-a-gauche). */
+  top?: boolean;
+};
 
 type Props = {
   /** Connecté : le panneau se ferme. */
@@ -147,9 +154,10 @@ export function AuthFlow({ onDone, frame }: Props) {
   }
 
   if (step.kind === 'welcome' && memory !== null) {
-    // « Bon retour » (mémoire de l'appareil) : le logo aussi.
+    // « Bon retour » (mémoire de l'appareil) : le logo aussi ; le titre « Se connecter » (décision
+    // 2026-11-30-titre-bon-retour).
     return frame(
-      NO_HEADER,
+      { title: t('auth.panel.signIn'), onBack: null },
       withLogo(
         <WelcomeBackStep
           memory={memory}
@@ -187,10 +195,12 @@ export function AuthFlow({ onDone, frame }: Props) {
   if (step.kind === 'code') {
     const { challenge, back } = step;
 
-    // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente ») ; le titre servi avec le
-    // formulaire du code (aucun : décision 2026-11-29-app-code-sans-titre-de-panneau).
+    // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente ») ; le titre de l'étape qui
+    // a envoyé le code : « Se connecter ou s'inscrire » depuis le formulaire, « Se connecter » depuis « Bon retour »
+    // (décisions 2026-11-30-code-garde-le-titre-de-connexion, 2026-11-30-titre-bon-retour).
+    // En haut du panneau, pas centré (décision 2026-11-30-connexion-en-haut-a-gauche).
     return frame(
-      served('auth.code', () => setStep(back)),
+      { ...(back.kind === 'form' ? served('auth.login', () => setStep(back)) : { title: t('auth.panel.signIn'), onBack: () => setStep(back) }), top: true },
       <CodeForm
         challenge={challenge}
         testID="auth-code"
@@ -218,8 +228,9 @@ export function AuthFlow({ onDone, frame }: Props) {
     // Un compte avec mot de passe le donne ; sinon il en choisit un, confirmé. « Mot de passe oublié ? », servi sous
     // le formulaire, ouvre celui du nouveau mot de passe à sa place (`?challenge=…&reset=1`) : le même envoi, avec
     // `reset` dans les valeurs (champ caché) ; la flèche revient au formulaire d'avant.
+    // En haut du panneau, pas centré (décision 2026-11-30-connexion-en-haut-a-gauche).
     return frame(
-      served(form, back === null ? null : () => setStep(back)),
+      { ...served(form, back === null ? null : () => setStep(back)), top: true },
       <View style={styles.step}>
         <FormLoader
           key={`${form}-${JSON.stringify(params)}`}
@@ -233,7 +244,7 @@ export function AuthFlow({ onDone, frame }: Props) {
               if (result.kind === 'session') {
                 await finish(result.session, channel);
               } else {
-                setStep({ kind: 'register', challenge: result.challenge, channel });
+                setStep({ kind: 'register', challenge: result.challenge, channel, back: step });
               }
             })
           }
@@ -243,10 +254,11 @@ export function AuthFlow({ onDone, frame }: Props) {
   }
 
   if (step.kind === 'register') {
-    const { challenge, channel } = step;
+    const { challenge, channel, back } = step;
 
+    // La flèche revient au nouveau mot de passe : le même défi, renvoyé, remplace le mot de passe retenu.
     return frame(
-      served('auth.register', null),
+      { ...served('auth.register', () => setStep(back)), top: true },
       <FormLoader
         name="auth.register"
         params={{ channel }}
