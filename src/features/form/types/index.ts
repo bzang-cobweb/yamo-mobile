@@ -185,8 +185,8 @@ export type FormTarget = { name: string; params: Record<string, string | number 
 
 /**
  * Une action sous un formulaire (décision 2026-11-28-actions-sous-formulaire) : un lien texte (`link`) ou un bouton
- * secondaire (`button`). Elle appelle une route (`submission`, avec `body`), ouvre un petit panneau de choix
- * (`choices`), ou ouvre un autre formulaire à la place du contenu courant (`form`).
+ * secondaire (`button`). Elle appelle une route (`submission`, avec `body`), ouvre un autre formulaire à la place du
+ * contenu courant (`form`), ou ouvre une page web (`url`).
  */
 export type FormAction = {
   type: 'link' | 'button';
@@ -197,12 +197,12 @@ export type FormAction = {
   prefix?: string;
   /** L'envoi décrit par l'API, avec le corps à envoyer. */
   submission?: Omit<FormSubmit, 'label'> & { body?: Record<string, unknown> };
-  /** Les choix du panneau titré du libellé. */
-  choices?: FormAction[];
   /** Le formulaire ouvert à la place du contenu courant. */
   form?: FormTarget;
   /** Une page web ouverte dans le navigateur de l'app (les conditions d'utilisation, décision 2026-11-29-consentements). */
   url?: string;
+  /** Détachée de l'action précédente : un écart plus grand au-dessus (décision 2026-11-30-action-espacee). */
+  spaced?: boolean;
 };
 
 /**

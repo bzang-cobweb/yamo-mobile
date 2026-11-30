@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { formParams } from '@/features/form/components/DynamicForm';
 import { FormLoader } from '@/features/form/components/FormLoader';
-import type { FormDefinition, FormValues } from '@/features/form/types';
+import type { FormDefinition, FormTarget, FormValues } from '@/features/form/types';
 import { ApiError } from '@/shared/api/errors';
 import { BrandLogo } from '@/shared/brand/BrandLogo';
 import { showToast } from '@/shared/components/Toast';
@@ -21,16 +20,19 @@ import { CodeForm } from './CodeForm';
 import { RestoreAccountPrompt } from './RestoreAccountPrompt';
 import { WelcomeBackStep } from './WelcomeBackStep';
 
-/** Le début du parcours : « Bon retour » (un dernier moyen mémorisé) ou le formulaire `auth.login`. */
-/** `values` : ce qui avait été saisi, retrouvé en revenant du code. */
-type StartStep = { kind: 'welcome' } | { kind: 'form'; values?: FormValues };
-
 /**
- * L'étape du mot de passe : le formulaire affiché (`auth.session.password`, ou `auth.session.new-password`) et ses
- * paramètres (le défi, `reset`) ; `back` : le formulaire d'avant, quand une action en a ouvert un autre (« Mot de passe
- * oublié ? »), que la flèche retrouve.
+ * Les pages de départ du panneau (décision 2026-11-30-connexion-et-inscription-separees) : « Bon retour » (un dernier
+ * moyen mémorisé), « Se connecter », « S'inscrire », « Mot de passe oublié ». `values` : ce qui avait été saisi,
+ * retrouvé en revenant (la flèche, « Essayez autrement ») ou en passant d'une page à l'autre.
  */
-type PasswordStep = { kind: 'password'; challenge: string; channel: LoginChannel; form: string; params: Record<string, string>; back: PasswordStep | null };
+type StartStep =
+  | { kind: 'welcome' }
+  | { kind: 'signin'; values?: FormValues }
+  | { kind: 'signup'; values?: FormValues }
+  | { kind: 'forgot'; values?: FormValues };
+
+/** Le mot de passe choisi après le code de l'inscription : nouveau compte (`register`) ou compte sans mot de passe (`create`). */
+type PasswordStep = { kind: 'password'; challenge: string; channel: LoginChannel; back: StartStep };
 
 type Step =
   | StartStep
@@ -38,13 +40,14 @@ type Step =
   | PasswordStep
   // `back` : le nouveau mot de passe, que la flèche retrouve (décision 2026-11-30-inscription-retour-au-mot-de-passe).
   | { kind: 'register'; challenge: string; channel: LoginChannel; back: PasswordStep }
+  // Le nouveau mot de passe d'un mot de passe oublié, après son code.
+  | { kind: 'reset'; challenge: string; back: StartStep }
   | { kind: 'restore'; challenge: string; deletionDate: string };
 
 /**
  * L'en-tête du panneau à l'étape affichée (contrat 2026-11-28-panneau-et-profil) : `title`, le titre de panneau servi
- * avec le formulaire de l'étape (`navigation_title`, vide s'il n'y en a pas : la connexion ; décision
- * 2026-11-28-actions-sous-formulaire), « Se connecter » pour « Bon retour » et la récupération du compte ;
- * `onBack`, la flèche de retour (le code ; un formulaire ouvert par une action).
+ * avec le formulaire de l'étape (`navigation_title`), « Se connecter » pour « Bon retour » et la récupération du
+ * compte ; `onBack`, la flèche de retour.
  */
 export type AuthHeader = {
   title: string;
@@ -62,13 +65,16 @@ type Props = {
 };
 
 /**
- * Se connecter ou s'inscrire (contrat 2026-11-28-connexion-panneau, décision 2026-11-28-app-connexion-panneau) :
- * identifiant → code → mot de passe → (inscription). Au départ, « Bon retour » si l'appareil se souvient du dernier
- * moyen, sinon le formulaire `auth.login` (l'indicatif mémorisé par défaut). Le code part toujours ; c'est après lui que
- * le serveur dit la suite : le mot de passe du compte (« Mot de passe oublié ? », servi sous le formulaire, ouvre à sa
- * place celui d'un nouveau, envoyé de même), un mot de passe
- * à créer (compte sans mot de passe, ou pas de compte), puis l'inscription. Un compte en attente de suppression propose
- * d'abord d'être récupéré. Connecté : le dernier moyen est mémorisé, la session ouverte.
+ * Le panneau de connexion (décision 2026-11-30-connexion-et-inscription-separees), deux pages et leurs suites :
+ * - « Se connecter » (`auth.login`) : identifiant et mot de passe, puis un code, qui connecte (ou propose de récupérer
+ *   un compte en attente de suppression) ;
+ * - « Bon retour » (l'appareil se souvient du dernier moyen) : un code, qui connecte directement ;
+ * - « S'inscrire » (`auth.register.start`) : identifiant, code, mot de passe à choisir, puis « Entrez vos
+ *   informations » ; un identifiant qui a déjà un compte revient à « Se connecter », pré-rempli ;
+ * - « Mot de passe oublié » (`auth.password.forgot`) : identifiant, code, nouveau mot de passe, puis « Se connecter »,
+ *   pré-rempli.
+ * Les liens sous les formulaires passent de l'une à l'autre. Connecté : le dernier moyen est mémorisé, la session
+ * ouverte.
  */
 export function AuthFlow({ onDone, frame }: Props) {
   const { signIn, t } = useAuth();
@@ -86,7 +92,7 @@ export function AuthFlow({ onDone, frame }: Props) {
       if (active) {
         setMemory(read);
         setPhoneCountry(country ?? read?.phone_country ?? null);
-        setStep(read === null ? { kind: 'form' } : { kind: 'welcome' });
+        setStep(read === null ? { kind: 'signin' } : { kind: 'welcome' });
       }
     });
 
@@ -97,12 +103,6 @@ export function AuthFlow({ onDone, frame }: Props) {
 
   if (step === null || memory === undefined) {
     return frame(NO_HEADER, <ActivityIndicator style={styles.loading} accessibilityLabel={t('form.loading')} testID="auth-loading" />);
-  }
-
-  /** Un code envoyé : l'étape du code, qui revient à `back`. */
-  async function login(values: FormValues, back: StartStep) {
-    const challenge = await loginService.login(values);
-    setStep({ kind: 'code', challenge, back });
   }
 
   /** Retient le titre de panneau servi avec un formulaire chargé. */
@@ -116,6 +116,28 @@ export function AuthFlow({ onDone, frame }: Props) {
     return { title: titles[form] ?? '', onBack };
   }
 
+  /** Le titre de barre d'une page de départ : celui de son formulaire, « Se connecter » pour « Bon retour ». */
+  function titleOf(start: StartStep): string {
+    return start.kind === 'welcome' ? t('auth.panel.signIn') : (titles[START_FORMS[start.kind]] ?? '');
+  }
+
+  /** La page de départ du panneau : « Bon retour » si l'appareil se souvient d'un compte, sinon « Se connecter ». */
+  function first(): StartStep {
+    return memory === null ? { kind: 'signin' } : { kind: 'welcome' };
+  }
+
+  /** Une page ouverte par un lien sous un formulaire, avec l'identifiant déjà saisi. */
+  function open(target: FormTarget, values?: FormValues) {
+    const identifier = identifierOf(values);
+    if (target.name === START_FORMS.signup) {
+      setStep({ kind: 'signup', values: identifier });
+    } else if (target.name === START_FORMS.forgot) {
+      setStep({ kind: 'forgot', values: identifier });
+    } else {
+      setStep({ kind: 'signin', values: identifier });
+    }
+  }
+
   /**
    * Le défi n'est plus valable (expiré, déjà servi, trop d'essais : erreur sur `code`, décision
    * 2026-11-28-connexion-panneau) : le message dans le bandeau, puis le début du parcours. Sinon l'erreur repart
@@ -127,7 +149,7 @@ export function AuthFlow({ onDone, frame }: Props) {
     } catch (error) {
       if (error instanceof ApiError && error.errors.code !== undefined) {
         showToast(error.errors.code[0] ?? error.message, 'danger');
-        setStep(memory === null ? { kind: 'form' } : { kind: 'welcome' });
+        setStep(first());
 
         return;
       }
@@ -143,7 +165,7 @@ export function AuthFlow({ onDone, frame }: Props) {
     router.dismissTo('/');
   }
 
-  /** Le logo au-dessus du début du parcours (décision 2026-11-28-app-logo-connexion). */
+  /** Le logo au-dessus d'une page de départ (décision 2026-11-28-app-logo-connexion). */
   function withLogo(body: ReactNode) {
     return (
       <View style={styles.step}>
@@ -153,9 +175,14 @@ export function AuthFlow({ onDone, frame }: Props) {
     );
   }
 
+  /** Les valeurs par défaut d'un formulaire d'identifiant : l'indicatif mémorisé, puis ce qui avait été saisi. */
+  function defaultsOf(values?: FormValues): FormValues {
+    return { ...(phoneCountry ? { phone_country: phoneCountry } : {}), ...values };
+  }
+
   if (step.kind === 'welcome' && memory !== null) {
-    // « Bon retour » (mémoire de l'appareil) : le logo aussi ; le titre « Se connecter » (décision
-    // 2026-11-30-titre-bon-retour).
+    // « Bon retour » (mémoire de l'appareil) : le logo, le titre « Se connecter » (décision 2026-11-30-titre-bon-retour) ;
+    // le code connecte directement (décision 2026-11-30-connexion-et-inscription-separees).
     return frame(
       { title: t('auth.panel.signIn'), onBack: null },
       withLogo(
@@ -164,56 +191,94 @@ export function AuthFlow({ onDone, frame }: Props) {
           onContinue={async () => {
             const values = loginValuesFor(memory, memory.channel);
             if (values !== null) {
-              await login(values, { kind: 'welcome' });
+              setStep({ kind: 'code', challenge: await loginService.loginByCode(values), back: { kind: 'welcome' } });
             }
           }}
           onNotYou={() => {
             // Le panneau oublie le compte mémorisé, l'appareil le garde : il n'est remplacé que par une connexion
             // réussie avec un autre compte (décision 2026-11-28-app-memoire-gardee).
             setMemory(null);
-            setStep({ kind: 'form' });
+            setStep({ kind: 'signin' });
           }}
         />,
       ),
     );
   }
 
-  if (step.kind === 'welcome' || step.kind === 'form') {
-    // L'indicatif du dernier numéro mémorisé, ce qui avait été saisi.
-    const defaults: FormValues = {
-      ...(phoneCountry ? { phone_country: phoneCountry } : {}),
-      ...(step.kind === 'form' ? step.values : {}),
-    };
+  if (step.kind === 'welcome' || step.kind === 'signin') {
+    const values = step.kind === 'signin' ? step.values : undefined;
 
-    const form = (
-      <FormLoader key="login" name="auth.login" defaults={defaults} onDefinition={remember} onSubmit={(values) => login(values, { kind: 'form', values })} />
+    // « Se connecter » : identifiant et mot de passe, puis un code.
+    return frame(
+      served(START_FORMS.signin, null),
+      withLogo(
+        <FormLoader
+          key="signin"
+          name={START_FORMS.signin}
+          defaults={defaultsOf(values)}
+          onDefinition={remember}
+          onOpenForm={(target, typed) => open(target, typed)}
+          onSubmit={async (submitted) => {
+            // Le bon mot de passe envoie un code ; validé, il connecte (décision 2026-11-30-connexion-et-inscription-separees).
+            const challenge = await loginService.login(submitted);
+            setStep({ kind: 'code', challenge, back: { kind: 'signin', values: identifierOf(submitted) } });
+          }}
+        />,
+      ),
+    );
+  }
+
+  if (step.kind === 'signup' || step.kind === 'forgot') {
+    const { kind, values } = step;
+    const form = START_FORMS[kind];
+
+    // « S'inscrire » ou « Mot de passe oublié » : l'identifiant, puis un code ; la flèche revient à « Se connecter ».
+    const body = (
+      <FormLoader
+        key={kind}
+        name={form}
+        defaults={defaultsOf(values)}
+        onDefinition={remember}
+        onOpenForm={(target, typed) => open(target, typed)}
+        onSubmit={async (submitted) => {
+          const challenge = kind === 'signup' ? await loginService.registerStart(submitted) : await loginService.forgotPassword(submitted);
+          setStep({ kind: 'code', challenge, back: { kind, values: identifierOf(submitted) } });
+        }}
+      />
     );
 
-    return frame(served('auth.login', null), withLogo(form));
+    return frame(served(form, () => setStep({ kind: 'signin', values: identifierOf(values) })), kind === 'signup' ? withLogo(body) : body);
   }
 
   if (step.kind === 'code') {
     const { challenge, back } = step;
+    const backValues = back.kind === 'welcome' ? undefined : back.values;
 
-    // Le retour, la flèche de l'en-tête du panneau (à la place du lien « Étape précédente ») ; le titre de l'étape qui
-    // a envoyé le code : « Se connecter ou s'inscrire » depuis le formulaire, « Se connecter » depuis « Bon retour »
-    // (décisions 2026-11-30-code-garde-le-titre-de-connexion, 2026-11-30-titre-bon-retour).
-    // En haut du panneau, pas centré (décision 2026-11-30-connexion-en-haut-a-gauche).
+    // Le titre et la flèche de la page qui a envoyé le code (décisions 2026-11-30-code-garde-le-titre-de-connexion,
+    // 2026-11-30-titre-bon-retour) ; en haut du panneau (décision 2026-11-30-connexion-en-haut-a-gauche).
     return frame(
-      { ...(back.kind === 'form' ? served('auth.login', () => setStep(back)) : { title: t('auth.panel.signIn'), onBack: () => setStep(back) }), top: true },
+      { title: titleOf(back), onBack: () => setStep(back), top: true },
       <CodeForm
         challenge={challenge}
         testID="auth-code"
         onDefinition={remember}
+        // « Essayez autrement » : la page d'avant, vide, pour un autre identifiant ; depuis « Bon retour », « Se connecter »
+        // (décisions 2026-11-30-essayer-une-autre-methode, 2026-11-30-connexion-et-inscription-separees).
+        onOpenForm={() => setStep(back.kind === 'welcome' ? { kind: 'signin' } : { kind: back.kind })}
         onVerified={async (result: VerifyResult) => {
           const used = channelOf(challenge.channel);
-          if (result.kind === 'password') {
-            const form = result.mode === 'sign-in' ? 'auth.session.password' : NEW_PASSWORD;
-            setStep({ kind: 'password', challenge: result.challenge, channel: used, form, params: { challenge: result.challenge }, back: null });
+          if (result.kind === 'session') {
+            await finish(result.session, used);
           } else if (result.kind === 'restore') {
             setStep({ kind: 'restore', challenge: result.challenge, deletionDate: result.deletionDate });
-          } else if (result.kind === 'session') {
-            await finish(result.session, used);
+          } else if (result.kind === 'exists') {
+            // L'identifiant a déjà un compte : « Se connecter », pré-rempli.
+            showToast(t('auth.accountExists'));
+            setStep({ kind: 'signin', values: backValues });
+          } else if (result.kind === 'password' && back.kind === 'forgot') {
+            setStep({ kind: 'reset', challenge: result.challenge, back });
+          } else if (result.kind === 'password') {
+            setStep({ kind: 'password', challenge: result.challenge, channel: used, back });
           } else if (result.kind === 'pending') {
             setStep({ ...step, challenge: result.challenge });
           }
@@ -222,22 +287,41 @@ export function AuthFlow({ onDone, frame }: Props) {
     );
   }
 
-  if (step.kind === 'password') {
-    const { challenge, channel, form, params, back } = step;
+  if (step.kind === 'reset') {
+    const { challenge, back } = step;
+    const values = back.kind === 'welcome' ? undefined : back.values;
 
-    // Un compte avec mot de passe le donne ; sinon il en choisit un, confirmé. « Mot de passe oublié ? », servi sous
-    // le formulaire, ouvre celui du nouveau mot de passe à sa place (`?challenge=…&reset=1`) : le même envoi, avec
-    // `reset` dans les valeurs (champ caché) ; la flèche revient au formulaire d'avant.
-    // En haut du panneau, pas centré (décision 2026-11-30-connexion-en-haut-a-gauche).
+    // Le nouveau mot de passe, puis « Se connecter », pré-rempli : on se connecte avec lui.
     return frame(
-      { ...served(form, back === null ? null : () => setStep(back)), top: true },
+      { ...served(RESET_PASSWORD, () => setStep(back)), top: true },
+      <FormLoader
+        key="reset"
+        name={RESET_PASSWORD}
+        params={{ challenge }}
+        onDefinition={remember}
+        onSubmit={(submitted) =>
+          guard(async () => {
+            await loginService.resetPassword(challenge, submitted);
+            showToast(t('auth.passwordChanged'));
+            setStep({ kind: 'signin', values });
+          })
+        }
+      />,
+    );
+  }
+
+  if (step.kind === 'password') {
+    const { challenge, channel, back } = step;
+
+    // Le mot de passe à choisir après le code de l'inscription ; en haut du panneau.
+    return frame(
+      { ...served(NEW_PASSWORD, () => setStep(back)), top: true },
       <View style={styles.step}>
         <FormLoader
-          key={`${form}-${JSON.stringify(params)}`}
-          name={form}
-          params={params}
+          key={`${NEW_PASSWORD}-${challenge}`}
+          name={NEW_PASSWORD}
+          params={{ challenge }}
           onDefinition={remember}
-          onOpenForm={(target) => setStep({ ...step, form: target.name, params: formParams(target.params), back: step })}
           onSubmit={(values) =>
             guard(async () => {
               const result = await sessionService.open(challenge, values, deviceName());
@@ -274,14 +358,30 @@ export function AuthFlow({ onDone, frame }: Props) {
   return frame({ title: t('auth.panel.signIn'), onBack: null }, <RestoreAccountPrompt challenge={step.challenge} deletionDate={step.deletionDate} onCancel={onDone} />);
 }
 
-/** Le formulaire d'un nouveau mot de passe (compte sans mot de passe, inscription, « Mot de passe oublié ? »). */
+/** Les formulaires des pages de départ. */
+const START_FORMS = { signin: 'auth.login', signup: 'auth.register.start', forgot: 'auth.password.forgot' } as const;
+
+/** Le nouveau mot de passe d'un mot de passe oublié. */
+const RESET_PASSWORD = 'auth.password.reset';
+
+/** Le mot de passe à choisir après le code de l'inscription. */
 const NEW_PASSWORD = 'auth.session.new-password';
 
-/** Le formulaire de connexion, « Bon retour », le chargement : un panneau sans titre ni retour. */
+/** Le chargement : un panneau sans titre ni retour. */
 const NO_HEADER: AuthHeader = { title: '', onBack: null };
 
-/** Hauteur du logo au-dessus du formulaire de connexion, sans mémoire de l'appareil. */
+/** Hauteur du logo au-dessus des pages de départ. */
 const LOGO_HEIGHT = 56;
+
+/** L'identifiant seul de ce qui avait été saisi (sans le mot de passe), pour pré-remplir une autre page. */
+function identifierOf(values?: FormValues): FormValues | undefined {
+  if (values === undefined) {
+    return undefined;
+  }
+  const { password: _password, ...identifier } = values;
+
+  return identifier;
+}
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: Spacing.four },

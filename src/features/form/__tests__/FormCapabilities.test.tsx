@@ -97,6 +97,23 @@ describe('DynamicForm : lecture seule, listes dépendantes, téléphone, code', 
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ phone: '06 12 34 56 78', phone_country: 'FR', code: '123456' });
   });
 
+  it('un numéro international du pays choisi s’affiche sans son indicatif (décision 2026-11-30-connexion-et-inscription-separees)', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm
+          definition={{
+            ...definition,
+            fields: [field({ name: 'phone', type: 'phone', default: { country: 'CH', number: '' }, options: [{ value: 'CH', label: 'Suisse', hint: '+41' }] })],
+          }}
+          defaults={{ phone: '+41791234567', phone_country: 'CH' }}
+          onSubmit={jest.fn()}
+        />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('field-phone')).toHaveDisplayValue('791234567');
+  });
+
   it("l'erreur sur le pays d'un téléphone s'affiche sous le téléphone", async () => {
     await renderForm(jest.fn().mockRejectedValue(new ApiError(422, 'Invalide', { phone_country: ['Pays requis.'] })));
 

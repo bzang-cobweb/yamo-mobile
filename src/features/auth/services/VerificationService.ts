@@ -21,9 +21,11 @@ export class VerificationService {
     });
 
     if ('next' in response) {
-      return response.next === 'restore'
-        ? { kind: 'restore', challenge: response.challenge, deletionDate: response.deletion_date_text ?? response.deletion_date }
-        : { kind: 'password', challenge: response.challenge, mode: response.mode ?? 'sign-in' };
+      if (response.next === 'restore') {
+        return { kind: 'restore', challenge: response.challenge, deletionDate: response.deletion_date_text ?? response.deletion_date };
+      }
+
+      return response.next === 'exists' ? { kind: 'exists' } : { kind: 'password', challenge: response.challenge, mode: response.mode ?? null };
     }
 
     if ('challenge' in response) {

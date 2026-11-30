@@ -35,10 +35,11 @@ type DynamicFormProps = {
    */
   defaults?: FormValues;
   /**
-   * Une action sous le formulaire (`after_submit`) ouvre un formulaire (décision 2026-11-28-actions-sous-formulaire) ;
-   * absent : sa page du profil (`/profile/[form]`), avec ses paramètres.
+   * Une action sous le formulaire (`after_submit`) ouvre un formulaire (décision 2026-11-28-actions-sous-formulaire),
+   * avec ce qui est saisi à cet instant (le panneau de connexion le reporte d'une page à l'autre, décision
+   * 2026-11-30-connexion-et-inscription-separees) ; absent : sa page du profil (`/profile/[form]`), avec ses paramètres.
    */
-  onOpenForm?: (target: FormTarget) => void;
+  onOpenForm?: (target: FormTarget, values: FormValues) => void;
   /** Recharger ce formulaire (suite `reload` d'une action) ; absent : le message seul. */
   onReloadForm?: () => void;
 };
@@ -419,7 +420,7 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       {(definition.after_submit ?? []).length > 0 && (
         <FormActions
           actions={definition.after_submit ?? []}
-          onOpenForm={onOpenForm}
+          onOpenForm={(target) => onOpenForm(target, values)}
           onReload={onReloadForm}
           disabled={submitting}
           align={definition.title_align === 'center' ? 'center' : 'start'}

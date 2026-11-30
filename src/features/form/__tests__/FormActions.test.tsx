@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet } from 'react-native';
@@ -14,7 +14,7 @@ import { TEST_I18N } from '@/shared/i18n/test-messages';
 
 import { DynamicForm } from '../components/DynamicForm';
 import { FormLoader } from '../components/FormLoader';
-import type { FormAction, FormDefinition, FormTarget } from '../types';
+import type { FormAction, FormDefinition, FormTarget, FormValues } from '../types';
 
 // Les actions servies sous un formulaire (décision 2026-11-28-actions-sous-formulaire) : un lien qui appelle une
 // route et suit la suite servie, un bouton qui ouvre un panneau de choix, une action qui ouvre un formulaire.
@@ -53,7 +53,7 @@ const forgot: FormAction = {
   form: { name: 'auth.session.new-password', params: { challenge: 'abc', reset: 1 } },
 };
 
-const more: FormAction = { type: 'button', key: 'more', label: 'Autres choix', choices: [{ ...forgot, key: 'more-forgot' }] };
+const more: FormAction = { type: 'button', key: 'more', label: 'Autre moyen', form: forgot.form };
 
 function action(key: string, success: { action: string; message: string }): FormAction {
   return { type: 'link', key, label: key, submission: { method: 'POST', endpoint: '/v1/things', destructive: false, success } };
@@ -72,7 +72,7 @@ function definition(actions?: FormAction[], title = 'Version 1', titleAlign?: 'c
   };
 }
 
-async function show(actions: FormAction[] | undefined, props: { onOpenForm?: (target: FormTarget) => void; onReloadForm?: () => void } = {}) {
+async function show(actions: FormAction[] | undefined, props: { onOpenForm?: (target: FormTarget, values: FormValues) => void; onReloadForm?: () => void } = {}) {
   await render(
     <I18nContext.Provider value={TEST_I18N}>
       <DynamicForm definition={definition(actions)} onSubmit={jest.fn()} {...props} />
@@ -192,7 +192,7 @@ describe('FormActions : les actions sous un formulaire', () => {
     await show([forgot], { onOpenForm });
 
     await fireEvent.press(screen.getByTestId('form-action-forgot-password'));
-    expect(onOpenForm).toHaveBeenCalledWith({ name: 'auth.session.new-password', params: { challenge: 'abc', reset: 1 } });
+    expect(onOpenForm).toHaveBeenCalledWith({ name: 'auth.session.new-password', params: { challenge: 'abc', reset: 1 } }, expect.any(Object));
     expect(profileFormService.submit).not.toHaveBeenCalled();
 
     await show([forgot]);
@@ -200,20 +200,18 @@ describe('FormActions : les actions sous un formulaire', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.session.new-password', challenge: 'abc', reset: '1' } });
   });
 
-  it('un bouton avec choix : un panneau titré du libellé ; un choix fait son action', async () => {
+  it('un bouton : bordé, il fait son action (ouvrir un formulaire)', async () => {
     const onOpenForm = jest.fn();
     await show([more], { onOpenForm });
 
     const button = screen.getByTestId('form-action-more');
-    expect(button).toHaveTextContent('Autres choix');
+    expect(button).toHaveTextContent('Autre moyen');
     expect(button).toHaveStyle({ borderWidth: 1 });
+    await fireEvent.changeText(screen.getByTestId('field-code'), '12');
     await fireEvent.press(button);
 
-    const sheet = screen.getByTestId('form-action-more-sheet');
-    expect(screen.getByTestId('form-action-more-sheet-heading')).toHaveTextContent('Autres choix');
-    await fireEvent.press(within(sheet).getByTestId('form-action-more-forgot'));
-
-    expect(onOpenForm).toHaveBeenCalledWith(forgot.form);
+    // Le formulaire ouvert reçoit aussi ce qui est saisi à cet instant.
+    expect(onOpenForm).toHaveBeenCalledWith(forgot.form, expect.objectContaining({ code: '12' }));
   });
 
   it('les liens alignés comme le titre servi : au centre, ou à gauche (décision 2026-11-29-code-retour-et-alignement)', async () => {
@@ -250,6 +248,13 @@ describe('FormActions : les actions sous un formulaire', () => {
       </I18nContext.Provider>,
     );
     expect(StyleSheet.flatten(screen.getByTestId('form-actions').props.style).gap).toBe(4);
+  });
+
+  it('une action `spaced` se détache de la précédente ; les autres non (décision 2026-11-30-action-espacee)', async () => {
+    await show([resend, { ...more, spaced: true }]);
+
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-more-item').props.style)).toMatchObject({ marginTop: 16 });
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-resend-item').props.style)?.marginTop).toBeUndefined();
   });
 
   it('sans actions : rien', async () => {

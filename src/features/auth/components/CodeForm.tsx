@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { FormLoader } from '@/features/form/components/FormLoader';
-import type { FormDefinition } from '@/features/form/types';
+import type { FormDefinition, FormTarget } from '@/features/form/types';
 import { Spacing } from '@/shared/theme/theme';
 
 import { verificationService } from '../services/VerificationService';
@@ -14,6 +14,8 @@ type Props = {
   onVerified: (result: VerifyResult) => Promise<void> | void;
   /** La définition chargée (le titre du panneau, `navigation_title`). */
   onDefinition?: (definition: FormDefinition) => void;
+  /** Une action sous le code ouvre un formulaire (« Essayez autrement », décision 2026-11-30-essayer-une-autre-methode). */
+  onOpenForm?: (target: FormTarget) => void;
   testID?: string;
 };
 
@@ -24,7 +26,7 @@ type Props = {
  * nouveau code ») est servie avec le formulaire (décision 2026-11-28-actions-sous-formulaire). Le cadre (panneau ou
  * page) et la suite restent à l'appelant.
  */
-export function CodeForm({ challenge, onVerified, onDefinition, testID }: Props) {
+export function CodeForm({ challenge, onVerified, onDefinition, onOpenForm, testID }: Props) {
   return (
     <View style={styles.step} testID={testID}>
       <FormLoader
@@ -34,6 +36,7 @@ export function CodeForm({ challenge, onVerified, onDefinition, testID }: Props)
         params={{ challenge: challenge.challenge }}
         onSubmit={async (values) => onVerified(await verificationService.verify(challenge, String(values.code ?? ''), deviceName()))}
         onDefinition={onDefinition}
+        onOpenForm={onOpenForm}
       />
     </View>
   );

@@ -24,8 +24,8 @@ type FormLoaderProps = {
   params?: Record<string, string>;
   /** Des valeurs de départ choisies par l'app, à la place des valeurs par défaut servies (voir `DynamicForm`). */
   defaults?: FormValues;
-  /** Une action sous le formulaire ouvre un formulaire (voir `DynamicForm`) ; absent : sa page du profil. */
-  onOpenForm?: (target: FormTarget) => void;
+  /** Une action sous le formulaire ouvre un formulaire, avec ce qui est saisi (voir `DynamicForm`) ; absent : sa page du profil. */
+  onOpenForm?: (target: FormTarget, values: FormValues) => void;
   /** La définition chargée (le titre du panneau de connexion, `navigation_title`). */
   onDefinition?: (definition: FormDefinition) => void;
 };

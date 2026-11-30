@@ -23,6 +23,9 @@ export function PhoneField({ field, value, onChange, error, disabled, country, o
   const inputStyle = useInputStyle(Boolean(error), Boolean(field.readonly));
   const [open, setOpen] = useState(false);
   const selected = field.options.find((option) => option.value === country);
+  // Un numéro international de ce pays (un identifiant mémorisé, « +41791234567 ») s'affiche sans son indicatif, déjà
+  // montré à côté (décision 2026-11-30-connexion-et-inscription-separees).
+  const shown = selected?.hint && value?.startsWith(selected.hint) ? value.slice(selected.hint.length).trim() : value;
 
   return (
     <FieldShell field={field} error={error}>
@@ -42,7 +45,7 @@ export function PhoneField({ field, value, onChange, error, disabled, country, o
         <TextInput
           testID={`field-${field.name}`}
           accessibilityLabel={field.label ?? field.name}
-          value={value}
+          value={shown}
           onChangeText={onChange}
           editable={!disabled}
           placeholder={field.placeholder ?? undefined}

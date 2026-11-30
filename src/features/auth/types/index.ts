@@ -58,10 +58,12 @@ export type Challenge = {
 export type LoginChannel = 'email' | 'phone';
 
 /**
- * L'étape du mot de passe, après le code (contrat 2026-11-28-connexion-panneau) : `sign-in`, un compte avec mot de
- * passe ; `create`, un compte sans mot de passe ; `register`, pas de compte (le mot de passe précède l'inscription).
+ * Le mot de passe à choisir après le code de l'inscription (décision 2026-11-30-connexion-et-inscription-separees) :
+ * `create`, un compte sans mot de passe ; `register`, pas de compte (le mot de passe précède l'inscription). `null` :
+ * le code du mot de passe oublié (son nouveau mot de passe a sa page).
  */
-export type PasswordMode = 'sign-in' | 'create' | 'register';
+export type PasswordMode = 'create' | 'register' | null;
+
 
 /** `POST /api/v1/auth/session`, réponse : connecté, ou l'inscription à remplir avec le même défi. */
 export type SessionResponse = { data: User; token: string } | { next: 'register'; challenge: string };
@@ -78,6 +80,7 @@ export type VerifyResponse =
   | { data: User; token: string }
   | { data: User }
   | { next: 'password'; challenge: string; mode?: PasswordMode }
+  | { next: 'exists'; challenge: string }
   | { next: 'restore'; challenge: string; deletion_date: string; /** Formatée par le serveur (2026-11-25-dates-formatees-serveur). */ deletion_date_text?: string | null };
 
 /** Résultat d'un code validé. */
@@ -88,8 +91,10 @@ export type VerifyResult =
   | { kind: 'session'; session: Session }
   /** Changement d'e-mail ou de téléphone enregistré. */
   | { kind: 'user'; user: User }
-  /** Connexion ou inscription : code validé, l'étape du mot de passe suit (selon `mode`). */
+  /** Inscription ou mot de passe oublié : code validé, le mot de passe à choisir suit (selon `mode`). */
   | { kind: 'password'; challenge: string; mode: PasswordMode }
+  /** Inscription d'un identifiant qui a déjà un compte : il se connecte (décision 2026-11-30-connexion-et-inscription-separees). */
+  | { kind: 'exists' }
   /** Connexion à un compte en attente de suppression : il peut être récupéré jusqu'à `deletionDate`, déjà formatée par le serveur. */
   | { kind: 'restore'; challenge: string; deletionDate: string };
 
