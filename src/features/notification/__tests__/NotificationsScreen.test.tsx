@@ -92,6 +92,13 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
     expect(screen.queryByTestId('notification-m-message')).toBeNull();
   });
 
+  it('pas de titre « Notifications » dans la page : il est dans la barre du haut de l’onglet (décision 2026-12-01-barre-du-haut-par-onglet)', async () => {
+    await show();
+
+    expect(await screen.findByTestId('notification-a-type')).toBeTruthy();
+    expect(screen.queryByText('Notifications')).toBeNull();
+  });
+
   it('la plus récente en tête, les non lues mises en avant', async () => {
     await show();
 

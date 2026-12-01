@@ -232,12 +232,10 @@ export function NotificationsScreen({ back = false }: { back?: boolean } = {}) {
   }
 
   return (
+    // Le titre est dans la barre du haut de l'onglet (décision 2026-12-01-barre-du-haut-par-onglet) : pas une seconde
+    // fois dans la page.
     <ThemedView style={styles.container}>
-      <View style={[styles.content, styles.top]}>
-        <View style={styles.header}>
-          <ThemedText type="subtitle">{t('notifications.title')}</ThemedText>
-        </View>
-      </View>
+      <View style={styles.top} />
       {list}
     </ThemedView>
   );
@@ -247,10 +245,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
   content: { width: '100%', maxWidth: MaxContentWidth / 2, alignSelf: 'center', paddingHorizontal: Spacing.four },
-  top: { paddingTop: Spacing.four },
+  // Juste sous la barre du haut : un petit espace avant la recherche (demande du 2026-12-01).
+  top: { paddingTop: Spacing.two },
   list: { flex: 1 },
   items: { gap: Spacing.two, paddingBottom: Spacing.four },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.two },
   item: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderWidth: 1, borderRadius: 8 },
   texts: { flex: 1, gap: Spacing.two },
   link: { alignSelf: 'flex-start' },
