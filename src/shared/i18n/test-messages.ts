@@ -9,6 +9,7 @@ import type { Messages } from './messages';
 export const TEST_MESSAGES: Messages = {
   'tabs.home': 'Accueil',
   'tabs.search': 'Recherche',
+  'tabs.space': 'Mon espace',
   'home.seeAll': 'Voir tout',
   'home.featured': 'À la une',
   'partners.title': 'Partenaires',

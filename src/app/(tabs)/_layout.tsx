@@ -2,6 +2,7 @@ import { usePathname, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router/js-tabs';
+import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 
 import { clearFilters } from '@/features/list/utils/filters';
@@ -14,10 +15,14 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 /**
  * Pour un utilisateur connecté : barre fixe en haut (logo de l'application) sur
  * l'écran racine de chaque onglet, pas sur les formulaires du profil ; menu fixe en bas, Accueil (écran par défaut),
- * Recherche, Notifications (avec la pastille des non lues) et Profil. Icônes seules ; leur nom, servi par l'API, est annoncé aux lecteurs
+ * Recherche, l'onglet à l'icône du logo (réservations, favoris, offres, partenaires), Notifications (avec la pastille des non lues) et Profil. Icônes seules ; leur nom, servi par l'API, est annoncé aux lecteurs
  * d'écran. Les formulaires du profil (`app/profile/[form].tsx`) s'ouvrent hors des
  * onglets, par-dessus ; les listes du profil gardent le menu.
  */
+/** L'icône de l'onglet `space` : le s à toit du logo, au repos et ouvert. */
+const SPACE_ICON = require('../../../assets/images/tabIcons/stay-onglet.svg');
+const SPACE_ICON_FOCUSED = require('../../../assets/images/tabIcons/stay-onglet-actif.svg');
+
 export default function TabsLayout() {
   const { t } = useI18n();
   const theme = useTheme();
@@ -81,6 +86,26 @@ export default function TabsLayout() {
           tabBarButtonTestID: 'tab-search',
           tabBarIcon: ({ color, size }) => (
             <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={color} size={size} />
+          ),
+        }}
+      />
+      {/* L'onglet à l'icône du logo, le s à toit, après Recherche (demande du 2026-12-01) : le menu servi `space`
+          (réservations, favoris, offres, partenaires), sorti du profil. Trait fin au repos, plus épais ouvert, teinté
+          comme les symboles des autres onglets. */}
+      <Tabs.Screen
+        name="space"
+        options={{
+          title: t('tabs.space'),
+          tabBarAccessibilityLabel: t('tabs.space'),
+          tabBarButtonTestID: 'tab-space',
+          tabBarIcon: ({ color, size, focused }) => (
+            <Image
+              testID="tab-space-icon"
+              source={focused ? SPACE_ICON_FOCUSED : SPACE_ICON}
+              tintColor={String(color)}
+              style={{ width: size, height: size }}
+              contentFit="contain"
+            />
           ),
         }}
       />
