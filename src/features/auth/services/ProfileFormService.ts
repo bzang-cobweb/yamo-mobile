@@ -9,9 +9,10 @@ const METHODS = ['POST', 'PATCH', 'PUT', 'DELETE'] as const;
 
 /**
  * Suites au succès que l'app sait exécuter (`utils/after-success.ts`) ; `stay` et `reload` : une action sous un
- * formulaire, décision 2026-11-28-actions-sous-formulaire.
+ * formulaire, décision 2026-11-28-actions-sous-formulaire ; `close` : fermer le panneau, décision
+ * 2026-12-01-panneau-favoris-servi.
  */
-const ACTIONS = ['profile', 'sign-out', 'back', 'stay', 'reload'] as const;
+const ACTIONS = ['profile', 'sign-out', 'back', 'stay', 'reload', 'close'] as const;
 
 /**
  * Envoi d'un formulaire du profil, ou du retrait d'un item d'une liste, tel que

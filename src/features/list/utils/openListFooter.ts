@@ -9,9 +9,10 @@ import { ITEM_LINK } from '../services/ListService';
  * — l'accueil `/`, la recherche `/search`, la connexion `/sign-in` (son panneau) (« Devenir partenaire » pour un visiteur,
  * décision 2026-11-24-devenir-partenaire), une fiche ; jamais une adresse externe. Le même partout.
  */
-export function openListFooter(footer: { form: string | null; link: string | null }) {
+export function openListFooter(footer: { form: string | null; link: string | null; record?: string }) {
   if (footer.form) {
-    router.push({ pathname: '/profile/[form]', params: { form: footer.form } });
+    // Lié à un enregistrement, s'il en a un (« Créer une liste » pour une offre, décision 2026-12-01-panneau-favoris-servi).
+    router.push({ pathname: '/profile/[form]', params: footer.record ? { form: footer.form, record: footer.record } : { form: footer.form } });
   } else if (footer.link === '/' || footer.link === '/search') {
     // Un onglet : l'accueil, ou la recherche des offres (décision 2026-11-23-onglet-recherche).
     router.navigate(footer.link);

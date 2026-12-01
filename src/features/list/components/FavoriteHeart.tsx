@@ -3,13 +3,13 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { BottomSheet } from '@/shared/components/BottomSheet';
+import { profileSubmission } from '@/features/auth/services/ProfileFormService';
+import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after-success';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { Spacing } from '@/shared/theme/theme';
 
-import { listService } from '../services/ListService';
 import type { ListItemFavorite } from '../types';
-import { WishlistPicker } from './WishlistPicker';
+import { ListSheet } from './ListSheet';
 
 /** Rouge du cœur plein. */
 export const HEART_COLOR = '#e5484d';
@@ -17,10 +17,11 @@ export const HEART_COLOR = '#e5484d';
 /**
  * Cœur de favori, posé sur une photo (décision 2026-11-19-contrat-vedette-favoris) :
  * le cœur seul, sans fond (décision 2026-11-19-acces-avis-backoffice), vide et blanc,
- * ou plein et rouge. Vide, le toucher ouvre le panneau de ses listes de favoris, où l'on
- * choisit ou crée la liste (décision 2026-11-27-listes-de-favoris) ; rangée, le cœur se remplit.
- * Plein, le toucher retire l'offre de toutes ses listes, aussitôt (mise à jour optimiste),
- * puis l'API confirme ; en cas d'échec, il revient et un message s'affiche. Les listes,
+ * ou plein et rouge. Vide, le toucher ouvre dans un panneau la liste servie de ses listes de favoris
+ * (`favorite.list`), où l'on choisit ou crée la liste (décisions 2026-11-27-listes-de-favoris et
+ * 2026-12-01-panneau-favoris-servi) ; rangée, le cœur se remplit.
+ * Plein, le toucher retire l'offre de toutes ses listes par l'envoi servi (`favorite.remove`), aussitôt (mise à
+ * jour optimiste), puis l'API confirme ; en cas d'échec, il revient et un message s'affiche. Les listes,
  * la fiche et l'accueil se rechargent ensuite.
  */
 export function FavoriteHeart({ favorite, style, testID }: { favorite: ListItemFavorite; style?: StyleProp<ViewStyle>; testID?: string }) {
@@ -33,8 +34,7 @@ export function FavoriteHeart({ favorite, style, testID }: { favorite: ListItemF
   const active = optimistic && optimistic.from === favorite.active ? optimistic.value : favorite.active;
 
   const [choosing, setChoosing] = useState(false);
-  // Le titre du panneau, servi avec ses listes (« Enregistrer dans une liste ») ; en attendant, celui du cœur.
-  const [panelTitle, setPanelTitle] = useState(t('list.addFavorite'));
+  const handlers = useSuccessHandlers();
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['list'] });
@@ -48,7 +48,12 @@ export function FavoriteHeart({ favorite, style, testID }: { favorite: ListItemF
     setBusy(true);
 
     try {
-      await listService.setFavorite(favorite.endpoint, false);
+      // L'envoi servi (décision 2026-12-01-coeur-retrait-servi) : un envoi que l'app ne sait pas exécuter échoue.
+      const submission = profileSubmission(favorite.remove);
+      if (submission === null) {
+        throw new Error('Retrait inconnu');
+      }
+      await submitAndFollow(submission, {}, handlers);
       refresh();
     } catch {
       setOptimistic(null);
@@ -83,11 +88,17 @@ export function FavoriteHeart({ favorite, style, testID }: { favorite: ListItemF
           tintColor={active ? HEART_COLOR : '#ffffff'}
         />
       </Pressable>
-      {/* À la hauteur de son contenu : ses listes, puis « Créer une liste » en bas. Ses touchers ne remontent pas à la
-          carte qui porte le cœur (elle ouvrirait la fiche). */}
-      <BottomSheet visible={choosing} title={panelTitle} onClose={() => setChoosing(false)} fitContent keepTouches testID={testID ? `${testID}-panel` : 'favorite-panel'}>
-        {choosing && <WishlistPicker endpoint={favorite.endpoint} onSaved={saved} onTitle={setPanelTitle} testID={testID ? `${testID}-picker` : 'wishlist-picker'} />}
-      </BottomSheet>
+      {/* À sa hauteur maximale (décision 2026-12-01-panneau-favoris-hauteur-maximale) : la liste servie, son pied de page
+          et son formulaire. Ses touchers ne remontent pas à la carte qui porte le cœur (elle ouvrirait la fiche). */}
+      <ListSheet
+        visible={choosing}
+        list={favorite.list}
+        filter={favorite.filter}
+        onClose={() => setChoosing(false)}
+        onDone={saved}
+        keepTouches
+        testID={testID ? `${testID}-panel` : 'favorite-panel'}
+      />
     </>
   );
 }

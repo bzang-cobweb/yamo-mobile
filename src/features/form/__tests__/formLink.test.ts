@@ -1,0 +1,16 @@
+jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
+
+import { formLink } from '../components/FormSheet';
+
+describe('formLink (décision 2026-11-26-formulaires-en-panneau)', () => {
+  it('lit le formulaire et son enregistrement', () => {
+    expect(formLink('/profile/offer.booking.cancel?record=9')).toEqual({ form: 'offer.booking.cancel', record: '9' });
+    expect(formLink('/profile/notifications.settings')).toEqual({ form: 'notifications.settings', record: undefined });
+  });
+
+  it("ne reconnaît pas les autres liens", () => {
+    expect(formLink('/offers/5/review')).toBeNull();
+    expect(formLink('/profile/lists/addresses')).toBeNull();
+    expect(formLink('/profile')).toBeNull();
+  });
+});

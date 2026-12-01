@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, useWindowD
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openAuthSheet } from '@/features/auth/components/AuthSheet';
-import { ProfileFormSheet } from '@/features/auth/components/ProfileFormSheet';
+import { FormSheet } from '@/features/form/components/FormSheet';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -205,9 +205,8 @@ export function OfferDetailScreen({ id }: { id: string }) {
                 (décisions 2026-11-19-contrat-reservations et 2026-11-20-boutons-avis-fiche). */}
             {offer && <BookingBar offer={offer} onReviewChanged={changed} onWrite={() => setReviewing(true)} />}
             {/* Envoyé : le panneau se ferme, le message s'affiche, la fiche et les listes se rechargent. */}
-            <ProfileFormSheet
+            <FormSheet
               link={offer && reviewing ? reviewFormLink(offer.id) : null}
-              fitContent
               onClose={() => setReviewing(false)}
               onDone={(message) => {
                 setReviewing(false);

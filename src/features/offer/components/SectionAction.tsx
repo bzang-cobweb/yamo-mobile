@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { openAuthSheet } from '@/features/auth/components/AuthSheet';
-import { ProfileFormSheet, profileFormLink } from '@/features/auth/components/ProfileFormSheet';
+import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { showToast } from '@/shared/components/Toast';
 import { APP_LINK } from '@/features/notification/components/NotificationText';
@@ -32,7 +32,7 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
   function open() {
     if (user === null) {
       openAuthSheet();
-    } else if (profileFormLink(action.link) !== null) {
+    } else if (formLink(action.link) !== null) {
       setForm(action.link);
     } else {
       router.push(action.link as Href);
@@ -50,9 +50,8 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
           {action.label}
         </ThemedText>
       </Pressable>
-      <ProfileFormSheet
+      <FormSheet
         link={form}
-        fitContent
         onClose={() => setForm(null)}
         onDone={(message) => {
           setForm(null);

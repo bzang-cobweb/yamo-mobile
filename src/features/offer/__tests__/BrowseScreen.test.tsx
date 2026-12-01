@@ -142,7 +142,7 @@ describe('Accueil : offres du pays', () => {
   it('un cœur sur la photo quand l’API en sert un (membre connecté) ; aucun sinon', async () => {
     mockList = {
       ...list(),
-      items: [{ ...list().items[0], favorite: { active: true, endpoint: '/v1/offers/9/favorite' } }, list().items[1]],
+      items: [{ ...list().items[0], favorite: { active: true, remove: { method: 'DELETE', endpoint: '/v1/offers/9/favorite', destructive: false, success: { action: 'stay', message: '' } }, list: 'offer.wishlist-picker', filter: { offer: '9' } } }, list().items[1]],
     };
     await render(
       <QueryClientProvider client={new QueryClient()}>

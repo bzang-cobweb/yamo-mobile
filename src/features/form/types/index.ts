@@ -161,6 +161,10 @@ export type FormDefinition = {
   notice?: string | null;
   /** Alignement du titre, du sous-titre et des titres d'étape ; absent : `start` (décision 2026-11-19-alignement-titre-formulaire). */
   title_align?: 'start' | 'center';
+  /** Dans un panneau : vrai, à la hauteur du formulaire ; faux ou absent, à la hauteur maximale (décision 2026-12-01-panneau-hauteur-servie). */
+  fit_content?: boolean;
+  /** La croix du panneau ou de la page ; `false` : aucune (décision 2026-12-01-sans-croix-servi). Absent : la croix. */
+  closable?: boolean;
   fields: FormFieldDefinition[];
   /** Étapes, dans l'ordre ; vide (ou absent) pour un formulaire d'un seul tenant. */
   steps?: FormStep[];

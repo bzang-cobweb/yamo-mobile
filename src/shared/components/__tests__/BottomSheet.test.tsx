@@ -14,11 +14,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
 
-async function show(props: { fitContent?: boolean; onClose?: () => void } = {}) {
+async function show(props: { fitContent?: boolean; closable?: boolean; onClose?: () => void } = {}) {
   const onClose = props.onClose ?? jest.fn();
   await render(
     <I18nContext.Provider value={TEST_I18N}>
-      <BottomSheet visible title="Filtres" onClose={onClose} fitContent={props.fitContent} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
+      <BottomSheet visible title="Filtres" onClose={onClose} fitContent={props.fitContent} closable={props.closable} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
         <Text testID="body">Contenu</Text>
       </BottomSheet>
     </I18nContext.Provider>,
@@ -93,5 +93,12 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
     await fireEvent.press(back);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
-});
 
+  it('sans croix (`closable` faux) : il se ferme en touchant à côté (décision 2026-12-01-sans-croix-servi)', async () => {
+    const onClose = await show({ closable: false });
+
+    expect(screen.queryByTestId('sheet-close')).toBeNull();
+    await fireEvent.press(screen.getByTestId('sheet-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

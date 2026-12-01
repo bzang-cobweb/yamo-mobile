@@ -38,8 +38,14 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Affiche `message` dans le bandeau ; remplace celui qui serait déjà affiché. */
+/**
+ * Affiche `message` dans le bandeau ; remplace celui qui serait déjà affiché. Un message vide (un envoi servi sans
+ * message, le retrait du cœur : décision 2026-12-01-coeur-retrait-servi) n'affiche rien.
+ */
 export function showToast(message: string, tone: ToastTone = 'success') {
+  if (message === '') {
+    return;
+  }
   counter += 1;
   current = { id: counter, message, tone };
   emit();

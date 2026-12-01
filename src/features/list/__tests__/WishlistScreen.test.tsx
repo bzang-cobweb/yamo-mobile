@@ -84,7 +84,7 @@ function named(): ListDefinition {
     create: null,
     search: null,
     next_cursor: null,
-    items: [offer('7', { favorite: { active: true, endpoint: '/v1/offers/7/favorite' } })],
+    items: [offer('7', { favorite: { active: true, remove: { method: 'DELETE', endpoint: '/v1/offers/7/favorite', destructive: false, success: { action: 'stay', message: '' } }, list: 'offer.wishlist-picker', filter: { offer: '7' } } })],
     header_actions: [
       { label: 'Renommer', style: 'default', confirm: null, submission: null, form: { form: 'offer.wishlist', record: '5' }, link: null },
       {

@@ -40,6 +40,8 @@ type Props = {
    * panneau du cœur, posé dans une carte qui ouvre la fiche : décision 2026-11-27-listes-de-favoris). Faux par défaut.
    */
   keepTouches?: boolean;
+  /** Faux : pas de croix ; le panneau se ferme en touchant à côté (décision 2026-12-01-sans-croix-servi). Vrai par défaut. */
+  closable?: boolean;
   testID?: string;
 };
 
@@ -60,7 +62,21 @@ export function BottomSheet(props: Props) {
   );
 }
 
-function Sheet({ title = '', onBack, onClose, children, fitContent = false, overlay = null, keepTouches = false, testID = 'bottom-sheet' }: Props) {
+/**
+ * Un panneau posé par-dessus un autre, dans la même fenêtre (le formulaire d'une liste en panneau, décision
+ * 2026-12-01-formulaire-par-dessus-la-liste) : le même panneau que `BottomSheet`, sans `Modal` à lui. Deux fenêtres
+ * iOS imbriquées qui se ferment ensemble laissaient une fenêtre invisible qui bloquait l'app ; une couche dans la
+ * fenêtre du premier se ferme avec lui. Toujours affiché : ne pas le rendre pour le fermer.
+ */
+export function SheetLayer(props: Omit<Props, 'visible'>) {
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Sheet {...props} visible />
+    </View>
+  );
+}
+
+function Sheet({ visible, title = '', onBack, onClose, children, fitContent = false, overlay = null, keepTouches = false, closable = true, testID = 'bottom-sheet' }: Props) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
@@ -91,16 +107,20 @@ function Sheet({ title = '', onBack, onClose, children, fitContent = false, over
                 {title}
               </ThemedText>
             )}
-            <Pressable testID={`${testID}-close`} accessibilityRole="button" accessibilityLabel={t('nav.close')} hitSlop={Spacing.two} onPress={onClose}>
-              <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={theme.text} size={20} />
-            </Pressable>
+            {closable && (
+              <Pressable testID={`${testID}-close`} accessibilityRole="button" accessibilityLabel={t('nav.close')} hitSlop={Spacing.two} onPress={onClose}>
+                <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={theme.text} size={20} />
+              </Pressable>
+            )}
           </View>
           <View style={fitContent ? styles.fit : styles.fill} testID={`${testID}-content`}>
             {children}
           </View>
         </ThemedView>
       </View>
-      {overlay}
+      {/* Fermé, il descend encore un instant : ce qui se pose dessus (son bandeau des messages) disparaît tout de suite,
+          sinon le message de l'envoi qui le ferme s'affichait deux fois, dans le panneau et sur la page. */}
+      {visible && overlay}
     </>
   );
 }

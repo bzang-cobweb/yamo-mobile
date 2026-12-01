@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ProfileFormSheet, profileFormLink } from '@/features/auth/components/ProfileFormSheet';
+import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { PartnerDetails } from '@/features/partner/components/PartnerDetails';
 import { PartnerMembers } from '@/features/partner/components/PartnerMembers';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -130,7 +130,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   }
 
   function act(link: string) {
-    if (profileFormLink(link) !== null) {
+    if (formLink(link) !== null) {
       setForm(link);
     } else {
       go(link);
@@ -312,11 +312,10 @@ export function NotificationDetailScreen({ id }: { id: string }) {
             </BottomSheet>
           )}
           {/* Envoyé : le panneau se ferme, le message s'affiche, la demande est relue (ses dates, son statut). */}
-          <ProfileFormSheet
+          <FormSheet
             link={form}
-            // À la hauteur du formulaire (« Répondre » : un message), comme sur la fiche d'une offre ; un long formulaire
-            // (« Modifier ») va jusqu'à la taille maximale (décision 2026-11-27-repondre-en-panneau).
-            fitContent
+            // À la hauteur que sert le formulaire (« Répondre » : un message), jusqu'à la taille maximale (décisions
+            // 2026-11-27-repondre-en-panneau et 2026-12-01-panneau-hauteur-servie).
             onClose={() => setForm(null)}
             onDone={(message) => {
               setForm(null);

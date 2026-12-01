@@ -17,7 +17,9 @@ import { backToProfile, backWithNotice } from './profile-notice';
  * - `reload` : le message, puis le même formulaire rechargé (mêmes paramètres) ;
  * - `back` : retour à l'écran précédent, avec le message ;
  * - `profile` : retour au profil, avec le message ;
- * - `sign-out` : le message, puis la déconnexion.
+ * - `sign-out` : le message, puis la déconnexion ;
+ * - `close` : le panneau qui montre la liste ou le formulaire se ferme, avec le message ; hors d'un panneau, le message
+ *   seul (décision 2026-12-01-panneau-favoris-servi).
  * Une réponse défi passe d'abord par la page du code (`verifyByCode`) : rien ne suit si elle est fermée avant.
  */
 
@@ -30,6 +32,8 @@ export type SuccessHandlers = {
   signOut: (message: string) => Promise<void> | void;
   /** Recharger le formulaire affiché ; absent : le message seul. */
   reload?: () => void;
+  /** Fermer le panneau affiché, avec le message ; absent (hors d'un panneau) : le message seul. */
+  close?: (message: string) => void;
 };
 
 /** Les suites qu'un écran (un panneau) remplace pour les formulaires qu'il affiche ; absentes : celles par défaut. */
@@ -65,6 +69,15 @@ export async function afterSuccess(success: Success, handlers: SuccessHandlers):
   if (success.action === 'reload') {
     showToast(success.message);
     handlers.reload?.();
+
+    return;
+  }
+  if (success.action === 'close') {
+    if (handlers.close) {
+      handlers.close(success.message);
+    } else {
+      showToast(success.message);
+    }
 
     return;
   }

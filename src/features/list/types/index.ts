@@ -12,24 +12,15 @@ export type ListItemDelete = Omit<FormSubmit, 'label'> & {
   on_image?: boolean;
 };
 
-/** Cœur de favori : état, et point d'API relatif (`/v1/…`). */
-export type ListItemFavorite = { active: boolean; endpoint: string };
-
-/** Une liste de favoris du membre, dans le panneau du cœur (décision 2026-11-27-listes-de-favoris). */
-export type FavoriteList = { id: string; name: string; subtitle: string; image: string | null };
-
 /**
- * `GET` sur le point d'API du cœur : le panneau du cœur vide (décision 2026-11-27-listes-de-favoris) : son titre, ses
- * listes nommées (sans « Récemment consultés ») et les textes de la création d'une liste.
+ * Cœur de favori : état ; `remove`, l'envoi du cœur plein (décision 2026-12-01-coeur-retrait-servi) ; `list` et
+ * `filter`, la liste que le cœur vide ouvre dans un panneau et ses filtres déjà choisis (« Enregistrer dans une liste »,
+ * décision 2026-12-01-panneau-favoris-servi).
  */
-export type FavoritePanel = {
-  title: string;
-  create: { label: string; placeholder: string; submit: string; max_length: number };
-  lists: FavoriteList[];
-};
+export type ListItemFavorite = { active: boolean; remove: Omit<FormSubmit, 'label'>; list: string; filter: Record<string, string> };
 
-/** Où ranger l'offre : une liste choisie, ou une liste créée de ce nom. */
-export type FavoriteTarget = { wishlist: string } | { name: string };
+/** Le bouton de la barre fixe en bas d'une liste. */
+export type ListFooter = { label: string; form: string | null; link: string | null; record?: string };
 
 /**
  * Un bouton sur la carte (décision 2026-11-19-contrat-reservations-logements-profil) :
@@ -94,6 +85,8 @@ export type ListItem = {
    * `active` ; PUT sur `endpoint` ajoute, DELETE retire ; `null` (ou absent) : pas de cœur.
    */
   favorite?: ListItemFavorite | null;
+  /** L'action du toucher de la carte, au lieu de `edit` ou `link` (décision 2026-12-01-panneau-favoris-servi) ; absent : aucune. */
+  tap?: ListItemAction | null;
   /** Écran de l'app ouvert en touchant l'item (« /offers/12 ») ; `null` (ou absent) : aucun. */
   link?: string | null;
   /** L'écran ouvert en touchant le titre seul (« /members/3 ») : le titre s'affiche en lien (décision 2026-11-21-demandes-lien-membre) ; absent : non. */
@@ -141,10 +134,17 @@ export type ListDefinition = {
   empty: string | null;
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */
   create: { label: string; form: string } | null;
-  /** Bouton de la barre fixe en bas : un formulaire à ouvrir, ou un écran de l'app (`/`) ; `null` (ou absent) : aucun. */
-  footer?: { label: string; form: string | null; link: string | null } | null;
+  /**
+   * Bouton de la barre fixe en bas : un formulaire à ouvrir (lié à `record`, s'il y en a un), ou un écran de l'app
+   * (`/`) ; `null` (ou absent) : aucun.
+   */
+  footer?: ListFooter | null;
   /** Les actions des cartes dans un menu déroulant « Actions » (décision 2026-11-21-actions-en-menu) ; absent : non. */
   menu?: boolean;
+  /** Dans un panneau : vrai, à la hauteur de ses cartes ; faux ou absent, à la hauteur maximale (décision 2026-12-01-panneau-hauteur-servie). */
+  fit_content?: boolean;
+  /** La croix du panneau ; `false` : aucune (décision 2026-12-01-sans-croix-servi). Absent : la croix. */
+  closable?: boolean;
   /** Le nombre de cartes par ligne (« Récemment consultés » : deux, décision 2026-11-27-listes-de-favoris) ; absent : une. */
   columns?: number;
   /** Le menu ⋮ de la barre du haut (« Renommer », « Supprimer » une liste de favoris, décision 2026-11-27-listes-de-favoris) ; absent : aucun. */

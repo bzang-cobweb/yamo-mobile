@@ -1,5 +1,16 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## L'app est servie par le serveur — à lire avant tout changement visible
+
+Tout ce que l'app affiche ou fait (textes, champs, boutons, listes, formulaires, panneaux, hauteur et croix d'un
+panneau, suite d'un envoi) est décrit par le serveur (`../web`, paquet `packages/form` : `Listing`, `ListItem`, `Form`,
+`Submission`). L'app ne garde que des capacités génériques ; elle ne compose aucun point d'API et ne teste aucun nom de
+liste ou de formulaire. Fixer une chose côté app ne se fait que si la servir compliquerait vraiment, et **toujours après
+avoir présenté la situation à l'humain et reçu son accord**. Motif : redéployer l'app le moins possible.
+
+Règle : `../web/.ia/rules/serveur-d-abord.md` ; méthode : `../web/.ia/skills/serveur-d-abord/SKILL.md` ; décisions :
+`../web/.ia/context/decisions/`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

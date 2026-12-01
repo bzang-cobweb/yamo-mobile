@@ -154,4 +154,33 @@ describe('BackHeader', () => {
     await render(header('right'));
     expect(style()).toMatchObject({ textAlign: 'right' });
   });
+
+  it('sans croix (`closable` faux) : une page qui n’avait que la croix prend la flèche, qui la ferme (décision 2026-12-01-sans-croix-servi)', async () => {
+    const onDismiss = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>
+          <BackHeader title="Changer de numéro" onDismiss={onDismiss} closable={false} />
+        </BackStackProvider>
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.queryByTestId('back-header-close')).toBeNull();
+    await fireEvent.press(screen.getByTestId('back-header-link'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('sans croix : une page suivante d’une modale garde sa flèche, sans croix', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>
+          <BackHeader title="Code" onCloseAll={jest.fn()} closable={false} />
+        </BackStackProvider>
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.queryByTestId('back-header-close')).toBeNull();
+    expect(screen.getByTestId('back-header-link')).toBeTruthy();
+  });
 });

@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren } from 'react';
+import { useContext, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -42,13 +42,14 @@ export function ProfileScreenShell({
   onDismiss,
   onCloseAll,
   titleAlign = 'left',
+  closable = true,
   children,
-}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; onCloseAll?: () => void; titleAlign?: TitleAlign }>) {
+}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; onCloseAll?: () => void; titleAlign?: TitleAlign; closable?: boolean }>) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} onCloseAll={onCloseAll} titleAlign={titleAlign} />
+          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} onCloseAll={onCloseAll} titleAlign={titleAlign} closable={closable} />
           <View style={styles.safeArea}>
             {scrolls ? (
               // Un formulaire y place son bouton, fixé en bas ; le menu du bas est masqué
@@ -100,7 +101,9 @@ export function ProfileFormScreen({
     <ProfileScreenShell
       title={formTitle(definition.data)}
       onDismiss={!page && modal.first ? modal.close : undefined}
-      onCloseAll={page || modal.first ? undefined : modal.close}>
+      onCloseAll={page || modal.first ? undefined : modal.close}
+      // Sans croix si le formulaire le sert (décision 2026-12-01-sans-croix-servi).
+      closable={definition.data?.closable !== false}>
       <ProfileForm
         form={form}
         record={record}
@@ -118,7 +121,7 @@ export function formTitle(definition: { navigation_title?: string | null; title?
 
 /**
  * Le contenu d'un formulaire du profil, sans cadre : un écran (`ProfileFormScreen`) ou un panneau
- * (`ProfileFormSheet`) le pose dans le sien (décision 2026-11-26-formulaires-en-panneau).
+ * (`FormSheet`) le pose dans le sien (décision 2026-11-26-formulaires-en-panneau).
  *
  * Selon la réponse : un code demandé → la page du code (décision 2026-11-28-app-page-du-code) ; le compte renvoyé → mis à
  * jour (langue comprise) ; puis la suite servie (`utils/after-success.ts`, la même que pour les actions sous le
@@ -148,6 +151,8 @@ export function ProfileForm({
     profile: (message: string) => onDone({ action: 'profile', message }),
   };
   const handlers = { ...useSuccessHandlers(), ...screen };
+  // Les suites de l'écran qui l'entoure (`close` d'un panneau) restent valables sous lui, `back` et `profile` en plus.
+  const inherited = useContext(SuccessHandlersContext);
 
   async function succeed({ success }: ProfileSubmission) {
     await afterSuccess(success, {
@@ -185,7 +190,7 @@ export function ProfileForm({
       {t('error.unknown')}
     </ThemedText>
   ) : (
-    <SuccessHandlersContext.Provider value={screen}>
+    <SuccessHandlersContext.Provider value={{ ...inherited, ...screen }}>
       <ChallengeFlow
         key={generation}
         hideFormTitle

@@ -32,6 +32,11 @@ type Props = {
   onCloseAll?: () => void;
   /** L'alignement du titre : au centre par défaut ; à gauche dans une modale (décision 2026-11-29-titre-de-modale-a-gauche). */
   titleAlign?: TitleAlign;
+  /**
+   * Faux : jamais de croix (décision 2026-12-01-sans-croix-servi) ; une page qui n'avait que la croix prend la flèche,
+   * qui la ferme de la même façon. Vrai par défaut.
+   */
+  closable?: boolean;
 };
 
 export type TitleAlign = 'left' | 'center' | 'right';
@@ -45,7 +50,7 @@ export type TitleAlign = 'left' | 'center' | 'right';
  * (`BackStackProvider`). Avec `onClose`, ni flèche ni `right` : la seule croix, qui ferme la page. Le placer hors du
  * `ScrollView`.
  */
-export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, titleAlign = 'center' }: Props) {
+export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, titleAlign = 'center', closable: crossAllowed = true }: Props) {
   const theme = useTheme();
   const { t } = useI18n();
   const back = useBack();
@@ -57,7 +62,7 @@ export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, title
   // La croix seule : une page qui se ferme (`onClose`), ou la première page d'une modale, hors 2e étape et suivantes.
   const closeOnly = onClose ?? (onDismiss !== undefined && !closable ? onDismiss : undefined);
 
-  if (closeOnly !== undefined) {
+  if (closeOnly !== undefined && crossAllowed) {
     return (
       <View testID="back-header" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
         <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, false)]} accessibilityRole="header" testID="back-header-title">
@@ -79,13 +84,13 @@ export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, title
         accessibilityRole="button"
         accessibilityLabel={t('nav.back')}
         testID="back-header-link"
-        onPress={back}
+        onPress={closeOnly ?? back}
         hitSlop={12}
         style={styles.back}>
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={20} tintColor={theme.text} />
       </Pressable>
-      {right && !closable && !onCloseAll && <View style={styles.right}>{right}</View>}
-      {(closable || onCloseAll) && <CloseButton label={t('nav.close')} color={theme.text} onPress={onCloseAll ?? onDismiss ?? (() => router.back())} />}
+      {right && (!crossAllowed || (!closable && !onCloseAll)) && <View style={styles.right}>{right}</View>}
+      {crossAllowed && (closable || onCloseAll) && <CloseButton label={t('nav.close')} color={theme.text} onPress={onCloseAll ?? onDismiss ?? (() => router.back())} />}
     </View>
   );
 }

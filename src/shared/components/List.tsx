@@ -57,6 +57,8 @@ export type ListProps<T> = {
   contentContainerStyle?: StyleProp<ViewStyle>;
   /** Le nombre de cartes par ligne (« Récemment consultés » : deux, décision 2026-11-27-listes-de-favoris) ; une par défaut. */
   columns?: number;
+  /** Vrai : la liste prend la hauteur de ses cartes, sans remplir la place (un panneau adapté au contenu, décision 2026-12-01-panneau-hauteur-servie). */
+  fit?: boolean;
   testID?: string;
 };
 
@@ -91,6 +93,7 @@ export function List<T>({
   onScrollBeginDrag,
   contentContainerStyle,
   columns = 1,
+  fit = false,
   testID,
 }: ListProps<T>) {
   const theme = useTheme();
@@ -155,7 +158,7 @@ export function List<T>({
   }
 
   return (
-    <View style={styles.fill}>
+    <View style={fit ? styles.shrink : styles.fill}>
       <View style={[StyleSheet.flatten(contentContainerStyle), styles.bar]} testID={id('bar')}>
         {top}
         {search && (
@@ -215,6 +218,8 @@ function Separator() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  scrollFit: { flexGrow: 0, flexShrink: 1 },
   // Un espace sous « Filtres » avant les items qui défilent (décision 2026-11-25-espace-sous-filtres).
   bar: { gap: Spacing.two, paddingBottom: Spacing.three },
   // Plus grande, sur toutes les listes (décision 2026-11-21-recherche-plus-grande) : 48 de haut au moins.

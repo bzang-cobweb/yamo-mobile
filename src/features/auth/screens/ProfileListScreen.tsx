@@ -10,7 +10,7 @@ import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
 import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
-import type { ListItem, ListItemAction } from '@/features/list/types';
+import type { ListFooter, ListItem, ListItemAction } from '@/features/list/types';
 import { activeFilterCount, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
 import { openListFooter } from '@/features/list/utils/openListFooter';
 import { NetworkError } from '@/shared/api/errors';
@@ -66,14 +66,23 @@ export function ProfileListScreen({
   list,
   headingType = 'smallBold',
   bare = false,
+  onOpenForm,
+  fit = false,
 }: {
   list: string;
   headingType?: 'smallBold' | 'subtitle';
+  /**
+   * Ouvrir sur place le formulaire du bouton de création ou du pied de page (« Créer une liste » dans le panneau, décision
+   * 2026-12-01-panneau-favoris-servi) ; absent : son écran (`/profile/[form]`).
+   */
+  onOpenForm?: (target: { form: string; record?: string }) => void;
+  /** Dans un panneau adapté au contenu : la liste prend la hauteur de ses cartes (décision 2026-12-01-panneau-hauteur-servie). */
+  fit?: boolean;
   /** Sans cadre de page (barre du haut, retour) : la liste dans un panneau (les avis d'une offre, décision
    *  2026-11-27-reservations-oeil-voir). */
   bare?: boolean;
 }) {
-  const Shell = bare ? BareShell : ProfileScreenShell;
+  const Shell = bare ? (fit ? FitShell : BareShell) : ProfileScreenShell;
   const { t } = useAuth();
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText.trim(), SEARCH_DELAY);
@@ -222,6 +231,24 @@ export function ProfileListScreen({
     }
   }
 
+  /** Un formulaire de la liste : sur place si l'écran qui la montre le demande (un panneau), sinon son écran. */
+  function openForm(target: { form: string; record?: string }) {
+    if (onOpenForm) {
+      onOpenForm(target);
+    } else {
+      router.push({ pathname: '/profile/[form]', params: target.record ? { form: target.form, record: target.record } : { form: target.form } });
+    }
+  }
+
+  /** Le pied de page : son formulaire (lié à son enregistrement), sinon son écran. */
+  function pressFooter(footer: ListFooter) {
+    if (footer.form) {
+      openForm({ form: footer.form, record: footer.record });
+    } else {
+      openListFooter(footer);
+    }
+  }
+
   const definition = query.data;
   const headerActions = bare ? [] : (definition?.header_actions ?? []);
   const headerMenu =
@@ -278,7 +305,7 @@ export function ProfileListScreen({
       {/* Menu ouvert : un toucher ailleurs que sur un bouton ou une carte (entre les cartes, l'intitulé, le vide) le
           referme (décision 2026-11-24-menu-se-ferme-au-toucher). */}
       <View
-        style={styles.fill}
+        style={fit ? styles.shrink : styles.fill}
         testID="profile-list-area"
         onStartShouldSetResponder={() => openMenu !== null || headerMenuOpen}
         onResponderRelease={() => {
@@ -334,13 +361,13 @@ export function ProfileListScreen({
         }}
         // Deux cartes par ligne quand l'API le demande (« Récemment consultés », décision 2026-11-27-listes-de-favoris).
         columns={definition.columns ?? 1}
+        fit={fit}
         contentContainerStyle={[profileContentStyle, !definition.footer && { paddingBottom: Math.max(insets.bottom, Spacing.four) }]}
         create={
           definition.create
             ? {
                 label: definition.create.label,
-                onPress: () =>
-                  definition.create && router.push({ pathname: '/profile/[form]', params: { form: definition.create.form } }),
+                onPress: () => definition.create && openForm({ form: definition.create.form }),
               }
             : null
         }
@@ -348,7 +375,7 @@ export function ProfileListScreen({
       </View>
       {/* Le bouton fixe en bas : un formulaire (« Ajouter un logement ») ou un écran (« Rechercher un logement »). */}
       {definition.footer && (
-        <FixedButtonBar label={definition.footer.label} onPress={() => definition.footer && openListFooter(definition.footer)} testID="profile-list-footer" />
+        <FixedButtonBar label={definition.footer.label} onPress={() => definition.footer && pressFooter(definition.footer)} testID="profile-list-footer" />
       )}
       <FilterSheet list={list} visible={filtersOpen} onClose={() => setFiltersOpen(false)} />
       {/* Le panneau d'une action (« Statistiques »), à taille maximale, titré de son libellé. */}
@@ -394,6 +421,11 @@ function BareShell({ children }: PropsWithChildren<{ title: string; scrolls?: bo
   return <View style={styles.fill}>{children}</View>;
 }
 
+/** La liste sans cadre, dans un panneau adapté au contenu : elle ne remplit pas la place. */
+function FitShell({ children }: PropsWithChildren<{ title: string; scrolls?: boolean }>) {
+  return <View style={styles.shrink}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   error: { color: ERROR_COLOR },
@@ -401,4 +433,5 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.half, alignItems: 'center' },
   centered: { textAlign: 'center' },
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
 });

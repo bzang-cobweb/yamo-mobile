@@ -495,7 +495,7 @@ describe('OfferDetailScreen : avis', () => {
   });
 
   it('un cœur sur la photo quand l’API en sert un ; aucun sinon', async () => {
-    mockState = { data: { ...OFFER, favorite: { active: false, endpoint: '/v1/offers/7/favorite' } }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, favorite: { active: false, remove: { method: 'DELETE', endpoint: '/v1/offers/7/favorite', destructive: false, success: { action: 'stay', message: '' } }, list: 'offer.wishlist-picker', filter: { offer: '7' } } }, isPending: false, error: null };
     await show();
     await openSections();
     expect(screen.getByTestId('offer-favorite').props.accessibilityLabel).toBe('Ajouter aux favoris');

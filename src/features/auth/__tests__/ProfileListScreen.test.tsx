@@ -18,6 +18,7 @@ import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { currentToast, hideToast } from '@/shared/components/Toast';
 
 import { isCodePageOpen, settleCodePage } from '../utils/code-page';
+import { SuccessHandlersContext } from '../utils/after-success';
 import { backWithNotice } from '../utils/profile-notice';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
@@ -398,7 +399,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
   });
 
   it('« Mes réservations » : le statut en haut à gauche de la photo, le cœur à droite (décision 2026-11-21-reservations-statut-coeur)', async () => {
-    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', tag: { label: 'En attente', tone: 'warning', on_image: true }, favorite: { active: true, endpoint: '/v1/offers/3/favorite' } })]);
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', tag: { label: 'En attente', tone: 'warning', on_image: true }, favorite: { active: true, remove: { method: 'DELETE', endpoint: '/v1/offers/3/favorite', destructive: false, success: { action: 'stay', message: '' } }, list: 'offer.wishlist-picker', filter: { offer: '3' } } })]);
     await renderScreen();
 
     expect(screen.getByTestId('profile-list-item-7-favorite')).toBeTruthy();
@@ -948,6 +949,73 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
       expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
+    });
+
+    it('le bouton du bas lié à un enregistrement : son formulaire avec `record`, sur place si l’écran le demande (décision 2026-12-01-panneau-favoris-servi)', async () => {
+      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
+      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.wishlist.create', record: '12' } });
+    });
+
+    it('dans un panneau, le bouton du bas ouvre son formulaire sur place, rien n’est poussé (décision 2026-12-01-panneau-favoris-servi)', async () => {
+      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
+      const onOpenForm = jest.fn();
+      await renderScreen({ bare: true, onOpenForm });
+      await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
+      expect(onOpenForm).toHaveBeenCalledWith({ form: 'offer.wishlist.create', record: '12' });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('une carte dont le toucher envoie sa requête : la suite `close` ferme le panneau qui l’entoure, sinon le message seul (décision 2026-12-01-panneau-favoris-servi)', async () => {
+      mockRequest.mockResolvedValue(undefined);
+      const tap = {
+        label: 'Été',
+        style: 'default',
+        confirm: null,
+        submission: { method: 'PUT', endpoint: '/v1/offers/12/wishlists/4', destructive: false, success: { action: 'close', message: 'Enregistrée dans « Été ».' } },
+        form: null,
+        link: null,
+      };
+      mockList = list([item('4', { title: 'Été', edit: null, delete: null, tap })], { create: null });
+      const close = jest.fn();
+      const auth = { t: TEST_I18N.t, setUser: mockSetUser };
+      await render(
+        <I18nContext.Provider value={TEST_I18N}>
+          <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+            <SuccessHandlersContext.Provider value={{ close }}>
+              <ProfileListScreen list="offer.wishlist-picker" bare />
+            </SuccessHandlersContext.Provider>
+          </AuthContext.Provider>
+        </I18nContext.Provider>,
+      );
+
+      expect(screen.getByTestId('profile-list-item-4').props.accessibilityRole).toBe('button');
+      await act(async () => {
+        await fireEvent.press(screen.getByTestId('profile-list-item-4'));
+      });
+      expect(mockRequest).toHaveBeenCalledWith('/v1/offers/12/wishlists/4', { method: 'PUT', body: {} });
+      expect(close).toHaveBeenCalledWith('Enregistrée dans « Été ».');
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('hors d’un panneau, la suite `close` d’une carte affiche le message seul (décision 2026-12-01-panneau-favoris-servi)', async () => {
+      mockRequest.mockResolvedValue(undefined);
+      const tap = {
+        label: 'Été',
+        style: 'default',
+        confirm: null,
+        submission: { method: 'PUT', endpoint: '/v1/offers/12/wishlists/4', destructive: false, success: { action: 'close', message: 'Enregistrée dans « Été ».' } },
+        form: null,
+        link: null,
+      };
+      mockList = list([item('4', { title: 'Été', edit: null, delete: null, tap })], { create: null });
+      await renderScreen();
+      await act(async () => {
+        await fireEvent.press(screen.getByTestId('profile-list-item-4'));
+      });
+      await waitFor(() => expect(currentToast()).toMatchObject({ message: 'Enregistrée dans « Été ».' }));
     });
 
     it('le bouton du bas peut ouvrir l’onglet Recherche (décision 2026-11-23-onglet-recherche) ; les filtres servis ouvrent l’écran des filtres', async () => {

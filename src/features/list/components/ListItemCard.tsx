@@ -56,6 +56,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const close = () => onCloseMenu?.() ?? false;
 
   const edit = item.edit;
+  // Le toucher de la carte exécute l'action servie (ranger l'offre dans cette liste, décision
+  // 2026-12-01-panneau-favoris-servi), sinon ouvre son formulaire ou son écran.
+  const tap = item.tap ?? null;
   // L'écran de l'app que l'item désigne (« /offers/12 », décision 2026-11-19-contrat-vedette-favoris).
   const link = item.link && ITEM_LINK.test(item.link) ? item.link : null;
   const removable = item.delete !== null && profileSubmission(item.delete) !== null;
@@ -282,6 +285,20 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     }
   }
 
+  /** Le toucher de la carte : un menu ouvert se ferme seul ; sinon l'action servie, le formulaire ou l'écran. */
+  function pressCard() {
+    if (close()) {
+      return;
+    }
+    if (tap) {
+      onAction(tap);
+    } else if (edit && !(menu && link)) {
+      openEdit();
+    } else {
+      openLink();
+    }
+  }
+
   const removeButton = removable && !removeOnImage && item.delete && (
     <Pressable
       testID={`${prefix}-delete-${item.id}`}
@@ -319,9 +336,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         <View style={styles.head}>
           <Pressable
             testID={`${prefix}-item-${item.id}`}
-            accessibilityRole={edit || link ? 'link' : undefined}
-            disabled={!edit && !link}
-            onPress={() => close() || (edit && !(menu && link) ? openEdit() : openLink())}
+            accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
+            disabled={!tap && !edit && !link}
+            onPress={pressCard}
             style={({ pressed }) => [styles.itemText, pressed && styles.pressed]}>
             {/* La photo de l'item, s'il en a une, au-dessus du titre ; son cœur de favori. */}
             {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
@@ -359,9 +376,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         {side && tagsRow}
         <Pressable
           testID={`${prefix}-item-${item.id}`}
-          accessibilityRole={edit || link ? 'link' : undefined}
-          disabled={!edit && !link}
-          onPress={() => close() || (edit && !(menu && link) ? openEdit() : openLink())}
+          accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
+          disabled={!tap && !edit && !link}
+          onPress={pressCard}
           style={({ pressed }) => [styles.itemText, side && styles.sideRow, menu && !item.image && !side && styles.besideMenu, pressed && styles.pressed]}>
           {/* La photo de l'item, s'il en a une, au-dessus du titre ; son cœur de favori. */}
           {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
