@@ -150,6 +150,8 @@ export function NotificationDetailScreen({ id }: { id: string }) {
             // Le titre de l'en-tête (« Déménagement Express Douala »), à défaut celui de la notification (décision
             // 2026-11-27-page-titre-entete).
             title={notification?.heading?.title || notification?.title || t('notifications.detail')}
+            // À gauche, après la flèche, comme les pages du profil (demande du 2026-12-01).
+            titleAlign="left"
             right={
               menuEntries.length > 0 ? (
                 <DropdownMenu
@@ -214,7 +216,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
               </ScrollView>
             </>
           )}
-          {/* Le bouton dans la barre fixe du bas : « Traiter la demande » (le propriétaire), « Mes réservations » ou « Modifier » tant qu'elle est en attente (le membre). */}
+          {/* Le bouton dans la barre fixe du bas, servi : « Traiter la demande » (le propriétaire), « Modifier » tant qu'elle est en attente ou « Annuler » (le membre). */}
           {notification?.link && APP_LINK.test(notification.link) && (
             <FixedButtonBar
               label={notification.link_label ?? t('notifications.open')}

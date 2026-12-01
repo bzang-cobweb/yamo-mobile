@@ -51,5 +51,7 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: Spacing.three,
     padding: Spacing.four,
+    // Juste sous la barre du haut, comme Notifications : un petit espace (demande du 2026-12-01).
+    paddingTop: Spacing.two,
   },
 });
