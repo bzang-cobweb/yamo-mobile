@@ -13,8 +13,9 @@ import { useI18n } from '@/shared/i18n/I18nContext';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 
 /**
- * Pour un utilisateur connecté : barre fixe en haut (logo de l'application) sur
- * l'écran racine de chaque onglet, pas sur les formulaires du profil ; menu fixe en bas, Accueil (écran par défaut),
+ * Pour un utilisateur connecté : barre fixe en haut sur l'écran racine de chaque onglet, pas sur les formulaires du
+ * profil : le logo et le pays sur l'Accueil et la Recherche, le titre de la page sur les autres (décision
+ * 2026-12-01-barre-du-haut-par-onglet) ; menu fixe en bas, Accueil (écran par défaut),
  * Recherche, l'onglet à l'icône du logo (réservations, favoris, offres, partenaires), Notifications (avec la pastille des non lues) et Profil. Icônes seules ; leur nom, servi par l'API, est annoncé aux lecteurs
  * d'écran. Les formulaires du profil (`app/profile/[form].tsx`) s'ouvrent hors des
  * onglets, par-dessus ; les listes du profil gardent le menu.
@@ -96,6 +97,8 @@ export default function TabsLayout() {
         name="space"
         options={{
           title: t('tabs.space'),
+          // Le titre de la page, sans logo ni pays (décision 2026-12-01-barre-du-haut-par-onglet).
+          header: () => <AppTopBar title={t('tabs.space')} />,
           tabBarAccessibilityLabel: t('tabs.space'),
           tabBarButtonTestID: 'tab-space',
           tabBarIcon: ({ color, size, focused }) => (
@@ -118,6 +121,8 @@ export default function TabsLayout() {
         listeners={{ tabPress: () => clearFilters(NOTIFICATIONS_FILTERS) }}
         options={{
           title: t('tabs.notifications'),
+          // Le titre de la page, sans logo ni pays (décision 2026-12-01-barre-du-haut-par-onglet).
+          header: () => <AppTopBar title={t('tabs.notifications')} />,
           tabBarAccessibilityLabel: unread > 0 ? `${t('tabs.notifications')}, ${t('notifications.unread')}` : t('tabs.notifications'),
           tabBarButtonTestID: 'tab-notifications',
           // Le point chevauche le coin haut droit de la cloche, comme une pastille sans chiffre.
@@ -142,6 +147,8 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t('tabs.profile'),
+          // Le titre de la page, sans logo ni pays (décision 2026-12-01-barre-du-haut-par-onglet).
+          header: () => <AppTopBar title={t('tabs.profile')} />,
           tabBarAccessibilityLabel: t('tabs.profile'),
           tabBarButtonTestID: 'tab-profile',
           // Toucher l'onglet Profil depuis une liste revient au profil.

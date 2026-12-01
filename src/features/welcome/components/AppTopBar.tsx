@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CountrySwitcher } from '@/features/country/components/CountrySwitcher';
 import { BrandLogo } from '@/shared/brand/BrandLogo';
+import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { Spacing } from '@/shared/theme/theme';
 
@@ -16,14 +17,25 @@ const LOGO_HEIGHT = 28;
  * (décision 2026-11-17-logo-livre-avec-le-code) ; à droite, le drapeau du pays,
  * qui ouvre sa liste. La langue est en bas de l'accueil d'un visiteur ; connecté,
  * elle se règle dans les préférences du compte (décision 2026-11-19-titre-tirets-avis).
+ *
+ * Avec `title`, le titre de la page à gauche, sans logo ni pays : les onglets où le pays ne change rien à ce qu'on
+ * voit (« Mon espace », Notifications, Profil, décision 2026-12-01-barre-du-haut-par-onglet).
  */
-export function AppTopBar() {
+export function AppTopBar({ title }: { title?: string }) {
   return (
     <ThemedView testID="app-top-bar">
       <SafeAreaView edges={['top', 'left', 'right']}>
         <View style={styles.bar}>
-          <BrandLogo variant="word" height={LOGO_HEIGHT} testID="app-top-bar-logo" />
-          <CountrySwitcher />
+          {title === undefined ? (
+            <>
+              <BrandLogo variant="word" height={LOGO_HEIGHT} testID="app-top-bar-logo" />
+              <CountrySwitcher />
+            </>
+          ) : (
+            <ThemedText type="smallBold" numberOfLines={1} accessibilityRole="header" testID="app-top-bar-title">
+              {title}
+            </ThemedText>
+          )}
         </View>
       </SafeAreaView>
     </ThemedView>

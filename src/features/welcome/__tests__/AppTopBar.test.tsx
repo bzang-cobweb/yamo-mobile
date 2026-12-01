@@ -35,7 +35,7 @@ jest.mock('@/shared/services/LocaleService', () => ({
 
 const CAMEROON = { code: 'CM', name: 'Cameroun', native_name: 'Cameroun', flag: '🇨🇲', currency: 'XAF', dial_code: '+237' };
 
-async function renderBar() {
+async function renderBar(title?: string) {
   const country = { country: CAMEROON, countries: [CAMEROON] } as unknown as CountryContextValue;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 
@@ -43,7 +43,7 @@ async function renderBar() {
     <QueryClientProvider client={client}>
       <I18nContext.Provider value={TEST_I18N}>
         <CountryContext.Provider value={country}>
-          <AppTopBar />
+          <AppTopBar title={title} />
         </CountryContext.Provider>
       </I18nContext.Provider>
     </QueryClientProvider>,
@@ -57,5 +57,13 @@ describe('AppTopBar', () => {
     expect(screen.getByTestId('app-top-bar-logo').props.accessibilityLabel).toBe('Nom servi');
     expect(screen.getByText('🇨🇲')).toBeTruthy();
     expect(screen.queryByTestId('locale-switcher')).toBeNull();
+  });
+
+  it('avec un titre (« Mon espace », Notifications, Profil) : le titre seul, sans logo ni pays (décision 2026-12-01-barre-du-haut-par-onglet)', async () => {
+    await renderBar('Notifications');
+
+    expect(screen.getByTestId('app-top-bar-title')).toHaveTextContent('Notifications');
+    expect(screen.queryByTestId('app-top-bar-logo')).toBeNull();
+    expect(screen.queryByText('🇨🇲')).toBeNull();
   });
 });
