@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useFormDefinition } from '@/features/form/hooks/useFormDefinition';
@@ -40,11 +41,35 @@ type Props = {
  */
 export function FormSheet({ link, ...props }: Props) {
   const target = link === null ? null : formLink(link);
+  // Une couche (`inline`) garde le dernier formulaire le temps de redescendre, puis cesse de le rendre (décision
+  // 2026-12-01-couche-animee).
+  const [shown, setShown] = useState<string | null>(link);
+  const hide = useCallback(() => setShown(null), []);
 
-  return target === null ? null : <LoadedFormSheet key={link ?? ''} {...target} {...props} />;
+  useEffect(() => {
+    if (link !== null) {
+      setShown(link);
+    }
+  }, [link]);
+
+  if (!props.inline) {
+    return target === null ? null : <LoadedFormSheet key={link ?? ''} {...target} {...props} />;
+  }
+  const kept = shown === null ? null : formLink(shown);
+
+  return kept === null ? null : <LoadedFormSheet key={shown ?? ''} {...kept} {...props} visible={link !== null} onHidden={hide} />;
 }
 
-function LoadedFormSheet({ form, record, onClose, onDone, inline = false, testID = 'form-sheet' }: Omit<Props, 'link'> & { form: string; record?: string }) {
+function LoadedFormSheet({
+  form,
+  record,
+  onClose,
+  onDone,
+  inline = false,
+  visible = true,
+  onHidden,
+  testID = 'form-sheet',
+}: Omit<Props, 'link'> & { form: string; record?: string; visible?: boolean; onHidden?: () => void }) {
   const definition = useFormDefinition(form, record);
   // La hauteur que sert le formulaire : la sienne, ou la taille maximale par défaut (décision 2026-12-01-panneau-hauteur-servie).
   const fitContent = definition.data?.fit_content === true;
@@ -59,7 +84,7 @@ function LoadedFormSheet({ form, record, onClose, onDone, inline = false, testID
 
   // Dans la fenêtre d'un autre panneau : son bandeau des messages sert aussi.
   return inline ? (
-    <SheetLayer title={formTitle(definition.data)} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
+    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
       {content}
     </SheetLayer>
   ) : (

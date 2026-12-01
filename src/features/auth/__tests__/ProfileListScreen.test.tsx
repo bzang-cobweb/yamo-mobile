@@ -951,6 +951,23 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
     });
 
+    it('plusieurs par ligne, comme l’accueil : la place de la photo réservée sans photo, chaque carte de la hauteur de sa ligne (décision 2026-12-01-cartes-en-colonnes-alignees)', async () => {
+      mockList = list([item('1', { image: 'https://api.test/1.jpg', edit: null, delete: null }), item('2', { image: null, edit: null, delete: null })], { create: null, columns: 2 });
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-item-2-photo-empty')).toBeTruthy();
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style)).toMatchObject({ flex: 1, flexDirection: 'column' });
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-2').props.style)).toMatchObject({ flex: 1, flexDirection: 'column' });
+    });
+
+    it('une par ligne : sans photo, pas de place réservée', async () => {
+      mockList = list([item('2', { image: null, edit: null, delete: null })], { create: null });
+      await renderScreen();
+
+      expect(screen.queryByTestId('profile-list-item-2-photo-empty')).toBeNull();
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-2').props.style).flex).toBeUndefined();
+    });
+
     it('le bouton du bas lié à un enregistrement : son formulaire avec `record`, sur place si l’écran le demande (décision 2026-12-01-panneau-favoris-servi)', async () => {
       mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
       await renderScreen();

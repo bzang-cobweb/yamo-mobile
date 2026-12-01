@@ -208,6 +208,15 @@ export const CARD_GAP = Spacing.one;
 /** La zone sous la photo d'une carte : un retrait de 8 sur les côtés, 4 en haut et en bas (décision 2026-11-22-cartes-espace-sous-photo). */
 export const CARD_BODY = { gap: CARD_GAP, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one } as const;
 
+/**
+ * Une carte compacte, deux par ligne : l'accueil et toute liste servie à plusieurs colonnes (décisions
+ * 2026-11-25-cartes-accueil-plus-petites et 2026-12-01-cartes-en-colonnes-alignees) : son texte, ses étoiles, sa zone
+ * de texte sans retrait (le texte a la largeur de la photo).
+ */
+export const CARD_COMPACT_TEXT = { fontSize: 10, lineHeight: 14 } as const;
+export const CARD_COMPACT_STARS = 9;
+export const CARD_COMPACT_BODY = { paddingHorizontal: 0 } as const;
+
 /** La hauteur minimale de la barre de recherche et la taille de sa loupe (décision 2026-11-21-recherche-plus-grande). */
 export const SEARCH_HEIGHT = 48;
 const SEARCH_ICON_SIZE = 20;

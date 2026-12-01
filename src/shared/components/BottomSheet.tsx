@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -62,17 +62,43 @@ export function BottomSheet(props: Props) {
   );
 }
 
+/** La durée de la montée et de la descente d'une couche, proche de celle d'un `Modal` (`slide`). */
+export const SHEET_LAYER_DURATION = 300;
+
 /**
  * Un panneau posé par-dessus un autre, dans la même fenêtre (le formulaire d'une liste en panneau, décision
  * 2026-12-01-formulaire-par-dessus-la-liste) : le même panneau que `BottomSheet`, sans `Modal` à lui. Deux fenêtres
  * iOS imbriquées qui se ferment ensemble laissaient une fenêtre invisible qui bloquait l'app ; une couche dans la
- * fenêtre du premier se ferme avec lui. Toujours affiché : ne pas le rendre pour le fermer.
+ * fenêtre du premier se ferme avec lui. Comme un `Modal` (`slide`), il monte du bas, fond compris, et redescend quand
+ * `visible` passe à faux ; `onHidden` dit qu'il est sorti, pour cesser de le rendre (décision
+ * 2026-12-01-couche-animee).
  */
-export function SheetLayer(props: Omit<Props, 'visible'>) {
+export function SheetLayer({ visible = true, onHidden, ...props }: Omit<Props, 'visible'> & { visible?: boolean; onHidden?: () => void }) {
+  const { height } = useWindowDimensions();
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.timing(progress, {
+      toValue: visible ? 1 : 0,
+      duration: SHEET_LAYER_DURATION,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished && !visible) {
+        onHidden?.();
+      }
+    });
+
+    return () => animation.stop();
+  }, [visible, progress, onHidden]);
+
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
+
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Sheet {...props} visible />
-    </View>
+    <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY }] }]} pointerEvents={visible ? 'auto' : 'none'} testID={`${props.testID ?? 'bottom-sheet'}-layer`}>
+      <Sheet {...props} visible={visible} />
+    </Animated.View>
   );
 }
 

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
-import { CARD_BODY, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
+import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
 import { Stars } from '@/shared/components/Stars';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
@@ -40,6 +40,12 @@ type Props = {
   onRemove?: (item: ListItem) => void;
   /** Chaque bouton de la carte sur toute la ligne (le panneau du jour du calendrier). */
   fullWidthActions?: boolean;
+  /**
+   * Une carte d'une liste à plusieurs colonnes (« Mes favoris », comme l'accueil, décision
+   * 2026-12-01-cartes-en-colonnes-alignees) : la place de la photo réservée même sans photo, et la carte de la hauteur
+   * de sa ligne.
+   */
+  grid?: boolean;
   /** Le préfixe des identifiants de test. */
   testID?: string;
 };
@@ -50,7 +56,7 @@ type Props = {
  * calendrier d'un logement. Photo, statut, titre, texte, message, date, note, compteurs, boutons, menu, retrait :
  * chacun seulement s'il est servi.
  */
-export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, onRemove, fullWidthActions = false, testID: prefix = 'profile-list' }: Props) {
+export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, onRemove, fullWidthActions = false, grid = false, testID: prefix = 'profile-list' }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const close = () => onCloseMenu?.() ?? false;
@@ -69,7 +75,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // L'image en petit à gauche du texte, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // Sans image, sa place reste réservée, vide : les textes restent alignés (décision 2026-11-24-mes-partenaires-comme-partenaires).
   const side = item.image_layout === 'side';
-  const tagOnImage = Boolean(item.tag?.on_image && item.image && !side);
+  // La photo en haut, ou sa place réservée dans une grille : la carte se dispose comme avec une photo.
+  const hasPhoto = Boolean(item.image) || (grid && !side);
+  // Dans une grille, le texte compact de l'accueil (décision 2026-12-01-cartes-en-colonnes-alignees).
+  const compactText = grid ? CARD_COMPACT_TEXT : undefined;
+  const tagOnImage = Boolean(item.tag?.on_image && hasPhoto && !side);
   const counters = item.counters?.length ? item.counters : item.counter ? [item.counter] : [];
   // Le titre en lien vers son propre écran (le membre d'une demande), le reste de la carte gardant le sien
   // (décision 2026-11-21-demandes-lien-membre).
@@ -91,7 +101,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     </ThemedText>
   ) : (
     // Coupé à `subtitle_lines` lignes quand l'API le demande (décision 2026-11-24-mes-partenaires-cartes).
-    <ThemedText type="small" themeColor="textSecondary" numberOfLines={item.subtitle_lines ?? undefined} testID={`${prefix}-subtitle-${item.id}`}>
+    <ThemedText type="small" themeColor="textSecondary" numberOfLines={item.subtitle_lines ?? undefined} style={compactText} testID={`${prefix}-subtitle-${item.id}`}>
       {item.subtitle}
     </ThemedText>
   );
@@ -106,7 +116,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       {item.title}
     </ThemedText>
   ) : (
-    <ThemedText type="smallBold" testID={`${prefix}-title-${item.id}`}>
+    <ThemedText type="smallBold" style={compactText} testID={`${prefix}-title-${item.id}`}>
       {item.title}
     </ThemedText>
   );
@@ -178,11 +188,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien).
   const tonedCounter = counters.find((counter) => counter.tone) ?? null;
   const tonedTag = tonedCounter ? { label: tonedCounter.label, tone: tonedCounter.tone ?? 'neutral' } : null;
-  const pictureTag = tonedTag && item.image ? tonedTag : tagOnImage ? item.tag : null;
+  const pictureTag = tonedTag && hasPhoto ? tonedTag : tagOnImage ? item.tag : null;
   // Sans photo : le statut et la pastille d'un compteur sur une ligne, au-dessus du titre (décision
   // 2026-11-21-demandes-pastille-non-lues-total).
   const plainTag = item.tag && !tagOnImage ? item.tag : null;
-  const badge = tonedTag && (!item.image || side) ? tonedTag : null;
+  const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   const tagsRow = (plainTag || badge) && (
     <View style={[styles.tags, side && styles.sideTags]} testID={`${prefix}-tags-${item.id}`}>
       {plainTag && <StatusTag tag={plainTag} testID={`${prefix}-tag-${item.id}`} />}
@@ -232,7 +242,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // (menu : servi par la liste, `menu`.)
   const menuOpen = menu && open;
   // Sans photo ni menu : « Retirer » en icône corbeille, à droite du texte (décision 2026-11-21-corbeille-a-droite).
-  const removeIcon = removable && !item.image && !side && !menu && !removeOnImage;
+  const removeIcon = removable && !hasPhoto && !side && !menu && !removeOnImage;
   const stacked = isStacked();
 
   /**
@@ -246,7 +256,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
    *   2026-11-27-statut-premiere-ligne).
    */
   function isStacked(): boolean {
-    if (item.image && !side) {
+    if (hasPhoto && !side) {
       return true;
     }
     if (both) {
@@ -329,7 +339,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
 
   return (
     <View
-      style={[styles.row, stacked && styles.stacked, item.layout === 'review' && styles.reviewRow, { borderColor: theme.backgroundSelected }]}
+      style={[styles.row, stacked && styles.stacked, grid && styles.gridRow, item.layout === 'review' && styles.reviewRow, { borderColor: theme.backgroundSelected }]}
       testID={`${prefix}-row-${item.id}`}>
       {removeIcon ? (
         // Le texte, et la corbeille à sa droite (décision 2026-11-21-corbeille-a-droite).
@@ -344,10 +354,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
                 une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
             {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
             {reviewBody ?? (
-            <View style={item.image ? CARD_BODY : styles.body} testID={`${prefix}-body-${item.id}`}>
+            <View style={hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
               {tagsRow}
               {titleRow}
               {itemSubtitle}
@@ -363,7 +373,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               {messageRow}
               {dateRow}
               {/* La note et la phrase mise en avant, quand l'API les sert. */}
-              <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} />
+              <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
             </View>
             )}
           </Pressable>
@@ -379,7 +389,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
           disabled={!tap && !edit && !link}
           onPress={pressCard}
-          style={({ pressed }) => [styles.itemText, side && styles.sideRow, menu && !item.image && !side && styles.besideMenu, pressed && styles.pressed]}>
+          style={({ pressed }) => [styles.itemText, side && styles.sideRow, menu && !hasPhoto && !side && styles.besideMenu, pressed && styles.pressed]}>
           {/* La photo de l'item, s'il en a une, au-dessus du titre ; son cœur de favori. */}
           {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
               une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
@@ -396,11 +406,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               testID={`${prefix}-item-${item.id}-side-photo`}
             />
           ) : (
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
           )}
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
-          <View style={side ? styles.sideBody : item.image ? CARD_BODY : styles.body} testID={`${prefix}-body-${item.id}`}>
+          <View style={side ? styles.sideBody : hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
             {!side && tagsRow}
             {titleRow}
             {itemSubtitle}
@@ -416,7 +426,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {messageRow}
             {dateRow}
             {/* La note et la phrase mise en avant, quand l'API les sert. */}
-            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} />
+            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
             {/* À côté d'une image : les pastilles sous le contenu de droite (décision 2026-11-27-pastilles-sous-le-contenu). */}
             {side && countersRow}
           </View>
@@ -502,6 +512,8 @@ const styles = StyleSheet.create({
   },
   // Un item avec photo : en colonne.
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  // Dans une grille : de la hauteur de sa ligne, la carte voisine la plus haute (décision 2026-12-01-cartes-en-colonnes-alignees).
+  gridRow: { flex: 1 },
   // Un avis : une ligne au-dessus seulement, sans cadre ni marge intérieure ; un peu d'air sous la ligne (décision
   // 2026-11-25-liste-avis-generique).
   reviewRow: { borderWidth: 0, borderTopWidth: 1, borderRadius: 0, padding: 0, paddingTop: Spacing.three },

@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Dimensions, StyleSheet, Text } from 'react-native';
 
 import { I18nContext } from '@/shared/i18n/I18nContext';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
-import { BottomSheet, SHEET_COLUMN_FROM } from '../BottomSheet';
+import { BottomSheet, SHEET_COLUMN_FROM, SheetLayer } from '../BottomSheet';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
@@ -100,5 +100,27 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
     expect(screen.queryByTestId('sheet-close')).toBeNull();
     await fireEvent.press(screen.getByTestId('sheet-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('une couche (`SheetLayer`) monte du bas ; fermée, elle ne reçoit plus les touchers, redescend, puis le dit (décision 2026-12-01-couche-animee)', async () => {
+    const onHidden = jest.fn();
+    const layer = (visible: boolean) => (
+      <I18nContext.Provider value={TEST_I18N}>
+        <SheetLayer visible={visible} onHidden={onHidden} title="Créer une liste" onClose={jest.fn()} testID="layer">
+          <Text testID="layer-body">Contenu</Text>
+        </SheetLayer>
+      </I18nContext.Provider>
+    );
+    const translateY = () => StyleSheet.flatten(screen.getByTestId('layer-layer').props.style).transform?.[0]?.translateY;
+    await render(layer(true));
+
+    // Elle part du bas de l'écran (l'animation, native, la monte ensuite).
+    expect(screen.getByTestId('layer-layer').props.pointerEvents).toBe('auto');
+    expect(translateY()).toBeGreaterThan(0);
+
+    await screen.rerender(layer(false));
+
+    expect(screen.getByTestId('layer-layer').props.pointerEvents).toBe('none');
+    await waitFor(() => expect(onHidden).toHaveBeenCalledTimes(1));
   });
 });

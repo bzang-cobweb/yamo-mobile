@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { I18nContext } from '@/shared/i18n/I18nContext';
@@ -80,6 +80,12 @@ async function show(onDone = jest.fn(), onClose = jest.fn()) {
   return { onDone, onClose };
 }
 
+/** Le formulaire redescend (décision 2026-12-01-couche-animee) : il ne reçoit plus les touchers, puis disparaît. */
+async function formGone() {
+  expect(screen.getByTestId('sheet-form-layer').props.pointerEvents).toBe('none');
+  await waitFor(() => expect(screen.queryByTestId('served-form')).toBeNull());
+}
+
 async function press(testID: string) {
   await act(async () => {
     await fireEvent.press(screen.getByTestId(testID));
@@ -119,7 +125,7 @@ describe('ListSheet : une liste servie dans un panneau (décision 2026-12-01-pan
 
     await press('sheet-form-close');
 
-    expect(screen.queryByTestId('served-form')).toBeNull();
+    await formGone();
     expect(screen.getByTestId('served-list')).toBeTruthy();
   });
 
@@ -129,7 +135,7 @@ describe('ListSheet : une liste servie dans un panneau (décision 2026-12-01-pan
 
     await press('form-back');
 
-    expect(screen.queryByTestId('served-form')).toBeNull();
+    await formGone();
     expect(screen.getByTestId('served-list')).toBeTruthy();
     expect(currentToast()).toMatchObject({ message: 'Retour.' });
   });
@@ -144,7 +150,7 @@ describe('ListSheet : une liste servie dans un panneau (décision 2026-12-01-pan
     await press('footer');
     await press('form-submit');
     expect(onDone).toHaveBeenLastCalledWith('Enregistrée dans la nouvelle liste.');
-    expect(screen.queryByTestId('served-form')).toBeNull();
+    await formGone();
   });
 
   it('la croix le ferme sans rien envoyer', async () => {

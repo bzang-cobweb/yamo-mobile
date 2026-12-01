@@ -42,6 +42,23 @@ jest.mock('expo-router', () => {
 });
 
 const mockRequest = jest.fn();
+// Le panneau d'un formulaire est testé à part (`FormSheet.test.tsx`) : ici, ce que la liste lui donne.
+const mockFormSheet = jest.fn();
+jest.mock('@/features/form/components/FormSheet', () => {
+  const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    FormSheet: (props: { link: string | null; onDone: (message: string) => void; testID?: string }) => {
+      mockFormSheet(props);
+
+      return props.link ? (
+        <View testID={props.testID}>
+          <Pressable testID={`${props.testID}-done`} onPress={() => props.onDone('Liste renommée.')} />
+        </View>
+      ) : null;
+    },
+  };
+});
 jest.mock('@/shared/api/ApiClient', () => ({ apiClient: { request: (...args: unknown[]) => mockRequest(...args) } }));
 
 let mockList: ListDefinition | undefined;
@@ -155,7 +172,7 @@ describe('WishlistScreen (décision 2026-11-27-listes-de-favoris)', () => {
     expect(result.current.values).toEqual({ wishlist: '5' });
   });
 
-  it('menu ⋮ de la barre du haut : « Renommer » ouvre son formulaire', async () => {
+  it('menu ⋮ de la barre du haut : « Renommer » ouvre son formulaire dans un panneau ; envoyé, il se ferme et la liste se recharge (décision 2026-12-01-renommer-en-panneau)', async () => {
     mockList = named();
     await show();
 
@@ -163,7 +180,15 @@ describe('WishlistScreen (décision 2026-11-27-listes-de-favoris)', () => {
     expect(screen.getByTestId('profile-list-header-menu-list')).toHaveTextContent(/Renommer.*Supprimer/);
     await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.wishlist', record: '5' } });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(mockFormSheet).toHaveBeenLastCalledWith(expect.objectContaining({ link: '/profile/offer.wishlist?record=5' }));
+    expect(screen.getByTestId('profile-list-header-form')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('profile-list-header-form-done'));
+
+    expect(screen.queryByTestId('profile-list-header-form')).toBeNull();
+    expect(currentToast()).toMatchObject({ message: 'Liste renommée.' });
+    expect(mockReload).toHaveBeenCalled();
   });
 
   it('« Supprimer » : confirmation, envoi, message, puis retour à « Mes favoris »', async () => {

@@ -4,12 +4,11 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { ItemPicture } from '@/features/list/components/ItemPicture';
 import { ItemReviews } from '@/features/list/components/ItemReviews';
 import type { ListItem } from '@/features/list/types';
-import { CARD_BODY, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
+import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 
 /** La taille des étoiles d'une carte réduite, celle de sa police. */
-const COMPACT_STARS = 9;
 
 type Props = {
   item: ListItem;
@@ -30,7 +29,7 @@ type Props = {
 export function OfferCard({ item, testIDPrefix, style, compact = false, onOpen }: Props) {
   const theme = useTheme();
   const testID = `${testIDPrefix}-${item.id}`;
-  const text = compact ? styles.compactText : undefined;
+  const text = compact ? CARD_COMPACT_TEXT : undefined;
 
   return (
     <Pressable
@@ -45,7 +44,7 @@ export function OfferCard({ item, testIDPrefix, style, compact = false, onOpen }
       <ItemPicture item={item} placeholder testID={testID} />
       {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
       {/* Sur l'accueil, sans retrait : le texte a la largeur de la photo (décision 2026-11-23-accueil-texte-sans-retrait). */}
-      <View style={[CARD_BODY, compact && styles.compactBody]} testID={`${testID}-body`}>
+      <View style={[CARD_BODY, compact && CARD_COMPACT_BODY]} testID={`${testID}-body`}>
         <ThemedText type="smallBold" style={text}>
           {item.title}
         </ThemedText>
@@ -56,7 +55,7 @@ export function OfferCard({ item, testIDPrefix, style, compact = false, onOpen }
         )}
         {/* La note sur sa ligne, sous le prix, à droite (décisions 2026-11-19-contrat-avis-offres et
             2026-11-21-accueil-note-sous-le-prix). */}
-        <ItemReviews item={item} testID={testID} textStyle={text} starSize={compact ? COMPACT_STARS : undefined} />
+        <ItemReviews item={item} testID={testID} textStyle={text} starSize={compact ? CARD_COMPACT_STARS : undefined} />
       </View>
     </Pressable>
   );
@@ -66,7 +65,4 @@ const styles = StyleSheet.create({
   // Sans fond, une bordure (décision 2026-11-18-liste-bordure).
   card: { borderRadius: 8, borderWidth: 1, padding: CARD_PADDING, gap: CARD_GAP },
   pressed: { opacity: 0.7 },
-  // Plus petite sur l'accueil (décisions 2026-11-23-accueil-deux-cartes et 2026-11-25-cartes-accueil-plus-petites).
-  compactText: { fontSize: 10, lineHeight: 14 },
-  compactBody: { paddingHorizontal: 0 },
 });

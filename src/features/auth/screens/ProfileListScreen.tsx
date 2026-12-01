@@ -18,6 +18,7 @@ import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
+import { FormSheet } from '@/features/form/components/FormSheet';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -178,11 +179,14 @@ export function ProfileListScreen({
 
   // Le menu ⋮ de la barre du haut (« Renommer », « Supprimer » une liste de favoris, décision 2026-11-27-listes-de-favoris).
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  // Le formulaire ouvert depuis ce menu, en panneau : son lien (`/profile/offer.wishlist?record=3`), ou `null`.
+  const [headerForm, setHeaderForm] = useState<string | null>(null);
 
   /** Une action du menu du haut : son formulaire, ou son envoi après confirmation ; « back » referme l'écran. */
   function pressHeaderAction(action: ListItemAction) {
+    // Son formulaire (« Renommer ») dans un panneau, à la hauteur qu'il sert (décision 2026-12-01-renommer-en-panneau).
     if (action.form) {
-      router.push({ pathname: '/profile/[form]', params: { form: action.form.form, record: action.form.record } });
+      setHeaderForm(`/profile/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
 
       return;
     }
@@ -275,6 +279,9 @@ export function ProfileListScreen({
         onCloseMenu={closeMenu}
         onAction={pressAction}
         onRemove={confirmRemove}
+        // Plusieurs par ligne : comme l'accueil, la place de la photo réservée et les cartes d'une ligne de même hauteur
+        // (décision 2026-12-01-cartes-en-colonnes-alignees).
+        grid={(definition?.columns ?? 1) > 1}
       />
     );
   }
@@ -378,6 +385,17 @@ export function ProfileListScreen({
         <FixedButtonBar label={definition.footer.label} onPress={() => definition.footer && pressFooter(definition.footer)} testID="profile-list-footer" />
       )}
       <FilterSheet list={list} visible={filtersOpen} onClose={() => setFiltersOpen(false)} />
+      {/* Envoyé : le panneau se ferme, le message s'affiche, la liste (et son titre) se recharge. */}
+      <FormSheet
+        link={headerForm}
+        onClose={() => setHeaderForm(null)}
+        onDone={(message) => {
+          setHeaderForm(null);
+          showToast(message);
+          void reload();
+        }}
+        testID="profile-list-header-form"
+      />
       {/* Le panneau d'une action (« Statistiques »), à taille maximale, titré de son libellé. */}
       <BottomSheet visible={panel !== null} title={panel?.label ?? ''} onClose={() => setPanel(null)} testID="profile-list-panel">
         {panel?.panel && <ActionPanel name={panel.panel.name} record={panel.panel.record} />}
