@@ -1,10 +1,12 @@
+import Constants from 'expo-constants';
 import { Image, type ImageStyle } from 'expo-image';
 import type { StyleProp } from 'react-native';
 
+import { useApplication } from '@/features/welcome/hooks/useApplication';
 import { useColorScheme } from '@/shared/theme/hooks/use-color-scheme';
 
-/** Nom de la marque, lu par les lecteurs d'écran à la place du logo. */
-export const BRAND_NAME = 'Stay';
+/** Nom de l'app installée (`app.json`), tant que le nom servi n'est pas connu (chargement, hors ligne). */
+const INSTALLED_NAME = Constants.expoConfig?.name ?? '';
 
 /**
  * Fichiers du logo, livrés avec l'app (copies de `web/public/images/logo`) :
@@ -34,16 +36,18 @@ type Props = {
 };
 
 /**
- * Logo Stay, dans la version qui convient au thème clair ou sombre.
+ * Logo de l'application, dans la version qui convient au thème clair ou sombre. Les lecteurs d'écran lisent le nom
+ * servi par l'API (`GET /api/v1/app`, `APP_NAME` du serveur).
  */
 export function BrandLogo({ variant, height, style, testID }: Props) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const name = useApplication().data?.name || INSTALLED_NAME;
 
   return (
     <Image
       testID={testID}
       accessibilityRole="image"
-      accessibilityLabel={BRAND_NAME}
+      accessibilityLabel={name}
       source={SOURCES[variant][scheme]}
       style={[{ height, width: height * BRAND_RATIOS[variant] }, style]}
       contentFit="contain"

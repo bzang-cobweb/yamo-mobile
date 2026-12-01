@@ -8,6 +8,7 @@ import { I18nContext } from '@/shared/i18n/I18nContext';
 import { AppTopBar } from '../components/AppTopBar';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
+jest.mock('@/features/welcome/hooks/useApplication', () => ({ useApplication: () => ({ data: { name: 'Nom servi' } }) }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
 jest.mock('expo-image', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -50,10 +51,10 @@ async function renderBar() {
 }
 
 describe('AppTopBar', () => {
-  it('le logo et le drapeau, sans langue (elle est en bas de l’accueil)', async () => {
+  it('le logo (lu sous le nom servi par l’API) et le drapeau, sans langue (elle est en bas de l’accueil)', async () => {
     await renderBar();
 
-    expect(screen.getByTestId('app-top-bar-logo').props.accessibilityLabel).toBe('Stay');
+    expect(screen.getByTestId('app-top-bar-logo').props.accessibilityLabel).toBe('Nom servi');
     expect(screen.getByText('🇨🇲')).toBeTruthy();
     expect(screen.queryByTestId('locale-switcher')).toBeNull();
   });

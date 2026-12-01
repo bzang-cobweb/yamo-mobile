@@ -4,6 +4,8 @@ import { Pressable, Text } from 'react-native';
 
 import { ConnectivityGate } from '../ConnectivityGate';
 
+jest.mock('@/features/welcome/hooks/useApplication', () => ({ useApplication: () => ({ data: undefined }) }));
+
 /** Un écran avec un état local, pour vérifier qu'il survit à une coupure. */
 function Counter() {
   const [count, setCount] = useState(0);
