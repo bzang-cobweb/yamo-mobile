@@ -16,7 +16,7 @@ import { useCountry } from '../context/CountryContext';
 import type { Country } from '../types';
 
 // Même logo et même place que l'accueil.
-const LOGO_HEIGHT = 160;
+const LOGO_HEIGHT = 72;
 
 /**
  * Écran d'entrée (décisions 2026-11-18-espace-pays, 2026-11-18-ecran-entree-toujours
@@ -52,7 +52,7 @@ export function EntryScreen({ showLanguage }: { showLanguage: boolean }) {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="entry-screen">
           <View style={styles.presentation}>
             {showLanguage && <LocaleSwitcher style={styles.localeSwitcher} />}
-            <BrandLogo variant="vertical" height={LOGO_HEIGHT} testID="entry-logo" />
+            <BrandLogo variant="word" height={LOGO_HEIGHT} testID="entry-logo" />
             {isPending && <ActivityIndicator testID="entry-loading" />}
             {application?.description && (
               <ThemedText themeColor="textSecondary" style={styles.centered} testID="entry-description">

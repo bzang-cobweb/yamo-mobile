@@ -4,7 +4,7 @@ import type { StyleProp } from 'react-native';
 import { useColorScheme } from '@/shared/theme/hooks/use-color-scheme';
 
 /** Nom de la marque, lu par les lecteurs d'écran à la place du logo. */
-export const BRAND_NAME = 'YaMo';
+export const BRAND_NAME = 'Stay';
 
 /**
  * Fichiers du logo, livrés avec l'app (copies de `web/public/images/logo`) :
@@ -12,24 +12,20 @@ export const BRAND_NAME = 'YaMo';
  */
 const SOURCES = {
   word: {
-    light: require('../../../assets/images/logo/yamo-mot-couleur.svg'),
-    dark: require('../../../assets/images/logo/yamo-mot-inverse.svg'),
-  },
-  vertical: {
-    light: require('../../../assets/images/logo/yamo-logo-vertical-couleur.svg'),
-    dark: require('../../../assets/images/logo/yamo-logo-vertical-inverse.svg'),
+    light: require('../../../assets/images/logo/stay-mot-couleur.svg'),
+    dark: require('../../../assets/images/logo/stay-mot-inverse.svg'),
   },
   symbol: {
-    light: require('../../../assets/images/logo/yamo-symbole-couleur.svg'),
-    dark: require('../../../assets/images/logo/yamo-symbole-inverse.svg'),
+    light: require('../../../assets/images/logo/stay-symbole-couleur.svg'),
+    dark: require('../../../assets/images/logo/stay-symbole-inverse.svg'),
   },
 } as const;
 
 /** Proportions largeur / hauteur de chaque déclinaison. */
-export const BRAND_RATIOS = { word: 210 / 60, vertical: 168 / 132, symbol: 92 / 60 } as const;
+export const BRAND_RATIOS = { word: 165 / 69, symbol: 39 / 51.5 } as const;
 
 type Props = {
-  /** `word` : le mot seul ; `vertical` : symbole au-dessus du mot ; `symbol` : les deux cercles. */
+  /** `word` : le mot « stay », son s coiffé d'un toit, la queue du y sous le nom ; `symbol` : le s à toit seul. */
   variant: keyof typeof SOURCES;
   /** Hauteur affichée ; la largeur suit les proportions du logo. */
   height: number;
@@ -38,7 +34,7 @@ type Props = {
 };
 
 /**
- * Logo YaMo, dans la version qui convient au thème clair ou sombre.
+ * Logo Stay, dans la version qui convient au thème clair ou sombre.
  */
 export function BrandLogo({ variant, height, style, testID }: Props) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';

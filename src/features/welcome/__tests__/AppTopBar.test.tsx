@@ -53,7 +53,7 @@ describe('AppTopBar', () => {
   it('le logo et le drapeau, sans langue (elle est en bas de l’accueil)', async () => {
     await renderBar();
 
-    expect(screen.getByTestId('app-top-bar-logo').props.accessibilityLabel).toBe('YaMo');
+    expect(screen.getByTestId('app-top-bar-logo').props.accessibilityLabel).toBe('Stay');
     expect(screen.getByText('🇨🇲')).toBeTruthy();
     expect(screen.queryByTestId('locale-switcher')).toBeNull();
   });

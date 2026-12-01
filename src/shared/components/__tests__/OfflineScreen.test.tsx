@@ -15,7 +15,7 @@ describe('OfflineScreen', () => {
     );
 
     expect(screen.getByTestId('offline-message')).toHaveTextContent(/^Can't connect/);
-    expect(screen.getByTestId('offline-logo').props.accessibilityLabel).toBe('YaMo');
+    expect(screen.getByTestId('offline-logo').props.accessibilityLabel).toBe('Stay');
     await fireEvent.press(screen.getByText('Try again'));
     expect(onRetry).toHaveBeenCalled();
   });
