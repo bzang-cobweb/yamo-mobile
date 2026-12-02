@@ -99,6 +99,11 @@ export type OfferReviews = {
   can_review: boolean;
   /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
   delete: ListItemDelete | null;
+  /**
+   * « Voir tous les avis » ouvre ce panneau, titré `title` (décision 2026-12-02-avis-en-panneau-servi) ; absent, ou un
+   * panneau que l'app ne connaît pas : la page des avis.
+   */
+  all_panel?: { name: string; title: string } | null;
 };
 
 export type OfferDetailResponse = { data: OfferDetail };

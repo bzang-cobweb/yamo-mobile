@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { setFilterValues } from '@/features/list/utils/filters';
 import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
+import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Stars } from '@/shared/components/Stars';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -101,6 +104,8 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
   const { user } = useAuth();
   const theme = useTheme();
   const actions = reviewActions(reviews, user !== null);
+  const allPanel = reviews.all_panel && knowsPanel(reviews.all_panel.name) ? reviews.all_panel : null;
+  const [panelOpen, setPanelOpen] = useState(false);
   const { width } = useWindowDimensions();
   // La largeur du contenu de la fiche, ses marges ôtées ; une carte en laisse voir la suivante.
   const contentWidth = Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four;
@@ -146,7 +151,12 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
           onPress={() => {
             // L'offre choisie avant d'ouvrir la liste des avis (décision 2026-11-25-liste-avis-generique).
             setFilterValues(OFFER_REVIEWS_LIST, { offer: offerId });
-            router.push({ pathname: '/offers/[id]/reviews', params: { id: offerId } });
+            // Dans le panneau que sert le serveur (décision 2026-12-02-avis-en-panneau-servi), sinon sa page.
+            if (allPanel) {
+              setPanelOpen(true);
+            } else {
+              router.push({ pathname: '/offers/[id]/reviews', params: { id: offerId } });
+            }
           }}
           style={({ pressed }) => [styles.button, { borderColor: theme.primary }, pressed && styles.pressed]}>
           <ThemedText type="smallBold" style={{ color: theme.primary }}>
@@ -171,6 +181,12 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
             </ThemedText>
           </Pressable>
         )
+      )}
+      {/* Tous les avis, dans le panneau servi, à sa hauteur maximale. */}
+      {allPanel && (
+        <BottomSheet visible={panelOpen} title={allPanel.title} onClose={() => setPanelOpen(false)} testID="offer-reviews-panel">
+          {panelOpen && <ActionPanel name={allPanel.name} record={offerId} />}
+        </BottomSheet>
       )}
     </View>
   );

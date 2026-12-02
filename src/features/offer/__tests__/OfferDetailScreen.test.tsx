@@ -12,7 +12,7 @@ import { currentToast } from '@/shared/components/Toast';
 
 import { OfferDetailScreen } from '../screens/OfferDetailScreen';
 import { OfferService, offerService } from '../services/OfferService';
-import type { OfferDetail, OfferSection } from '../types';
+import type { OfferDetail, OfferReviews, OfferSection } from '../types';
 import { Colors } from '@/shared/theme/theme';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
@@ -36,6 +36,15 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, SafeAreaProvider: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }) };
 });
 // Le formulaire de message : un bouton qui l'envoie ; son titre, servi par sa définition.
+// Le panneau des avis est testé à part : ici, qu'il s'ouvre avec le bon nom et la bonne offre.
+jest.mock('@/features/list/components/ActionPanel', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    ActionPanel: ({ name, record }: { name: string; record: string }) => <Text testID="action-panel">{`${name}:${record}`}</Text>,
+    knowsPanel: (name: string) => name === 'offer.reviews',
+  };
+});
 jest.mock('@/features/form/hooks/useFormDefinition', () => ({ useFormDefinition: () => ({ data: { title: 'Envoyer un message' } }) }));
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -492,6 +501,17 @@ describe('OfferDetailScreen : avis', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/offers/[id]/reviews', params: { id: OFFER.id } });
     // Un visiteur n'a aucun bouton d'avis dans la barre.
     expect(screen.queryByTestId('offer-review-bar')).toBeNull();
+  });
+
+  it('« Voir tous les avis » ouvre le panneau que sert l’API, titré « Avis » (décision 2026-12-02-avis-en-panneau-servi)', async () => {
+    mockState = { data: { ...OFFER, reviews: { ...(OFFER.reviews as OfferReviews), all_panel: { name: 'offer.reviews', title: 'Avis' } } }, isPending: false, error: null };
+    await show();
+    await openSections();
+
+    await fireEvent.press(screen.getByTestId('offer-reviews-all'));
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/offers/[id]/reviews', params: { id: OFFER.id } });
+    expect(await screen.findByTestId('action-panel')).toHaveTextContent(`offer.reviews:${OFFER.id}`);
+    expect(within(screen.getByTestId('offer-reviews-panel')).getByText('Avis')).toBeTruthy();
   });
 
   it('un cœur sur la photo quand l’API en sert un ; aucun sinon', async () => {
