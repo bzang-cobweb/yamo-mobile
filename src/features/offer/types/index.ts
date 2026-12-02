@@ -104,14 +104,17 @@ export type OfferReviews = {
 export type OfferDetailResponse = { data: OfferDetail };
 
 /** Un jour du calendrier d'une offre (décision 2026-11-19-contrat-calendrier-offre). */
-export type OfferCalendarDay = { date: string; day: number; state: string; dot: string | null };
+/** `dots` : plusieurs points sous le jour (calendrier de toutes ses offres, décision 2026-12-02-calendrier-quatre-points). */
+export type OfferCalendarDay = { date: string; day: number; state: string; dot: string | null; dots?: string[] };
 
 /** Un mois du calendrier d'une offre, décrit par l'API. */
 export type OfferCalendarMonth = {
-  /** Titre de la barre du haut (« Calendrier »). */
+  /** Titre de la barre du haut : le titre de l'offre (décision 2026-12-02-calendrier-offre-titre). */
   title: string;
-  /** Titre du contenu : le titre saisi de l'offre (« Studio photos »). */
-  heading: string;
+  /** Son alignement ; absent : centré. */
+  title_align?: 'left' | 'center';
+  /** Titre du contenu : le titre saisi de l'offre (« Studio photos ») ; `null` : aucun (toutes ses offres, décision 2026-12-02-calendrier-sans-titre). */
+  heading: string | null;
   /** Le titre composé (« Location meublée · Studio · Douala »), sous le titre (décision 2026-11-22-calendrier-titre-compose) ; `null` (ou absent) : aucun. */
   composed_title?: string | null;
   /** Son adresse, sous le titre ; `null` sans adresse. */
@@ -139,10 +142,26 @@ export type OfferCalendarDayPanel = {
   title: string;
   /** Ses demandes, en cartes de « Demandes reçues » (décision 2026-11-22-calendrier-carte-demandes-recues). */
   items: ListItem[];
+  /**
+   * Toutes ses offres : une ligne par offre concernée ce jour-là, à la place des demandes (décision
+   * 2026-12-02-calendrier-offres-du-jour) ; absent : les demandes en cartes.
+   */
+  offers?: OfferCalendarDayOffer[];
+  /**
+   * Les demandes du jour en lignes d'agenda, à la place des cartes (décision 2026-12-02-calendrier-lignes-agenda) ;
+   * absent : les cartes.
+   */
+  entries?: OfferCalendarEntry[];
   empty: string;
   action: ListItemAction | null;
   note: string | null;
 };
+
+/** Une demande dans l'agenda d'un jour : le nom, le type et les dates, le statut ; la ligne ouvre la page de la demande. */
+export type OfferCalendarEntry = { id: string; title: string; subtitle: string | null; status: { label: string; tone: string } | null; link: string | null };
+
+/** Une offre un jour donné : sa photo, son titre, son titre composé, ses pastilles ; le lien de son calendrier sur ce jour. */
+export type OfferCalendarDayOffer = { id: string; title: string; subtitle: string | null; image: string | null; link: string; tags: { label: string; tone: string }[] };
 
 /** La page publique d'un membre (décision 2026-11-19-page-membre) : jamais ses coordonnées. */
 export type MemberProfile = {

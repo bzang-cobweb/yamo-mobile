@@ -38,6 +38,21 @@ export class OfferService {
     return (await this.client.get<OfferDetailResponse>(`/v1/offers/${encodeURIComponent(id)}`)).data;
   }
 
+  /**
+   * Un mois d'un calendrier à son adresse (`/v1/offers/{id}/calendar`, ou celle servie pour toutes ses offres,
+   * décision 2026-12-02-calendrier-mes-offres).
+   */
+  async calendarAt(endpoint: string, month: string | null): Promise<OfferCalendarMonth> {
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+
+    return (await this.client.get<{ data: OfferCalendarMonth }>(`${endpoint}${query}`)).data;
+  }
+
+  /** Le panneau d'un jour d'un calendrier, à son adresse. */
+  async calendarDayAt(endpoint: string, date: string): Promise<OfferCalendarDayPanel> {
+    return (await this.client.get<{ data: OfferCalendarDayPanel }>(`${endpoint}/${encodeURIComponent(date)}`)).data;
+  }
+
   /** `GET /api/v1/offers/{id}/calendar?month=AAAA-MM` — un mois de son calendrier, pour son propriétaire (décision 2026-11-19-contrat-calendrier-offre). */
   async calendar(id: string, month: string | null): Promise<OfferCalendarMonth> {
     const query = month ? `?month=${encodeURIComponent(month)}` : '';

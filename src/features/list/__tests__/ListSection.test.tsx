@@ -30,6 +30,18 @@ jest.mock('@/features/notification/screens/NotificationsScreen', () => {
     },
   };
 });
+const mockCalendar = jest.fn();
+jest.mock('@/features/offer/screens/OfferCalendarScreen', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    OfferCalendarScreen: (props: { endpoint?: string; embedded?: boolean }) => {
+      mockCalendar(props);
+
+      return <Text testID="served-calendar">calendar</Text>;
+    },
+  };
+});
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -111,7 +123,7 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
   });
 
   it('un écran que l’app ne connaît pas : son onglet n’est pas proposé (et sans second onglet, pas de barre)', async () => {
-    mockTabs = [OFFERS, { ...NOTIFICATIONS, key: 'calendar', screen: 'calendar' }];
+    mockTabs = [OFFERS, { ...NOTIFICATIONS, key: 'agenda', screen: 'agenda' }];
     await show();
 
     expect(screen.queryByTestId('list-section-bar')).toBeNull();
@@ -131,5 +143,17 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
       await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
     });
     expect(mockReload).toHaveBeenCalledTimes(2);
+  });
+
+  it('l’onglet « Calendrier » montre le calendrier de toutes ses offres, à l’adresse servie (décision 2026-12-02-calendrier-mes-offres)', async () => {
+    mockTabs = [OFFERS, { key: 'calendar', label: 'Calendrier', icon: { ios: 'calendar', android: 'event' }, screen: 'calendar', endpoint: '/v1/my-offers/calendar', filter: {} }, NOTIFICATIONS];
+    await show();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('list-section-tab-calendar'));
+    });
+    expect(screen.getByTestId('served-calendar')).toBeTruthy();
+    expect(screen.getByTestId('shell-title')).toHaveTextContent('Calendrier');
+    expect(mockCalendar).toHaveBeenLastCalledWith({ endpoint: '/v1/my-offers/calendar', embedded: true });
   });
 });

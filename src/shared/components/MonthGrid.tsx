@@ -19,9 +19,18 @@ export type MonthGridCell = {
   day: number;
   state?: string;
   dot?: string | null;
+  /** Plusieurs points côte à côte sous le chiffre, à la place de `dot` (décision 2026-12-02-calendrier-quatre-points). */
+  dots?: string[];
   disabled?: boolean;
   selected?: boolean;
   inRange?: boolean;
+  /**
+   * Le jour montré sous la grille : noir, chiffre blanc, et la couleur de son état en trait sous le chiffre (décision
+   * 2026-12-02-calendrier-sans-erreur).
+   */
+  focused?: boolean;
+  /** Aujourd'hui : le chiffre en gras, et un point dessous s'il n'en a pas déjà un (décision 2026-12-02-calendrier-toutes-offres-points). */
+  today?: boolean;
 };
 
 type Props = {
@@ -39,6 +48,8 @@ type Props = {
   previousLabel: string;
   nextLabel: string;
   testID: string;
+  /** Des cases moins hautes que larges, pour garder la place sous une grille fixe. */
+  compact?: boolean;
 };
 
 /** Distance d'un glissement horizontal qui change de mois. */
@@ -50,7 +61,7 @@ const SWIPE = 50;
  * semaine, puis les jours en sept colonnes. Mêmes couleurs que les pastilles de
  * statut. Sert le calendrier d'une offre et le choix des dates d'une réservation.
  */
-export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious, onNext, previousLabel, nextLabel, testID }: Props) {
+export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious, onNext, previousLabel, nextLabel, testID, compact = false }: Props) {
   const theme = useTheme();
   const start = useRef<{ x: number; y: number } | null>(null);
   const blanks = Array.from({ length: offset }, (_, index) => `blank-${index}`);
@@ -104,32 +115,44 @@ export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious,
       </View>
       <View style={styles.grid}>
         {weekdays.map((weekday, index) => (
-          <View key={`weekday-${index}`} style={styles.cell}>
+          <View key={`weekday-${index}`} style={[styles.cell, compact && styles.weekdayCompact]}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {weekday}
             </ThemedText>
           </View>
         ))}
         {blanks.map((key) => (
-          <View key={key} style={styles.cell} />
+          <View key={key} style={[styles.cell, compact && styles.compact]} />
         ))}
         {cells.map((cell) => {
           const colors = cellColors(cell, theme);
 
           return (
-            <View key={cell.date} style={styles.cell}>
+            <View key={cell.date} style={[styles.cell, compact && styles.compact]}>
               <Pressable
                 testID={`${testID}-day-${cell.date}`}
                 accessibilityRole="button"
                 accessibilityLabel={cell.date}
-                accessibilityState={{ disabled: Boolean(cell.disabled), selected: Boolean(cell.selected) }}
+                accessibilityState={{ disabled: Boolean(cell.disabled), selected: Boolean(cell.selected || cell.focused) }}
                 disabled={Boolean(cell.disabled) || !onPress}
                 onPress={() => onPress?.(cell.date)}
                 style={({ pressed }) => [styles.day, colors.box, pressed && styles.pressed]}>
-                <ThemedText type="small" style={[styles.center, colors.text]}>
+                <ThemedText type={cell.today ? 'smallBold' : 'small'} style={[styles.center, colors.text]}>
                   {cell.day}
                 </ThemedText>
-                {cell.dot ? <View style={[styles.dot, { backgroundColor: TONE_COLORS[cell.dot] ?? TONE_COLORS.neutral }]} testID={`${testID}-dot-${cell.date}`} /> : null}
+                {cell.dots && cell.dots.length > 0 ? (
+                  <View style={styles.dots} testID={`${testID}-dots-${cell.date}`}>
+                    {cell.dots.map((tone) => (
+                      <View key={tone} style={[styles.smallDot, { backgroundColor: TONE_COLORS[tone] ?? TONE_COLORS.neutral }]} />
+                    ))}
+                  </View>
+                ) : cell.dot ? (
+                  <View style={[styles.dot, { backgroundColor: TONE_COLORS[cell.dot] ?? TONE_COLORS.neutral }]} testID={`${testID}-dot-${cell.date}`} />
+                ) : null}
+                {cell.focused && STATE_TONES[cell.state ?? ''] ? (
+                  <View style={[styles.bar, { backgroundColor: TONE_COLORS[STATE_TONES[cell.state ?? '']] }]} testID={`${testID}-bar-${cell.date}`} />
+                ) : null}
+                {cell.today && !cell.focused && !cell.dot && !cell.dots?.length ? <View style={[styles.dot, { backgroundColor: ('color' in colors.text && colors.text.color) || theme.text }]} testID={`${testID}-today-${cell.date}`} /> : null}
               </Pressable>
             </View>
           );
@@ -139,11 +162,19 @@ export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious,
   );
 }
 
+/** La couleur du trait sous le chiffre du jour montré, selon son état ; aucune pour un jour libre ou passé. */
+const STATE_TONES: Record<string, string> = { accepted: 'success', pending: 'warning', conflict: 'danger', blocked: 'blocked' };
+
 /** Les couleurs d'une case selon son état, sa sélection et son accès. */
 function cellColors(cell: MonthGridCell, theme: ReturnType<typeof useTheme>) {
   const white = { color: '#ffffff' };
 
-  // Le jour choisi : fond noir, texte blanc, comme toute sélection d'un champ (décision 2026-11-26-selection-noir-et-blanc).
+  // Le jour montré sous la grille du calendrier : un fond gris clair, le chiffre en gras ; les points de couleur
+  // restent lisibles (décision 2026-12-02-jour-choisi-gris).
+  if (cell.focused) {
+    return { box: { backgroundColor: theme.backgroundSelected }, text: { color: theme.text, fontWeight: '700' as const } };
+  }
+  // Le jour choisi d'un champ : fond noir, texte blanc, comme toute sélection d'un champ (décision 2026-11-26-selection-noir-et-blanc).
   if (cell.selected) {
     return { box: { backgroundColor: theme.text }, text: { color: theme.background } };
   }
@@ -158,7 +189,7 @@ function cellColors(cell: MonthGridCell, theme: ReturnType<typeof useTheme>) {
     case 'conflict':
       return { box: { backgroundColor: TONE_COLORS.danger }, text: white };
     case 'blocked':
-      return { box: { backgroundColor: TONE_COLORS.neutral }, text: { ...white, textDecorationLine: 'line-through' as const } };
+      return { box: { backgroundColor: TONE_COLORS.blocked }, text: { ...white, textDecorationLine: 'line-through' as const } };
     case 'past':
       return { box: { opacity: 0.4 }, text: {} };
     default:
@@ -176,4 +207,9 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, position: 'absolute', bottom: 4 },
   pressed: { opacity: 0.6 },
+  compact: { aspectRatio: undefined, height: 44 },
+  weekdayCompact: { aspectRatio: undefined, height: 24, justifyContent: 'center' },
+  dots: { flexDirection: 'row', gap: 2, position: 'absolute', bottom: 4 },
+  smallDot: { width: 5, height: 5, borderRadius: 2.5 },
+  bar: { width: 16, height: 3, borderRadius: 2, position: 'absolute', bottom: 5 },
 });

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfileScreenShell } from '@/features/auth/screens/ProfileFormScreen';
 import { ProfileListScreen } from '@/features/auth/screens/ProfileListScreen';
 import { NotificationsScreen } from '@/features/notification/screens/NotificationsScreen';
+import { OfferCalendarScreen } from '@/features/offer/screens/OfferCalendarScreen';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -23,6 +24,8 @@ import { useListFilters } from '../utils/filters';
  */
 const SECTION_SCREENS: Record<string, (tab: ListSectionTab, filtersName: string) => ReactElement> = {
   notifications: (tab, filtersName) => <NotificationsScreen filtersName={filtersName} fixedFilter={tab.filter} />,
+  // Le calendrier de toutes ses offres, à l'adresse servie (décision 2026-12-02-calendrier-mes-offres).
+  calendar: (tab) => (tab.endpoint ? <OfferCalendarScreen endpoint={tab.endpoint} embedded /> : <></>),
 };
 
 /**

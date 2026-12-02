@@ -16,6 +16,8 @@ export const TONE_COLORS: Record<string, string> = {
   success: '#2E9D5B',
   danger: ERROR_COLOR,
   neutral: '#8A8F98',
+  // Un jour bloqué : anthracite, visible même en petit point (décision 2026-12-02-bloque-anthracite).
+  blocked: '#3C4048',
 };
 
 /**

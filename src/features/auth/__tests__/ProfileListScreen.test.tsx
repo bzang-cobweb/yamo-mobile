@@ -1007,6 +1007,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(row.getByTestId('profile-list-saves-1').props.accessibilityLabel).toBe('5 favoris');
     });
 
+    it('les vues et les favoris en pastille, même sans note (décision 2026-12-02-pastilles-sans-note)', async () => {
+      mockList = list([
+        item('1', {
+          rating: null,
+          views: { count: 3, label: '3 vues', beside_rating: true },
+          saves: { count: 0, label: 'Aucun favori', beside_rating: true },
+        }),
+      ], { create: null });
+      await renderScreen();
+
+      for (const id of ['profile-list-views-1', 'profile-list-saves-1']) {
+        expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ borderRadius: 10 });
+      }
+    });
+
     it('un compteur coloré servi « en bas » : avec les autres en bas de la carte, et le statut reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte)', async () => {
       mockList = list([
         item('1', {

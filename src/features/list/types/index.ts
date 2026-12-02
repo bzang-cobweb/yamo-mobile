@@ -29,6 +29,8 @@ export type ListSectionTab = {
   icon: { ios: string; android: string };
   list?: string;
   screen?: string;
+  /** Pour un écran qui lit ses données à une adresse servie (le calendrier de « Mes offres », décision 2026-12-02-calendrier-mes-offres). */
+  endpoint?: string;
   filter: Record<string, string>;
   /** Du non lu là-bas : un point sur l'icône (décision 2026-12-02-pastille-barre-mes-offres) ; absent : aucun. */
   dot?: boolean;

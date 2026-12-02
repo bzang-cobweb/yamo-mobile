@@ -204,12 +204,13 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   );
   const plainCounters = counters.filter((counter) => !counter.tone);
   // Les vues à droite des étoiles quand l'API le demande, sinon sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
+  // En pastille, avec ou sans note (décision 2026-12-02-pastilles-sans-note).
   const viewsBeside =
     item.views?.beside_rating || item.saves?.beside_rating ? (
       <>
-        {item.views?.beside_rating && <ViewsCount views={item.views} pill={Boolean(item.rating?.show_count)} testID={`${prefix}-views-${item.id}`} />}
+        {item.views?.beside_rating && <ViewsCount views={item.views} pill testID={`${prefix}-views-${item.id}`} />}
         {/* Les membres qui l'ont gardée, après les vues (décision 2026-12-02-mes-offres-avis-favoris). */}
-        {item.saves?.beside_rating && <ViewsCount views={item.saves} icon="heart" pill={Boolean(item.rating?.show_count)} testID={`${prefix}-saves-${item.id}`} />}
+        {item.saves?.beside_rating && <ViewsCount views={item.saves} icon="heart" pill testID={`${prefix}-saves-${item.id}`} />}
       </>
     ) : null;
   const viewsOwnLine = item.views && !item.views.beside_rating ? item.views : null;
