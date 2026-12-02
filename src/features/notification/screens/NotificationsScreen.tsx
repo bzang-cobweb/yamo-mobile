@@ -37,15 +37,22 @@ export const NOTIFICATIONS_FILTERS = 'notifications';
 /**
  * `back` : ouvert depuis une carte de « Mes logements » (un compteur, « Notifications »), déjà filtré,
  * par-dessus les onglets, avec un en-tête et son bouton retour (décision 2026-11-21-notifications-avec-retour).
+ * `filtersName` et `fixedFilter` : une vue à part, ses filtres rangés sous leur propre nom et un filtre servi toujours
+ * appliqué (« Notifications » de la barre de « Mes offres », `my_offers`, décision 2026-12-02-barre-mes-offres) ;
+ * l'onglet Notifications n'en est pas touché.
  */
-export function NotificationsScreen({ back = false }: { back?: boolean } = {}) {
+export function NotificationsScreen({
+  back = false,
+  filtersName = NOTIFICATIONS_FILTERS,
+  fixedFilter,
+}: { back?: boolean; filtersName?: string; fixedFilter?: Record<string, string> } = {}) {
   const { t } = useI18n();
   const { user } = useAuth();
   const theme = useTheme();
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText.trim(), SEARCH_DELAY);
-  const filters = useListFilters(NOTIFICATIONS_FILTERS);
-  const query = useNotifications(search, filters.values);
+  const filters = useListFilters(filtersName);
+  const query = useNotifications(search, fixedFilter ? { ...filters.values, ...fixedFilter } : filters.values);
   const [refreshing, setRefreshing] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { refetch, refreshCount, markRead } = query;
@@ -61,9 +68,9 @@ export function NotificationsScreen({ back = false }: { back?: boolean } = {}) {
   // Les filtres servis par l'API, pour l'écran des filtres (décision 2026-11-20-filtres-notifications).
   useEffect(() => {
     if (filterFields) {
-      setFilterFields(NOTIFICATIONS_FILTERS, filterFields);
+      setFilterFields(filtersName, filterFields);
     }
-  }, [filterFields]);
+  }, [filtersName, filterFields]);
 
   /** Marque la notification lue et ouvre un écran : sa page, ou un passage lié de son texte. */
   function open(notification: AppNotification, link: string = `/notifications/${notification.id}`) {
@@ -211,7 +218,7 @@ export function NotificationsScreen({ back = false }: { back?: boolean } = {}) {
           }
           contentContainerStyle={styles.items}
         />
-        <FilterSheet list={NOTIFICATIONS_FILTERS} visible={filtersOpen} onClose={() => setFiltersOpen(false)} />
+        <FilterSheet list={filtersName} visible={filtersOpen} onClose={() => setFiltersOpen(false)} />
       </View>
   );
 

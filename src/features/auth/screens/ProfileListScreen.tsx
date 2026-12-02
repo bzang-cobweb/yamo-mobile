@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
 import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
+import { ITEM_LINK } from '@/features/list/services/ListService';
 import type { ListFooter, ListItem, ListItemAction } from '@/features/list/types';
 import { activeFilterCount, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
 import { openListFooter } from '@/features/list/utils/openListFooter';
@@ -18,7 +19,7 @@ import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
-import { FormSheet } from '@/features/form/components/FormSheet';
+import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -184,6 +185,19 @@ export function ProfileListScreen({
 
   /** Une action du menu du haut : son formulaire, ou son envoi après confirmation ; « back » referme l'écran. */
   function pressHeaderAction(action: ListItemAction) {
+    // Un écran servi : la page d'un formulaire (« Ajouter » de « Mes offres », décision
+    // 2026-12-02-mes-offres-ajouter-en-menu), ou un écran de l'app.
+    const page = action.link ? formLink(action.link) : null;
+    if (page) {
+      router.push({ pathname: '/profile/[form]', params: page.record ? { form: page.form, record: page.record } : { form: page.form } });
+
+      return;
+    }
+    if (action.link && ITEM_LINK.test(action.link)) {
+      router.push(action.link as Href);
+
+      return;
+    }
     // Son formulaire (« Renommer ») dans un panneau, à la hauteur qu'il sert (décision 2026-12-01-renommer-en-panneau).
     if (action.form) {
       setHeaderForm(`/profile/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);

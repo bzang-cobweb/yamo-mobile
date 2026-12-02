@@ -19,6 +19,19 @@ export type ListItemDelete = Omit<FormSubmit, 'label'> & {
  */
 export type ListItemFavorite = { active: boolean; remove: Omit<FormSubmit, 'label'>; list: string; filter: Record<string, string> };
 
+/**
+ * Un onglet de la barre fixe en bas d'une liste (décision 2026-12-02-barre-mes-offres) : son libellé, son icône, et ce
+ * qu'il montre, une liste servie (`list`) ou un écran de l'app nommé (`screen`), avec ses filtres déjà choisis.
+ */
+export type ListSectionTab = {
+  key: string;
+  label: string;
+  icon: { ios: string; android: string };
+  list?: string;
+  screen?: string;
+  filter: Record<string, string>;
+};
+
 /** Le bouton de la barre fixe en bas d'une liste. */
 export type ListFooter = { label: string; form: string | null; link: string | null; record?: string };
 
@@ -141,6 +154,8 @@ export type ListDefinition = {
   footer?: ListFooter | null;
   /** Les actions des cartes dans un menu déroulant « Actions » (décision 2026-11-21-actions-en-menu) ; absent : non. */
   menu?: boolean;
+  /** La barre fixe en bas : ses onglets ; absente : aucune (décision 2026-12-02-barre-mes-offres). */
+  section_tabs?: ListSectionTab[];
   /** Dans un panneau : vrai, à la hauteur de ses cartes ; faux ou absent, à la hauteur maximale (décision 2026-12-01-panneau-hauteur-servie). */
   fit_content?: boolean;
   /** La croix du panneau ; `false` : aucune (décision 2026-12-01-sans-croix-servi). Absent : la croix. */

@@ -968,6 +968,20 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-2').props.style).flex).toBeUndefined();
     });
 
+    it('le menu ⋮ du haut peut ouvrir la page d’un formulaire servi (« Ajouter » de « Mes offres », décision 2026-12-02-mes-offres-ajouter-en-menu)', async () => {
+      mockList = list([item('1')], {
+        create: null,
+        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/profile/offer.offer' }],
+      });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
+      expect(screen.getByTestId('profile-list-header-menu-list')).toHaveTextContent('Ajouter');
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
+
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
+    });
+
     it('le bouton du bas lié à un enregistrement : son formulaire avec `record`, sur place si l’écran le demande (décision 2026-12-01-panneau-favoris-servi)', async () => {
       mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
       await renderScreen();

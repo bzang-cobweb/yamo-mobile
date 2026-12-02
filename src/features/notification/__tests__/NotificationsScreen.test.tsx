@@ -42,12 +42,12 @@ const PAGE = {
   count: '2 notifications',
 };
 
-async function show(back = false) {
+async function show(back = false, props: { filtersName?: string; fixedFilter?: Record<string, string> } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await render(
     <QueryClientProvider client={client}>
       <I18nContext.Provider value={TEST_I18N}>
-        <NotificationsScreen back={back} />
+        <NotificationsScreen back={back} {...props} />
       </I18nContext.Provider>
     </QueryClientProvider>,
   );
@@ -90,6 +90,13 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
 
     expect(await screen.findByTestId('notification-m-text')).toHaveTextContent('Le studio est-il libre ?');
     expect(screen.queryByTestId('notification-m-message')).toBeNull();
+  });
+
+  it('un filtre imposé (« Notifications » de la barre de « Mes offres ») part avec chaque demande (décision 2026-12-02-barre-mes-offres)', async () => {
+    await show(false, { filtersName: 'offer.mine:notifications', fixedFilter: { my_offers: '1' } });
+
+    expect(await screen.findByTestId('notification-a-type')).toBeTruthy();
+    expect(notificationService.list).toHaveBeenCalledWith(null, '', expect.objectContaining({ my_offers: '1' }));
   });
 
   it('pas de titre « Notifications » dans la page : il est dans la barre du haut de l’onglet (décision 2026-12-01-barre-du-haut-par-onglet)', async () => {
