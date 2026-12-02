@@ -21,4 +21,19 @@ describe('DetailBoxes : les encadrés servis sous la conversation (décision 202
     await rerender(<DetailBoxes boxes={[]} />);
     expect(screen.queryByTestId('notification-detail-boxes')).toBeNull();
   });
+
+  it('en tête, le récapitulatif avec sa pastille ; chacun à sa place (décision 2026-12-02-recapitulatif-demande)', async () => {
+    const boxes = [
+      { position: 'top' as const, title: 'Séjour du 24 nov. 2026 au 27 nov. 2026', tag: { label: 'Acceptée', tone: 'success' }, text: '2 voyageurs · 90 000 FCFA / jour' },
+      { title: 'Votre avis', rating: 4, rating_text: '4' },
+    ];
+    const { rerender } = await render(<DetailBoxes boxes={boxes} position="top" />);
+    expect(screen.getByTestId('notification-detail-box-top-0-tag')).toHaveTextContent('Acceptée');
+    expect(screen.getByTestId('notification-detail-box-top-0-title')).toHaveTextContent('Séjour du 24 nov. 2026 au 27 nov. 2026');
+    expect(screen.queryByText('Votre avis')).toBeNull();
+
+    await rerender(<DetailBoxes boxes={boxes} />);
+    expect(screen.getByText('Votre avis')).toBeTruthy();
+    expect(screen.queryByText('Acceptée')).toBeNull();
+  });
 });

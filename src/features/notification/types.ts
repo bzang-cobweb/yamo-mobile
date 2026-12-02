@@ -150,5 +150,15 @@ export type NotificationMenuEntry = {
   empty?: string | null;
 };
 
-/** Un encadré sous la conversation : un titre, une note (étoiles et texte), un texte, une date ; chacun facultatif sauf le titre. */
-export type NotificationBox = { title: string; rating?: number | null; rating_text?: string | null; text?: string | null; stamp?: string | null };
+/** Un encadré servi : un titre, une pastille, une note (étoiles et texte), un texte, une date ; chacun facultatif sauf le titre. */
+export type NotificationBox = {
+  title: string;
+  /** `top` : en tête de page, avant la conversation (le récapitulatif, décision 2026-12-02-recapitulatif-demande) ; sinon dessous. */
+  position?: 'top' | 'bottom';
+  /** Une pastille de statut au-dessus du titre. */
+  tag?: { label: string; tone: string } | null;
+  rating?: number | null;
+  rating_text?: string | null;
+  text?: string | null;
+  stamp?: string | null;
+};

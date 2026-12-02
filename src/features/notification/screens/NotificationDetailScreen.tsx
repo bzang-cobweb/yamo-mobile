@@ -201,6 +201,8 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                   steps.current = stepCount;
                 }}
                 testID="notification-detail-scroll">
+                {/* En tête, le récapitulatif servi (décision 2026-12-02-recapitulatif-demande). */}
+                <DetailBoxes boxes={notification.boxes ?? []} position="top" />
                 {(notification.history ?? []).length > 0 ? (
                   <NotificationConversation steps={notification.history ?? []} onOpen={go} />
                 ) : (

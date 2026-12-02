@@ -7,7 +7,8 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
 /** Un lien d'appel ou d'e-mail, ouvert par le système. */
-const CONTACT_LINK = /^(tel|mailto):/;
+// Appeler, écrire, WhatsApp et l'itinéraire, hors de l'app (décision 2026-12-02-whatsapp-itineraire).
+const CONTACT_LINK = /^(tel:|mailto:|https:\/\/wa\.me\/\d+$|https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=)/;
 
 /**
  * Une ligne : le libellé à gauche (« Arrivée : »), la valeur à droite, en lien vers sa page s'il y en a un ; la ligne

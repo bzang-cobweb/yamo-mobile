@@ -40,6 +40,23 @@ describe('SummaryLineRow : un téléphone ou un e-mail masqué (décision 2026-1
     expect(openURL).toHaveBeenCalledWith('mailto:jeanne@example.com');
   });
 
+  it('WhatsApp et l’itinéraire s’ouvrent hors de l’app ; une autre adresse web, non (décision 2026-12-02-whatsapp-itineraire)', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderLine({ key: 'whatsapp', label: 'WhatsApp', value: 'Écrire', link: 'https://wa.me/41791234567' });
+    await fireEvent.press(screen.getByTestId('info-line-whatsapp-value'));
+    expect(openURL).toHaveBeenCalledWith('https://wa.me/41791234567');
+
+    const maps = 'https://www.google.com/maps/search/?api=1&query=Rue%20de%20Bastos%2C%20Yaound%C3%A9';
+    await renderLine({ key: 'address', label: 'Adresse', value: 'Rue de Bastos, Yaoundé', link: maps });
+    await fireEvent.press(screen.getAllByTestId('info-line-address-value')[0]);
+    expect(openURL).toHaveBeenCalledWith(maps);
+
+    openURL.mockClear();
+    await renderLine({ key: 'site', label: 'Site', value: 'ailleurs', link: 'https://example.com/x' });
+    await fireEvent.press(screen.getAllByTestId('info-line-site-value')[0]);
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
   it('un lien de l’app reste ouvert par l’app', async () => {
     const onOpen = await renderLine({ key: 'member', label: 'Membre', value: 'Awa', link: '/members/3' });
 
