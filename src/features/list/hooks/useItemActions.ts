@@ -3,11 +3,11 @@ import { Alert } from 'react-native';
 
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after-success';
+import { APP_LINK } from '@/features/notification/components/NotificationText';
 import { ApiError } from '@/shared/api/errors';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
 
-import { ITEM_LINK } from '../services/ListService';
 import type { ListItemAction } from '../types';
 import { setFilterValues } from '../utils/filters';
 
@@ -58,7 +58,9 @@ export function useItemActions({ onDone, onPanel }: Options) {
       if (action.filter && action.list && APP_SCREEN.test(action.link)) {
         setFilterValues(action.list, action.filter);
         router.navigate(action.link as Href);
-      } else if (ITEM_LINK.test(action.link)) {
+      } else if (APP_LINK.test(action.link)) {
+        // Un écran de l'app, avec au plus un paramètre (« Calendrier » ouvert sur un jour, `?day=`) : la même règle que
+        // les liens des notifications (décision 2026-12-03-actions-carte-app-link).
         router.push(action.link as Href);
       }
 

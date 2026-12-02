@@ -362,6 +362,23 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('action-panel')).toBeNull();
   });
 
+  it('« Calendrier » ouvert sur un jour : un paramètre permis, comme les liens des notifications (décision 2026-12-03-actions-carte-app-link)', async () => {
+    mockList = {
+      ...list([item('7', { link: '/offers/7', actions: [{ label: 'Calendrier', style: 'default', confirm: null, submission: null, form: null, link: '/offers/7/calendar?day=2026-12-07' }, { label: 'Ailleurs', style: 'default', confirm: null, submission: null, form: null, link: 'https://example.com' }] })]),
+      menu: true,
+    };
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-menu-7-toggle'));
+    await fireEvent.press(screen.getByTestId('profile-list-menu-7-action-0'));
+    expect(router.push).toHaveBeenLastCalledWith('/offers/7/calendar?day=2026-12-07');
+    // Un lien hors de l'app : rien.
+    jest.mocked(router.push).mockClear();
+    await fireEvent.press(screen.getByTestId('profile-list-menu-7-toggle'));
+    await fireEvent.press(screen.getByTestId('profile-list-menu-7-action-1'));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('« Mes logements » : toutes les actions dans un menu « Actions » (décision 2026-11-21-actions-en-menu)', async () => {
     mockList = {
       ...list([item('7', { image: 'https://api.test/storage/7.jpg', link: '/offers/7', tag: { label: 'Publiée', tone: 'success', on_image: true }, actions: [{ label: 'Calendrier', style: 'default', confirm: null, submission: null, form: null, link: '/offers/7/calendar' }] })]),
