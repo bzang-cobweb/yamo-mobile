@@ -982,6 +982,50 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
     });
 
+    it('les vues à droite des étoiles quand l’API le demande (« Mes offres », décision 2026-12-02-mes-offres-adresse-vues)', async () => {
+      mockList = list([item('1', { rating: { average: 4, count: 2 }, views: { count: 12, label: '12 vues', beside_rating: true }, detail: 'Rue des Palmiers, Douala, Cameroun' })], { create: null });
+      await renderScreen();
+
+      expect(within(screen.getByTestId('profile-list-item-1-stars-row')).getByTestId('profile-list-views-1')).toBeTruthy();
+      expect(screen.getAllByTestId('profile-list-views-1')).toHaveLength(1);
+      expect(screen.getByTestId('profile-list-detail-1')).toHaveTextContent('Rue des Palmiers, Douala, Cameroun');
+    });
+
+    it('la note et le nombre d’avis après les étoiles, puis les vues et les favoris (décision 2026-12-02-mes-offres-avis-favoris)', async () => {
+      mockList = list([
+        item('1', {
+          rating: { average: 4.8, count: 12, show_count: true },
+          views: { count: 40, label: '40 vues', beside_rating: true },
+          saves: { count: 5, label: '5 favoris', beside_rating: true },
+        }),
+      ], { create: null });
+      await renderScreen();
+
+      const row = within(screen.getByTestId('profile-list-item-1-stars-row'));
+      expect(row.getByTestId('profile-list-item-1-rating-count')).toHaveTextContent('4,8 (12)');
+      expect(row.getByTestId('profile-list-views-1')).toBeTruthy();
+      expect(row.getByTestId('profile-list-saves-1').props.accessibilityLabel).toBe('5 favoris');
+    });
+
+    it('un compteur coloré servi « en bas » : avec les autres en bas de la carte, et le statut reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte)', async () => {
+      mockList = list([
+        item('1', {
+          image: 'https://api.test/1.jpg',
+          tag: { label: 'Publiée', tone: 'success', on_image: true },
+          counters: [
+            { label: '3 demandes en attente', list: 'notifications', filter: {}, link: '/notifications/filtered', tone: 'warning', at_bottom: true },
+            { label: '3 notifications non lues', list: 'notifications', filter: {}, link: '/notifications/filtered' },
+          ],
+        }),
+      ], { create: null });
+      await renderScreen();
+
+      const bottom = within(screen.getByTestId('profile-list-counters-1'));
+      expect(bottom.getByTestId('profile-list-bottom-tag-1')).toHaveTextContent('3 demandes en attente');
+      expect(bottom.getByText('3 notifications non lues')).toBeTruthy();
+      expect(screen.getByText('Publiée')).toBeTruthy();
+    });
+
     it('le bouton du bas lié à un enregistrement : son formulaire avec `record`, sur place si l’écran le demande (décision 2026-12-01-panneau-favoris-servi)', async () => {
       mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
       await renderScreen();

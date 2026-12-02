@@ -52,9 +52,16 @@ const NOTIFICATIONS: ListSectionTab = {
   filter: { my_offers: '1' },
 };
 let mockTabs: ListSectionTab[] | undefined;
+const mockReload = jest.fn().mockResolvedValue(undefined);
 jest.mock('../hooks/useListDefinition', () => ({
-  useListDefinition: () => ({ data: { title: 'Mes offres', section_tabs: mockTabs } }),
+  useListDefinition: () => ({ data: { title: 'Mes offres', section_tabs: mockTabs }, reload: mockReload }),
 }));
+// L'écran est considéré comme affiché : l'effet de focus s'exécute au montage.
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+
+  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+});
 
 async function show() {
   await render(
@@ -65,7 +72,10 @@ async function show() {
 }
 
 describe('ListSection : la barre du bas servie par une liste (décision 2026-12-02-barre-mes-offres)', () => {
-  beforeEach(() => mockNotifications.mockClear());
+  beforeEach(() => {
+    mockNotifications.mockClear();
+    mockReload.mockClear();
+  });
 
   it('sans barre servie : la liste seule', async () => {
     mockTabs = undefined;
@@ -106,5 +116,20 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
 
     expect(screen.queryByTestId('list-section-bar')).toBeNull();
     expect(screen.getByTestId('served-list')).toBeTruthy();
+  });
+
+  it('un point sur l’icône quand le serveur annonce du non lu ; la barre se recharge à l’affichage et à chaque changement d’onglet (décision 2026-12-02-pastille-barre-mes-offres)', async () => {
+    mockTabs = [OFFERS, { ...NOTIFICATIONS, dot: true }];
+    await show();
+
+    expect(screen.getByTestId('list-section-tab-notifications-dot')).toBeTruthy();
+    expect(screen.queryByTestId('list-section-tab-offers-dot')).toBeNull();
+    expect(screen.getByTestId('list-section-tab-notifications').props.accessibilityLabel).toBe('Notifications, Non lue');
+    expect(mockReload).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
+    });
+    expect(mockReload).toHaveBeenCalledTimes(2);
   });
 });

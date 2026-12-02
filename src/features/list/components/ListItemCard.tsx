@@ -186,7 +186,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // attente », orange) : sur la photo, à la place du statut, qui revient quand il n’y en a plus ; sans photo, à côté
   // du statut. Les autres compteurs restent des liens, en bas de la carte (décisions
   // 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien).
-  const tonedCounter = counters.find((counter) => counter.tone) ?? null;
+  const tonedCounter = counters.find((counter) => counter.tone && !counter.at_bottom) ?? null;
+  // Un compteur coloré servi « en bas » : avec les autres, en bas de la carte, et le statut reste sur la photo (décision
+  // 2026-12-02-demandes-en-bas-de-carte).
+  const bottomTagged = counters.filter((counter) => counter.tone && counter.at_bottom);
   const tonedTag = tonedCounter ? { label: tonedCounter.label, tone: tonedCounter.tone ?? 'neutral' } : null;
   const pictureTag = tonedTag && hasPhoto ? tonedTag : tagOnImage ? item.tag : null;
   // Sans photo : le statut et la pastille d'un compteur sur une ligne, au-dessus du titre (décision
@@ -200,6 +203,16 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     </View>
   );
   const plainCounters = counters.filter((counter) => !counter.tone);
+  // Les vues à droite des étoiles quand l'API le demande, sinon sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
+  const viewsBeside =
+    item.views?.beside_rating || item.saves?.beside_rating ? (
+      <>
+        {item.views?.beside_rating && <ViewsCount views={item.views} pill={Boolean(item.rating?.show_count)} testID={`${prefix}-views-${item.id}`} />}
+        {/* Les membres qui l'ont gardée, après les vues (décision 2026-12-02-mes-offres-avis-favoris). */}
+        {item.saves?.beside_rating && <ViewsCount views={item.saves} icon="heart" pill={Boolean(item.rating?.show_count)} testID={`${prefix}-saves-${item.id}`} />}
+      </>
+    ) : null;
+  const viewsOwnLine = item.views && !item.views.beside_rating ? item.views : null;
   // À droite des étoiles, un œil « Voir » vers son écran (la fiche de l'offre) ; les étoiles ouvrent leur panneau (les avis)
   // (décision 2026-11-27-reservations-oeil-voir).
   const viewLink = item.view_link && ITEM_LINK.test(item.view_link) ? item.view_link : null;
@@ -221,8 +234,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Ses autres compteurs (« 1 notification non lue », décision 2026-11-21-compteur-non-lues), pour information : sans lien,
   // sur un vert doux (décision 2026-11-22-compteurs-non-lus-info). En bas de la carte, à droite ; à côté d'une image, sous le
   // contenu de droite, à gauche comme lui (décision 2026-11-27-pastilles-sous-le-contenu).
-  const countersRow = plainCounters.length > 0 && (
+  const countersRow = (plainCounters.length > 0 || bottomTagged.length > 0) && (
     <View style={[styles.counters, side && styles.sideCounters]} testID={`${prefix}-counters-${item.id}`}>
+      {bottomTagged.map((counter) => (
+        <StatusTag key={counter.label} tag={{ label: counter.label, tone: counter.tone ?? 'neutral' }} style={styles.bottomTag} testID={`${prefix}-bottom-tag-${item.id}`} />
+      ))}
       {plainCounters.map((counter, index) => (
         <View
           key={counter.label}
@@ -278,7 +294,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       return true;
     }
 
-    return plainCounters.length > 0 && !side;
+    return (plainCounters.length > 0 || bottomTagged.length > 0) && !side;
   }
 
   function openEdit() {
@@ -368,12 +384,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                 </ThemedText>
               )}
               {/* Ses vues : un œil suivi du nombre (décision 2026-11-25-vues-oeil). */}
-              {item.views && <ViewsCount views={item.views} testID={`${prefix}-views-${item.id}`} />}
+              {viewsOwnLine && <ViewsCount views={viewsOwnLine} testID={`${prefix}-views-${item.id}`} />}
               {/* Le message, après le texte (décision 2026-11-22-demandes-message-apres-texte). */}
               {messageRow}
               {dateRow}
               {/* La note et la phrase mise en avant, quand l'API les sert. */}
-              <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
+              <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon || viewsBeside ? <>{viewsBeside}{viewIcon}</> : null} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
             </View>
             )}
           </Pressable>
@@ -421,12 +437,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               </ThemedText>
             )}
             {/* Ses vues : un œil suivi du nombre (décision 2026-11-25-vues-oeil). */}
-            {item.views && <ViewsCount views={item.views} compact testID={`${prefix}-views-${item.id}`} />}
+            {viewsOwnLine && <ViewsCount views={viewsOwnLine} compact testID={`${prefix}-views-${item.id}`} />}
             {/* Le message, après le texte (décision 2026-11-22-demandes-message-apres-texte). */}
             {messageRow}
             {dateRow}
             {/* La note et la phrase mise en avant, quand l'API les sert. */}
-            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
+            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon || viewsBeside ? <>{viewsBeside}{viewIcon}</> : null} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
             {/* À côté d'une image : les pastilles sous le contenu de droite (décision 2026-11-27-pastilles-sous-le-contenu). */}
             {side && countersRow}
           </View>
@@ -555,4 +571,6 @@ const styles = StyleSheet.create({
   // Sans photo dessous à suivre : à la marge de la carte, près du coin (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideMenu: { top: CARD_PADDING, right: CARD_PADDING },
   counter: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one, borderRadius: 12 },
+  // Un compteur coloré en bas : la taille des autres compteurs, sa couleur d'étiquette (décision 2026-12-02-demandes-en-bas-de-carte).
+  bottomTag: { alignSelf: 'auto', paddingHorizontal: Spacing.three, paddingVertical: Spacing.one, borderRadius: 12 },
 });

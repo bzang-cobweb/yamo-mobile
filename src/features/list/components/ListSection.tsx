@@ -1,11 +1,13 @@
 import { SymbolView } from 'expo-symbols';
-import { useState, type ReactElement } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileScreenShell } from '@/features/auth/screens/ProfileFormScreen';
 import { ProfileListScreen } from '@/features/auth/screens/ProfileListScreen';
 import { NotificationsScreen } from '@/features/notification/screens/NotificationsScreen';
+import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -33,6 +35,20 @@ export function ListSection({ list }: { list: string }) {
   const definition = useListDefinition(list, '', filters);
   const tabs = (definition.data?.section_tabs ?? []).filter((tab) => tab.list || (tab.screen && tab.screen in SECTION_SCREENS));
   const [current, setCurrent] = useState<string | null>(null);
+  const { reload } = definition;
+
+  // Le point d'un onglet suit ce qui a été lu : la barre se recharge au retour sur la page (une notification ouverte)
+  // et à chaque changement d'onglet (décision 2026-12-02-pastille-barre-mes-offres).
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+
+  function select(key: string) {
+    setCurrent(key);
+    void reload();
+  }
   const selected = tabs.find((tab) => tab.key === current) ?? tabs.find((tab) => tab.list === list) ?? tabs[0];
 
   if (tabs.length < 2 || selected === undefined) {
@@ -50,7 +66,7 @@ export function ListSection({ list }: { list: string }) {
           </ProfileScreenShell>
         )}
       </View>
-      <SectionTabBar tabs={tabs} selected={selected.key} onSelect={setCurrent} />
+      <SectionTabBar tabs={tabs} selected={selected.key} onSelect={select} />
     </View>
   );
 }
@@ -58,6 +74,8 @@ export function ListSection({ list }: { list: string }) {
 /** La barre fixe en bas : les icônes servies, l'onglet ouvert dans la couleur principale ; le libellé pour les lecteurs d'écran. */
 function SectionTabBar({ tabs, selected, onSelect }: { tabs: ListSectionTab[]; selected: string; onSelect: (key: string) => void }) {
   const theme = useTheme();
+  const { t } = useI18n();
+  const unreadLabel = t('notifications.unread');
   const insets = useSafeAreaInsets();
 
   return (
@@ -70,15 +88,21 @@ function SectionTabBar({ tabs, selected, onSelect }: { tabs: ListSectionTab[]; s
             key={tab.key}
             testID={`list-section-tab-${tab.key}`}
             accessibilityRole="tab"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={tab.dot ? `${tab.label}, ${unreadLabel}` : tab.label}
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(tab.key)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
-            <SymbolView
-              name={{ ios: tab.icon.ios, android: tab.icon.android, web: tab.icon.android } as never}
-              tintColor={active ? theme.primary : theme.textSecondary}
-              size={26}
-            />
+            <View>
+              <SymbolView
+                name={{ ios: tab.icon.ios, android: tab.icon.android, web: tab.icon.android } as never}
+                tintColor={active ? theme.primary : theme.textSecondary}
+                size={26}
+              />
+              {/* Le même point que la cloche des onglets de l'app : sans chiffre, sur le coin haut droit. */}
+              {tab.dot && (
+                <View testID={`list-section-tab-${tab.key}-dot`} style={[styles.dot, { backgroundColor: theme.primary, borderColor: theme.background }]} />
+              )}
+            </View>
           </Pressable>
         );
       })}
@@ -91,4 +115,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.one },
   pressed: { opacity: 0.6 },
+  // Un point de 10, bordé du fond pour se détacher de l'icône, comme celui de l'onglet Notifications.
+  dot: { position: 'absolute', top: 0, right: 0, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
 });

@@ -30,6 +30,8 @@ export type ListSectionTab = {
   list?: string;
   screen?: string;
   filter: Record<string, string>;
+  /** Du non lu là-bas : un point sur l'icône (décision 2026-12-02-pastille-barre-mes-offres) ; absent : aucun. */
+  dot?: boolean;
 };
 
 /** Le bouton de la barre fixe en bas d'une liste. */
@@ -64,6 +66,8 @@ export type ListItemCounter = {
   link?: string | null;
   /** Sa couleur (`warning`, `success`…) : une pastille sous le titre ; absent : en bas de la carte (décision 2026-11-21-pastille-demandes-en-attente). */
   tone?: string | null;
+  /** Avec un ton, en bas de la carte avec les autres compteurs plutôt que sur la photo : le statut y reste (décision 2026-12-02-demandes-en-bas-de-carte). */
+  at_bottom?: boolean;
 };
 
 /** Un item d'une liste : titre, sous-titre, photo, note, phrase mise en avant, message cité, formulaire d'édition, retrait. */
@@ -75,6 +79,8 @@ export type ListItem = {
   detail?: string | null;
   /** Les vues : un œil suivi du nombre (décision 2026-11-25-vues-oeil) ; absent : rien. */
   views?: Views | null;
+  /** Les membres qui l'ont gardée dans une liste : un cœur et le nombre, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris). */
+  saves?: Views | null;
   /** Un œil « Voir » à droite des étoiles, qui ouvre cet écran (la fiche de l'offre, « Mes réservations », décision 2026-11-27-reservations-oeil-voir). */
   view_link?: string | null;
   /** Les étoiles ouvrent ce panneau, titré `label` (les avis de l'offre, décision 2026-11-27-reservations-oeil-voir). */
@@ -88,7 +94,8 @@ export type ListItem = {
   /** Photo (URL), affichée au-dessus du titre ; `null` : aucune. */
   image: string | null;
   /** Note moyenne (1 à 5) et nombre de notes ; `null` : aucune (décision 2026-11-19-contrat-avis-offres). */
-  rating: { average: number; count: number } | null;
+  /** `show_count` : la note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris). */
+  rating: { average: number; count: number; show_count?: boolean } | null;
   /** Phrase mise en avant, en gras sur sa ligne ; `null` : aucune. */
   highlight: string | null;
   /** Message cité sous le sous-titre (celui d'un membre avec sa demande) ; `null` (ou absent) : aucun. */

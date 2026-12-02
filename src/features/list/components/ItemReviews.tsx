@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { Stars } from '@/shared/components/Stars';
+import { STAT_PILL } from '@/shared/components/ViewsCount';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -51,19 +52,29 @@ export function ItemReviews({
         </ThemedText>
       )}
       {(rating || trailing) && (
-        <View style={styles.starsRow} testID={testID ? `${testID}-stars-row` : undefined}>
+        // Avec la note et ses statistiques (« Mes offres ») : chacune en pastille, la note collée aux étoiles (demandes
+        // du 2026-12-02).
+        <View style={[styles.starsRow, rating?.show_count && styles.statsRow]} testID={testID ? `${testID}-stars-row` : undefined}>
           {rating && (
-            <Pressable
-              accessible
-              accessibilityRole={onRatingPress ? 'button' : undefined}
-              accessibilityLabel={t('list.ratingSummary', { average, count: String(rating.count) })}
-              disabled={!onRatingPress}
-              hitSlop={Spacing.one}
-              onPress={onRatingPress}
-              style={({ pressed }) => pressed && styles.pressed}
-              testID={testID ? `${testID}-rating` : undefined}>
-              <Stars value={rating.average} emptyColor={theme.backgroundSelected} size={starSize} />
-            </Pressable>
+            <View style={[styles.ratingGroup, rating.show_count && [STAT_PILL, { backgroundColor: theme.backgroundElement }]]}>
+              <Pressable
+                accessible
+                accessibilityRole={onRatingPress ? 'button' : undefined}
+                accessibilityLabel={t('list.ratingSummary', { average, count: String(rating.count) })}
+                disabled={!onRatingPress}
+                hitSlop={Spacing.one}
+                onPress={onRatingPress}
+                style={({ pressed }) => pressed && styles.pressed}
+                testID={testID ? `${testID}-rating` : undefined}>
+                <Stars value={rating.average} emptyColor={theme.backgroundSelected} size={starSize} />
+              </Pressable>
+              {/* « 4,8 (12) » après les étoiles, quand l'API le demande (décision 2026-12-02-mes-offres-avis-favoris). */}
+              {rating.show_count && (
+                <ThemedText type="small" themeColor="textSecondary" style={textStyle} importantForAccessibility="no" testID={testID ? `${testID}-rating-count` : undefined}>
+                  {`${average} (${rating.count})`}
+                </ThemedText>
+              )}
+            </View>
           )}
           {trailing}
         </View>
@@ -76,5 +87,9 @@ const styles = StyleSheet.create({
   column: { gap: Spacing.half },
   // Sur sa ligne, à droite ; ce qui suit les étoiles, à leur droite.
   starsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing.two },
+  // La note et ses statistiques, en pastilles côte à côte.
+  statsRow: { gap: Spacing.two },
+  // Les étoiles et « 4,8 (12) », collés.
+  ratingGroup: { flexDirection: 'row', alignItems: 'center', gap: Spacing.half },
   pressed: { opacity: 0.6 },
 });
