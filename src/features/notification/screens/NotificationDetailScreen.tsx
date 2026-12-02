@@ -21,6 +21,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
+import { DetailBoxes } from '../components/DetailBoxes';
 import { NotificationConversation } from '../components/NotificationConversation';
 import { APP_LINK, NotificationText } from '../components/NotificationText';
 import { SummaryLineRow } from '../components/SummaryLines';
@@ -213,6 +214,8 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                     )}
                   </>
                 )}
+                {/* Sous la conversation, les encadrés servis (son avis, décision 2026-12-02-avis-encadre-demande). */}
+                <DetailBoxes boxes={notification.boxes ?? []} />
               </ScrollView>
             </>
           )}

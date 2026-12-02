@@ -43,6 +43,11 @@ export type AppNotification = {
    */
   history?: NotificationStep[];
   /**
+   * Sur la page d'une notification : des encadrés sous la conversation (l'avis du membre, décision
+   * 2026-12-02-avis-encadre-demande) ; absent : aucun.
+   */
+  boxes?: NotificationBox[];
+  /**
    * Sur la page d'une notification : l'en-tête sous la pastille, donné par le module du fil (une demande : le nom du
    * logement vers sa fiche, et son titre composé) ; `null` (ou absent) : le texte de la notification à la place
    * (décision 2026-11-26-booking-summary).
@@ -144,3 +149,6 @@ export type NotificationMenuEntry = {
   /** Ce que dit son panneau quand il n'a rien à montrer (« Aucune modification enregistrée. ») ; `null` (ou absent) : rien (décision 2026-11-27-menu-entrees-vides). */
   empty?: string | null;
 };
+
+/** Un encadré sous la conversation : un titre, une note (étoiles et texte), un texte, une date ; chacun facultatif sauf le titre. */
+export type NotificationBox = { title: string; rating?: number | null; rating_text?: string | null; text?: string | null; stamp?: string | null };
