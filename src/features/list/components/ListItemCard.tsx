@@ -197,7 +197,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const plainTag = item.tag && !tagOnImage ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   const tagsRow = (plainTag || badge) && (
-    <View style={styles.tags} testID={`${prefix}-tags-${item.id}`}>
+    <View style={[styles.tags, side && styles.sideTags, side && menu && styles.besideMenu]} testID={`${prefix}-tags-${item.id}`}>
       {plainTag && <StatusTag tag={plainTag} testID={`${prefix}-tag-${item.id}`} />}
       {badge && <StatusTag tag={badge} testID={`${prefix}-badge-${item.id}`} />}
     </View>
@@ -288,6 +288,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     // Plus de deux boutons : à côté du texte, ils lui prendraient toute la place ; ils passent dessous (décision
     // 2026-11-29-cartes-boutons-sous-le-texte).
     if ((item.actions?.length ?? 0) > MAX_INLINE_ACTIONS) {
+      return true;
+    }
+
+    // À côté d'une image, le statut sur sa propre ligne, au-dessus de l'image et du texte (décision
+    // 2026-12-03-statut-ligne-entiere).
+    if (side && (tagsRow || countersRow || viewsBeside)) {
       return true;
     }
 
@@ -394,6 +400,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         </View>
       ) : (
         <>
+        {/* À côté d'une image : le statut seul sur la première ligne, sur toute la largeur jusqu'au menu ⋮ qui flotte à
+            droite ; un libellé long (« En ligne jusqu'au … », traduit) y tient (décision 2026-12-03-statut-ligne-entiere). */}
+        {side && tagsRow}
         <Pressable
           testID={`${prefix}-item-${item.id}`}
           accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
@@ -405,7 +414,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
           {side && !item.image ? (
-            <View style={styles.sideImage} testID={`${prefix}-item-${item.id}-side-empty`} />
+            // Sans logo : un cadre gris et une icône d'image vide, pour dire qu'il manque (décision 2026-12-03-logo-vide-icone).
+            <View style={[styles.sideImage, styles.emptyImage, { borderColor: theme.backgroundSelected }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`${prefix}-item-${item.id}-side-empty`}>
+              <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} size={28} tintColor={theme.textSecondary} />
+            </View>
           ) : side ? (
             // En petit, en entier, à gauche, coins arrondis, comme la page « Partenaires ».
             <Image
@@ -421,9 +433,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
           <View style={side ? styles.sideBody : hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
-            {/* Le statut avant le titre ; à côté d'une image, en tête de la colonne de droite (décision
-                2026-12-03-statut-avant-le-titre). */}
-            {tagsRow}
+            {/* Le statut avant le titre ; à côté d'une image, sur sa propre ligne, au-dessus (décision
+                2026-12-03-statut-ligne-entiere). */}
+            {!side && tagsRow}
             {titleRow}
             {itemSubtitle}
             {/* Sur sa ligne, sous le sous-titre, en gris comme lui : le type de demande et les dates (décision 2026-11-22-reservations-ligne-dates). */}
@@ -438,16 +450,23 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {messageRow}
             {dateRow}
             {/* La note et la phrase mise en avant, quand l'API les sert. */}
-            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon || viewsBeside ? <>{viewsBeside}{viewIcon}</> : null} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
-            {/* À côté d'une image : les pastilles sous le contenu de droite (décision 2026-11-27-pastilles-sous-le-contenu). */}
-            {side && countersRow}
+            {/* À côté d'une image, les vues et les clics vont sur la ligne du bas, avec les compteurs (décision
+                2026-12-03-pastilles-ligne-du-bas). */}
+            <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon || (viewsBeside && !side) ? <>{!side && viewsBeside}{viewIcon}</> : null} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
           </View>
           )}
         </Pressable>
         </>
       )}
-      {/* Ses autres compteurs, en bas de la carte ; à côté d'une image, dans la colonne de droite. */}
+      {/* Ses autres compteurs, en bas de la carte ; à côté d'une image, sur une ligne sous l'image et le texte : les compteurs
+          à gauche, les vues et les clics à droite (décision 2026-12-03-pastilles-ligne-du-bas). */}
       {!side && countersRow}
+      {side && (countersRow || viewsBeside) && (
+        <View style={styles.sideBottom} testID={`${prefix}-side-bottom-${item.id}`}>
+          {countersRow || <View />}
+          {viewsBeside && <View style={styles.sideStats}>{viewsBeside}</View>}
+        </View>
+      )}
       {menu ? (
         menuEntries.length > 0 && (
           // Un seul bouton, trois petits points verticaux, flottant en haut à droite de la photo sur une pastille
@@ -536,6 +555,7 @@ const styles = StyleSheet.create({
   besideMenu: { paddingRight: 32 + Spacing.two },
   sideRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   sideImage: { width: SIDE_IMAGE, height: SIDE_IMAGE, borderRadius: 8 },
+  emptyImage: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   // Plus d'air entre le statut, le titre et la ligne dessous (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideBody: { flex: 1, gap: Spacing.two },
   delete: { padding: Spacing.one },
@@ -550,7 +570,10 @@ const styles = StyleSheet.create({
   // Détachées du contenu au-dessus : l'écart de la carte, plus `Spacing.two` (décision 2026-11-27-pastilles-espace-contenu).
   counters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Spacing.two, marginTop: Spacing.two },
   // Dans la colonne de droite, sous le texte : à gauche comme lui.
-  sideCounters: { justifyContent: 'flex-start' },
+  sideCounters: { justifyContent: 'flex-start', marginTop: 0, flexShrink: 1 },
+  // La ligne du bas d'une carte à image latérale : les compteurs à gauche, les vues et les clics à droite.
+  sideBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
+  sideStats: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginLeft: 'auto' },
   heading: { gap: Spacing.half },
   subtitleLink: { alignSelf: 'flex-start' },
   // Le titre et, à droite, la date.
@@ -561,6 +584,8 @@ const styles = StyleSheet.create({
   message: { fontStyle: 'italic' },
   unreadPill: { minWidth: 24, alignItems: 'center', paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 12 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  // Le statut sur sa ligne, à la hauteur du menu ⋮ (32) qui flotte à droite.
+  sideTags: { minHeight: 32, alignItems: 'center' },
   // Plus d'air entre le statut et le titre, à côté d'une image à gauche (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // La première ligne d'une carte à image latérale : le statut à gauche, à la hauteur du menu ⋮ qui flotte à droite.
   // Sans photo dessous à suivre : à la marge de la carte, près du coin (décision 2026-11-24-mes-partenaires-comme-partenaires).

@@ -258,18 +258,26 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('des pastilles, image à côté, sans « Modifier » ni « Retirer » : sous le contenu de droite (décision 2026-11-27-pastilles-sous-le-contenu)', async () => {
-    // Une carte de « Mes partenaires » lue par un compte qui n'en est pas administrateur.
-    const views = { label: '21 vues', list: 'partner.mine', filter: {} };
-    const members = { label: '3 membres', list: 'partner.members', filter: {}, link: '/partners/7/members' };
-    mockList = list([item('7', { image: 'https://example.test/logo.png', image_layout: 'side', edit: null, delete: null, counter: views, counters: [views, members] })]);
+  it('des pastilles, image à côté : une ligne sous l’image et le texte, les compteurs à gauche, les vues et les clics à droite (décision 2026-12-03-pastilles-ligne-du-bas)', async () => {
+    const unread = { label: '2 messages non lus', list: 'notifications', filter: {} };
+    mockList = list([item('7', {
+      image: 'https://example.test/logo.png', image_layout: 'side', edit: null, delete: null, counters: [unread],
+      views: { count: 63, label: '63 vues', beside_rating: true }, clicks: { count: 0, label: '0 clic', beside_rating: true },
+    })]);
     await renderScreen();
 
-    // Dans la colonne de droite, sous le texte, à gauche ; la carte reste sur une ligne, l'image à côté.
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-7').props.style).flexDirection).toBe('row');
-    expect(within(screen.getByTestId('profile-list-body-7')).getByTestId('profile-list-counters-7')).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-counters-7').props.style).justifyContent).toBe('flex-start');
-    expect(screen.getByTestId('profile-list-counter-7-1')).toHaveTextContent('3 membres');
+    // Hors de la colonne de droite : la carte passe en colonne, la ligne du bas sous l'image et le texte.
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-7').props.style).flexDirection).toBe('column');
+    const bottom = screen.getByTestId('profile-list-side-bottom-7');
+    expect(within(screen.getByTestId('profile-list-body-7')).queryByTestId('profile-list-counters-7')).toBeNull();
+    expect(within(screen.getByTestId('profile-list-body-7')).queryByTestId('profile-list-views-7')).toBeNull();
+    expect(StyleSheet.flatten(bottom.props.style)).toMatchObject({ flexDirection: 'row', justifyContent: 'space-between' });
+    expect(within(bottom).getAllByTestId(/^profile-list-(counter|views|clicks)-7$/).map((node) => node.props.testID)).toEqual([
+      'profile-list-counter-7',
+      'profile-list-views-7',
+      'profile-list-clicks-7',
+    ]);
+    expect(screen.getByTestId('profile-list-counter-7')).toHaveTextContent('2 messages non lus');
   });
 
   it('sans photo : la pastille des demandes en attente sous le titre, pour information (décision 2026-11-21-pastille-sans-lien)', async () => {
@@ -1202,28 +1210,30 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-item-2-photo').props.contentFit).toBe('cover');
     });
 
-    it('l’image en petit à gauche quand l’API le demande ; le statut avant le titre, dans la colonne de droite (décisions 2026-11-24-mes-partenaires-comme-partenaires et 2026-12-03-statut-avant-le-titre)', async () => {
-      mockList = { ...list([item('1', { image: 'https://api.test/logo.png', image_fit: 'contain', image_layout: 'side', tag: { label: 'En validation', tone: 'warning' } })]), menu: true };
+    it('l’image en petit à gauche quand l’API le demande ; le statut seul sur sa ligne, toute la largeur jusqu’au menu flottant (décisions 2026-11-24-mes-partenaires-comme-partenaires et 2026-12-03-statut-ligne-entiere)', async () => {
+      mockList = { ...list([item('1', { image: 'https://api.test/logo.png', image_fit: 'contain', image_layout: 'side', tag: { label: 'En ligne jusqu’au 1 févr. 2027', tone: 'success' } })]), menu: true };
       await renderScreen();
 
       expect(screen.getByTestId('profile-list-item-1-side-photo').props.contentFit).toBe('contain');
       expect(screen.queryByTestId('profile-list-item-1-photo')).toBeNull();
-      // Le statut en tête de la colonne de droite, avant le titre.
-      const body = screen.getByTestId('profile-list-body-1');
-      expect(within(body).getByTestId('profile-list-tags-1')).toHaveTextContent('En validation');
-      expect(within(body).getAllByTestId(/^profile-list-(tags|title)-1$/).map((node) => node.props.testID)).toEqual(['profile-list-tags-1', 'profile-list-title-1']);
-      expect(StyleSheet.flatten(body.props.style).gap).toBe(8);
-      // Le menu ⋮ flotte en haut à droite, par-dessus la carte : le texte ne lui réserve pas de place (décision
-      // 2026-12-03-menu-flottant-partenaires).
+      // Le statut hors de la colonne de droite : sur sa ligne, au-dessus de l'image et du texte.
+      expect(screen.getByTestId('profile-list-body-1')).not.toHaveTextContent('En ligne');
+      expect(screen.getAllByTestId(/^profile-list-(tags|item)-1$/).map((node) => node.props.testID)).toEqual(['profile-list-tags-1', 'profile-list-item-1']);
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style).flexDirection).toBe('column');
+      // À la hauteur du menu ⋮ (32), qui flotte à droite : le statut s'arrête avant lui ; le texte, dessous, a toute la largeur.
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-tags-1').props.style)).toMatchObject({ minHeight: 32, alignItems: 'center', paddingRight: 40 });
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-menu-1').props.style)).toMatchObject({ position: 'absolute', top: 8, right: 8 });
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-item-1').props.style).paddingRight).toBeUndefined();
     });
 
-    it('sans image, la place de l’image à gauche reste réservée', async () => {
+    it('sans image, un cadre gris et une icône d’image vide à sa place (décision 2026-12-03-logo-vide-icone)', async () => {
       mockList = list([item('1', { image: null, image_layout: 'side' })]);
       await renderScreen();
 
-      expect(screen.getByTestId('profile-list-item-1-side-empty')).toBeTruthy();
+      // Décoratif : caché aux lecteurs d'écran, qui lisent le nom.
+      const empty = screen.getByTestId('profile-list-item-1-side-empty', { includeHiddenElements: true });
+      expect(StyleSheet.flatten(empty.props.style)).toMatchObject({ borderWidth: 1 });
+      expect(StyleSheet.flatten(empty.props.style).backgroundColor).toBeUndefined();
     });
 
     it('le sous-titre coupé au nombre de lignes demandé par l’API (décision 2026-11-24-mes-partenaires-cartes)', async () => {

@@ -74,7 +74,8 @@ export type AppNotification = {
 };
 
 /** L'en-tête de la page d'une notification : un titre, en lien vers `link` s'il y en a un, et un sous-titre. */
-export type NotificationHeading = { title: string; subtitle: string | null; link: string | null };
+/** `tag` : le statut d'un partenaire, sous le titre de la barre, pour ses comptes (décision 2026-12-03-statut-sous-le-titre). */
+export type NotificationHeading = { title: string; subtitle: string | null; link: string | null; tag?: StatusTagValue | null };
 
 /** Une demande, en léger : son offre et ses lignes à afficher. */
 export type NotificationBooking = {

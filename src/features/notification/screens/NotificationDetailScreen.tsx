@@ -141,6 +141,8 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   // L'heure seule le jour même (décision 2026-11-20-suivi-conversation).
   // La date complète, formatée par le serveur (décision 2026-11-25-dates-formatees-serveur).
   const date = notification?.stamp ?? null;
+  // Une réponse d'une autre forme : pas de pastille plutôt qu'une erreur.
+  const headingTag = notification?.heading?.tag && typeof notification.heading.tag.label === 'string' ? notification.heading.tag : null;
 
   return (
     <ThemedView style={styles.container}>
@@ -165,8 +167,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
               ) : null
             }
           />
-          {/* Menu ouvert : un toucher ailleurs le ferme. */}
-          {menuOpen && <Pressable style={StyleSheet.absoluteFill} accessibilityElementsHidden onPress={() => setMenuOpen(false)} testID="notification-detail-menu-backdrop" />}
+          {/* Menu ouvert : un toucher ailleurs le ferme, géré par le menu lui-même (décision 2026-12-03-menu-se-ferme-partout). */}
           {query.isPending ? (
             <View style={styles.center}>
               <ActivityIndicator testID="notification-detail-loading" />
@@ -187,8 +188,15 @@ export function NotificationDetailScreen({ id }: { id: string }) {
               {/* En tête, fixés au-dessus des messages, les encadrés servis : le récapitulatif d'une demande (décision
                   2026-12-02-recapitulatif-demande), la gestion d'un partenaire ; la page s'ouvre sur le dernier message, ils
                   restent visibles (décision 2026-12-03-encadre-fixe-en-haut). */}
-              {(notification.boxes ?? []).some((box) => box.position === 'top') && (
+              {/* Le statut servi (un partenaire, pour ses comptes), fixé en tête du contenu au-dessus des messages (décision
+                  2026-12-03-statut-fixe-en-tete). */}
+              {(headingTag || (notification.boxes ?? []).some((box) => box.position === 'top')) && (
                 <View style={[styles.fixedTop, { maxWidth: MaxContentWidth / 2 }]} testID="notification-detail-fixed-top">
+                  {headingTag && (
+                    <View style={styles.headingTag} testID="notification-detail-heading-tag-row">
+                      <StatusTag tag={headingTag} testID="notification-detail-heading-tag" />
+                    </View>
+                  )}
                   <DetailBoxes boxes={notification.boxes ?? []} position="top" />
                 </View>
               )}
@@ -355,6 +363,8 @@ const styles = StyleSheet.create({
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
   // Les encadrés fixés en haut : la largeur et les marges du fil, sans marge dessous (le fil a la sienne).
   fixedTop: { width: '100%', alignSelf: 'center', paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
+  // La pastille à sa largeur, centrée (décision 2026-12-03-statut-fixe-en-tete).
+  headingTag: { flexDirection: 'row', justifyContent: 'center' },
   date: { textAlign: 'right' },
   // Les panneaux du menu (« Info », les lignes) : à leur taille maximale (décision 2026-11-27-info-taille-maximale), ils
   // défilent s'ils dépassent.

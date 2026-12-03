@@ -1,5 +1,6 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ERROR_COLOR } from '@/shared/theme/colors';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -30,24 +31,44 @@ type Props = {
  * 2026-11-27-notification-menu-info) : un seul bouton, trois petits points verticaux sur une pastille ronde lisible sur
  * n'importe quel fond ; ouvert, ses entrées flottent dessous, alignées à droite. Toucher une entrée ferme le menu puis
  * l'exécute. Les cartes d'une liste et la page d'une notification s'en servent.
+ *
+ * Ouvert, ses entrées sont posées par-dessus tout l'écran, sur un fond transparent : un toucher n'importe où ailleurs
+ * (la barre du haut, la barre du bas, un bouton, le contenu) le ferme sans rien déclencher, sur tous les écrans
+ * (décision 2026-12-03-menu-se-ferme-partout).
  */
 export function DropdownMenu({ entries, open, onOpenChange, accessibilityLabel, style, testID }: Props) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const anchor = useRef<ComponentRef<typeof View>>(null);
+  // La place du bouton à l'écran, mesurée à l'ouverture : les entrées s'ouvrent dessous, alignées à sa droite.
+  const [place, setPlace] = useState<{ top: number; right: number } | null>(null);
+
+  function toggle() {
+    if (open) {
+      onOpenChange(false);
+
+      return;
+    }
+    anchor.current?.measureInWindow((x: number, y: number, w: number, h: number) => setPlace({ top: y + h + Spacing.two, right: Math.max(0, width - (x + w)) }));
+    onOpenChange(true);
+  }
 
   return (
-    <View style={[styles.menu, style]} testID={testID}>
+    <View ref={anchor} style={[styles.menu, style]} testID={testID} collapsable={false}>
       <Pressable
         testID={`${testID}-toggle`}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={accessibilityLabel}
         hitSlop={Spacing.one}
-        onPress={() => onOpenChange(!open)}
+        onPress={toggle}
         style={({ pressed }) => [styles.toggle, { backgroundColor: theme.background, shadowColor: theme.text }, pressed && styles.pressed]}>
         <SymbolView name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={20} tintColor={theme.text} style={styles.vertical} />
       </Pressable>
-      {open && (
-        <View style={[styles.list, { borderColor: theme.backgroundSelected, backgroundColor: theme.background, shadowColor: theme.text }]} testID={`${testID}-list`}>
+      <Modal visible={open} transparent animationType="none" onRequestClose={() => onOpenChange(false)} supportedOrientations={['portrait', 'landscape']}>
+        {/* Toucher ailleurs ferme le menu, et rien d'autre. */}
+        <Pressable style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={() => onOpenChange(false)} testID={`${testID}-backdrop`} />
+        <View style={[styles.list, place ?? styles.unplaced, { borderColor: theme.backgroundSelected, backgroundColor: theme.background, shadowColor: theme.text }]} testID={`${testID}-list`}>
           {entries.map((entry) => (
             <Pressable
               key={entry.key}
@@ -64,7 +85,7 @@ export function DropdownMenu({ entries, open, onOpenChange, accessibilityLabel, 
             </Pressable>
           ))}
         </View>
-      )}
+      </Modal>
     </View>
   );
 }
@@ -87,8 +108,6 @@ const styles = StyleSheet.create({
   vertical: { transform: [{ rotate: '90deg' }] },
   list: {
     position: 'absolute',
-    right: 0,
-    top: 40,
     minWidth: 180,
     borderWidth: 1,
     borderRadius: 8,
@@ -101,4 +120,6 @@ const styles = StyleSheet.create({
   entry: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   danger: { color: ERROR_COLOR },
   pressed: { opacity: 0.6 },
+  // Avant la mesure (un écran qui ne la donne pas) : en haut à droite.
+  unplaced: { top: 40, right: Spacing.three },
 });

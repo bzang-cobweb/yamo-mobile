@@ -263,6 +263,21 @@ describe('NotificationDetailScreen', () => {
     expect(within(scroll).getByTestId('notification-detail-box-0-title')).toHaveTextContent('Votre avis');
   });
 
+  it('le statut servi, fixé en tête du contenu au-dessus des messages, pas dans la barre (décision 2026-12-03-statut-fixe-en-tete)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      heading: { title: 'Meubles Akwa', subtitle: null, link: '/partners/10', tag: { label: 'En ligne, expire dans 5 jours', tone: 'success' } },
+    });
+    await show();
+
+    const fixed = await screen.findByTestId('notification-detail-fixed-top');
+    expect(within(fixed).getByTestId('notification-detail-heading-tag')).toHaveTextContent('En ligne, expire dans 5 jours');
+    // Centrée.
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-heading-tag-row').props.style)).toMatchObject({ justifyContent: 'center' });
+    expect(within(screen.getByTestId('back-header')).queryByTestId('notification-detail-heading-tag')).toBeNull();
+    expect(within(screen.getByTestId('notification-detail-scroll')).queryByTestId('notification-detail-heading-tag')).toBeNull();
+  });
+
   it('sans encadré du haut : pas de zone fixe', async () => {
     await show();
 
