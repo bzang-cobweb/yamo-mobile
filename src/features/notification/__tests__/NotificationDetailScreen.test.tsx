@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert, StyleSheet } from 'react-native';
 
 import { currentToast } from '@/shared/components/Toast';
@@ -244,6 +244,30 @@ describe('NotificationDetailScreen', () => {
     await fireEvent.press(screen.getByTestId('notification-detail-menu-toggle'));
     await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
     expect(screen.getByTestId('notification-detail-info-header')).toHaveTextContent('Détails');
+  });
+
+  it('les encadrés du haut sont fixés au-dessus des messages, hors du défilement ; ceux du bas sous la conversation (décision 2026-12-03-encadre-fixe-en-haut)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      boxes: [
+        { position: 'top', tag: { label: 'En ligne', tone: 'success' }, title: '84 vues · 0 clic', text: 'Affiché jusqu’au 23 février 2027' },
+        { title: 'Votre avis', text: 'Très bien.' },
+      ],
+    });
+    await show();
+
+    const scroll = await screen.findByTestId('notification-detail-scroll');
+    const fixed = screen.getByTestId('notification-detail-fixed-top');
+    expect(within(fixed).getByTestId('notification-detail-box-top-0-title')).toHaveTextContent('84 vues · 0 clic');
+    expect(within(scroll).queryByTestId('notification-detail-boxes-top')).toBeNull();
+    expect(within(scroll).getByTestId('notification-detail-box-0-title')).toHaveTextContent('Votre avis');
+  });
+
+  it('sans encadré du haut : pas de zone fixe', async () => {
+    await show();
+
+    await screen.findByTestId('notification-detail-scroll');
+    expect(screen.queryByTestId('notification-detail-fixed-top')).toBeNull();
   });
 
   it('sans menu servi : pas de bouton ⋮', async () => {

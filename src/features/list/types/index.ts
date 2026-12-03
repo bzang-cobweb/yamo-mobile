@@ -83,6 +83,8 @@ export type ListItem = {
   views?: Views | null;
   /** Les membres qui l'ont gardée dans une liste : un cœur et le nombre, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris). */
   saves?: Views | null;
+  /** Les clics sur son lien, une main et le nombre (décision 2026-12-03-mes-partenaires-clics). */
+  clicks?: Views | null;
   /** Un œil « Voir » à droite des étoiles, qui ouvre cet écran (la fiche de l'offre, « Mes réservations », décision 2026-11-27-reservations-oeil-voir). */
   view_link?: string | null;
   /** Les étoiles ouvrent ce panneau, titré `label` (les avis de l'offre, décision 2026-11-27-reservations-oeil-voir). */

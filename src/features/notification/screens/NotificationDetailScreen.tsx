@@ -184,6 +184,14 @@ export function NotificationDetailScreen({ id }: { id: string }) {
             // Plus de zone fixe en haut (décision 2026-11-27-detail-sans-zone-fixe) : l'en-tête, la pastille, le texte et
             // les lignes sont dans « Info » ; la page n'est que le fil.
             <>
+              {/* En tête, fixés au-dessus des messages, les encadrés servis : le récapitulatif d'une demande (décision
+                  2026-12-02-recapitulatif-demande), la gestion d'un partenaire ; la page s'ouvre sur le dernier message, ils
+                  restent visibles (décision 2026-12-03-encadre-fixe-en-haut). */}
+              {(notification.boxes ?? []).some((box) => box.position === 'top') && (
+                <View style={[styles.fixedTop, { maxWidth: MaxContentWidth / 2 }]} testID="notification-detail-fixed-top">
+                  <DetailBoxes boxes={notification.boxes ?? []} position="top" />
+                </View>
+              )}
               {/* Sans marge ajoutée par iOS en haut du contenu. */}
               <ScrollView
                 ref={scroll}
@@ -201,8 +209,6 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                   steps.current = stepCount;
                 }}
                 testID="notification-detail-scroll">
-                {/* En tête, le récapitulatif servi (décision 2026-12-02-recapitulatif-demande). */}
-                <DetailBoxes boxes={notification.boxes ?? []} position="top" />
                 {(notification.history ?? []).length > 0 ? (
                   <NotificationConversation steps={notification.history ?? []} onOpen={go} />
                 ) : (
@@ -347,6 +353,8 @@ const styles = StyleSheet.create({
   // La pastille du statut, en tête du panneau « Info », centrée.
   tagRow: { flexDirection: 'row', justifyContent: 'center' },
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
+  // Les encadrés fixés en haut : la largeur et les marges du fil, sans marge dessous (le fil a la sienne).
+  fixedTop: { width: '100%', alignSelf: 'center', paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
   date: { textAlign: 'right' },
   // Les panneaux du menu (« Info », les lignes) : à leur taille maximale (décision 2026-11-27-info-taille-maximale), ils
   // défilent s'ils dépassent.

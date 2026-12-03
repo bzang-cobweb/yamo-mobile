@@ -1039,6 +1039,23 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       }
     });
 
+    it('les clics en pastille après les vues, une main et le nombre (décision 2026-12-03-mes-partenaires-clics)', async () => {
+      mockList = list([
+        item('1', {
+          image: 'https://api.test/logo.png',
+          image_layout: 'side',
+          views: { count: 63, label: '63 vues', beside_rating: true },
+          clicks: { count: 3, label: '3 clics', beside_rating: true },
+        }),
+      ], { create: null });
+      await renderScreen();
+
+      expect(screen.getAllByTestId(/^profile-list-(views|clicks)-1$/).map((node) => node.props.testID)).toEqual(['profile-list-views-1', 'profile-list-clicks-1']);
+      expect(screen.getByTestId('profile-list-clicks-1').props.accessibilityLabel).toBe('3 clics');
+      expect(screen.getByTestId('profile-list-clicks-1-count')).toHaveTextContent('3');
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-clicks-1').props.style)).toMatchObject({ borderRadius: 10 });
+    });
+
     it('un compteur coloré servi « en bas » : avec les autres en bas de la carte, et le statut reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte)', async () => {
       mockList = list([
         item('1', {
@@ -1185,21 +1202,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-item-2-photo').props.contentFit).toBe('cover');
     });
 
-    it('l’image en petit à gauche quand l’API le demande ; le statut seul sur la première ligne, le menu à droite (décisions 2026-11-24-mes-partenaires-comme-partenaires et 2026-11-27-statut-premiere-ligne)', async () => {
+    it('l’image en petit à gauche quand l’API le demande ; le statut avant le titre, dans la colonne de droite (décisions 2026-11-24-mes-partenaires-comme-partenaires et 2026-12-03-statut-avant-le-titre)', async () => {
       mockList = { ...list([item('1', { image: 'https://api.test/logo.png', image_fit: 'contain', image_layout: 'side', tag: { label: 'En validation', tone: 'warning' } })]), menu: true };
       await renderScreen();
 
       expect(screen.getByTestId('profile-list-item-1-side-photo').props.contentFit).toBe('contain');
       expect(screen.queryByTestId('profile-list-item-1-photo')).toBeNull();
-      // Le statut n'est plus dans la colonne de droite : sur sa ligne, au-dessus de l'image et du texte.
-      expect(screen.getByTestId('profile-list-body-1')).not.toHaveTextContent('En validation');
-      expect(within(screen.getByTestId('profile-list-item-1')).queryByTestId('profile-list-tags-1')).toBeNull();
-      expect(screen.getAllByTestId(/^profile-list-(tags|item)-1$/).map((node) => node.props.testID)).toEqual(['profile-list-tags-1', 'profile-list-item-1']);
-      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style).flexDirection).toBe('column');
-      // À la hauteur du menu ⋮ (32), qui flotte à droite.
-      expect(StyleSheet.flatten(screen.getByTestId('profile-list-tags-1').props.style)).toMatchObject({ minHeight: 32, alignItems: 'center' });
-      expect(StyleSheet.flatten(screen.getByTestId('profile-list-body-1').props.style).gap).toBe(8);
-      expect(StyleSheet.flatten(screen.getByTestId('profile-list-menu-1').props.style)).toMatchObject({ top: 8, right: 8 });
+      // Le statut en tête de la colonne de droite, avant le titre.
+      const body = screen.getByTestId('profile-list-body-1');
+      expect(within(body).getByTestId('profile-list-tags-1')).toHaveTextContent('En validation');
+      expect(within(body).getAllByTestId(/^profile-list-(tags|title)-1$/).map((node) => node.props.testID)).toEqual(['profile-list-tags-1', 'profile-list-title-1']);
+      expect(StyleSheet.flatten(body.props.style).gap).toBe(8);
+      // Le menu ⋮ flotte en haut à droite, par-dessus la carte : le texte ne lui réserve pas de place (décision
+      // 2026-12-03-menu-flottant-partenaires).
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-menu-1').props.style)).toMatchObject({ position: 'absolute', top: 8, right: 8 });
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-item-1').props.style).paddingRight).toBeUndefined();
     });
 
     it('sans image, la place de l’image à gauche reste réservée', async () => {

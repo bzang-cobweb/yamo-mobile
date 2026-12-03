@@ -56,7 +56,7 @@ export function DetailBoxes({ boxes, position = 'bottom' }: { boxes: Notificatio
 
 const styles = StyleSheet.create({
   list: { gap: Spacing.two, marginTop: Spacing.three },
-  top: { marginTop: 0, marginBottom: Spacing.three },
+  top: { marginTop: 0 },
   tagRow: { flexDirection: 'row' },
   box: { borderWidth: 1, borderRadius: 12, padding: Spacing.three, gap: Spacing.one },
   rating: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

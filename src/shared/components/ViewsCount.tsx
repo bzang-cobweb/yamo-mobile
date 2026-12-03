@@ -26,7 +26,8 @@ export function ViewsCount({
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
   /** `heart` : les membres qui l'ont gardée dans une liste (« Mes offres », décision 2026-12-02-mes-offres-avis-favoris). */
-  icon?: 'eye' | 'heart';
+  /** `tap` : les clics sur son lien (« Mes partenaires », décision 2026-12-03-mes-partenaires-clics). */
+  icon?: 'eye' | 'heart' | 'tap';
   /** En pastille, sur un fond gris clair, comme une étiquette (« Mes offres », demande du 2026-12-02). */
   pill?: boolean;
 }) {
@@ -40,7 +41,7 @@ export function ViewsCount({
   return (
     <View style={[styles.row, pill && [STAT_PILL, { backgroundColor: theme.backgroundElement }], style]} accessible accessibilityLabel={views.label} testID={testID}>
       <SymbolView
-        name={icon === 'heart' ? { ios: 'heart', android: 'favorite_border', web: 'favorite_border' } : { ios: 'eye', android: 'visibility', web: 'visibility' }}
+        name={ICONS[icon]}
         tintColor={theme.textSecondary}
         size={compact ? 13 : 16}
       />
@@ -50,6 +51,12 @@ export function ViewsCount({
     </View>
   );
 }
+
+const ICONS = {
+  eye: { ios: 'eye', android: 'visibility', web: 'visibility' },
+  heart: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' },
+  tap: { ios: 'hand.tap', android: 'touch_app', web: 'touch_app' },
+} as const;
 
 /** Une statistique en pastille (la note, les vues, les favoris de « Mes offres ») : la forme des étiquettes de statut. */
 export const STAT_PILL = { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 10 } as const;

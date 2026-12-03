@@ -197,7 +197,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const plainTag = item.tag && !tagOnImage ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   const tagsRow = (plainTag || badge) && (
-    <View style={[styles.tags, side && styles.sideTags]} testID={`${prefix}-tags-${item.id}`}>
+    <View style={styles.tags} testID={`${prefix}-tags-${item.id}`}>
       {plainTag && <StatusTag tag={plainTag} testID={`${prefix}-tag-${item.id}`} />}
       {badge && <StatusTag tag={badge} testID={`${prefix}-badge-${item.id}`} />}
     </View>
@@ -206,11 +206,13 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Les vues à droite des étoiles quand l'API le demande, sinon sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
   // En pastille, avec ou sans note (décision 2026-12-02-pastilles-sans-note).
   const viewsBeside =
-    item.views?.beside_rating || item.saves?.beside_rating ? (
+    item.views?.beside_rating || item.saves?.beside_rating || item.clicks?.beside_rating ? (
       <>
         {item.views?.beside_rating && <ViewsCount views={item.views} pill testID={`${prefix}-views-${item.id}`} />}
         {/* Les membres qui l'ont gardée, après les vues (décision 2026-12-02-mes-offres-avis-favoris). */}
         {item.saves?.beside_rating && <ViewsCount views={item.saves} icon="heart" pill testID={`${prefix}-saves-${item.id}`} />}
+        {/* Les clics sur son lien, après les vues (décision 2026-12-03-mes-partenaires-clics). */}
+        {item.clicks?.beside_rating && <ViewsCount views={item.clicks} icon="tap" pill testID={`${prefix}-clicks-${item.id}`} />}
       </>
     ) : null;
   const viewsOwnLine = item.views && !item.views.beside_rating ? item.views : null;
@@ -269,8 +271,6 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
    * - des boutons pleine largeur (le calendrier) : sous la date, ligne par ligne (décision 2026-11-22-calendrier-boutons-sous-la-date) ;
    * - des pastilles pour information (« 12 vues », « 3 membres ») sans image à côté : sous le contenu, jamais à côté ; à
    *   côté d'une image, elles sont dans la colonne de droite (décision 2026-11-27-pastilles-sous-le-contenu) ;
-   * - à côté d'une image, le statut : seul sur la première ligne, au-dessus de l'image et du texte (décision
-   *   2026-11-27-statut-premiere-ligne).
    */
   function isStacked(): boolean {
     if (hasPhoto && !side) {
@@ -288,10 +288,6 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     // Plus de deux boutons : à côté du texte, ils lui prendraient toute la place ; ils passent dessous (décision
     // 2026-11-29-cartes-boutons-sous-le-texte).
     if ((item.actions?.length ?? 0) > MAX_INLINE_ACTIONS) {
-      return true;
-    }
-    // À côté d'une image, le statut sur la première ligne, au-dessus (décision 2026-11-27-statut-premiere-ligne).
-    if (side && tagsRow) {
       return true;
     }
 
@@ -398,9 +394,6 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         </View>
       ) : (
         <>
-        {/* À côté d'une image : le statut seul sur la première ligne, à gauche ; le menu flotte à droite (décision
-            2026-11-27-statut-premiere-ligne). */}
-        {side && tagsRow}
         <Pressable
           testID={`${prefix}-item-${item.id}`}
           accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
@@ -428,7 +421,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
           <View style={side ? styles.sideBody : hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
-            {!side && tagsRow}
+            {/* Le statut avant le titre ; à côté d'une image, en tête de la colonne de droite (décision
+                2026-12-03-statut-avant-le-titre). */}
+            {tagsRow}
             {titleRow}
             {itemSubtitle}
             {/* Sur sa ligne, sous le sous-titre, en gris comme lui : le type de demande et les dates (décision 2026-11-22-reservations-ligne-dates). */}
@@ -568,7 +563,6 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   // Plus d'air entre le statut et le titre, à côté d'une image à gauche (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // La première ligne d'une carte à image latérale : le statut à gauche, à la hauteur du menu ⋮ qui flotte à droite.
-  sideTags: { minHeight: 32, alignItems: 'center' },
   // Sans photo dessous à suivre : à la marge de la carte, près du coin (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideMenu: { top: CARD_PADDING, right: CARD_PADDING },
   counter: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one, borderRadius: 12 },
