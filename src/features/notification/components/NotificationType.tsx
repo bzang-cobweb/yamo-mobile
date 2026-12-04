@@ -5,16 +5,14 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
 /**
- * Le type d'une notification en gras (« Demande de logement ») et, en haut à droite,
- * la pastille du statut réel de la demande (« En attente »), sur toutes ses vues : la
- * carte, sa page, le calendrier de l'offre (décisions 2026-11-20-type-et-statut et
- * 2026-11-20-statut-en-haut-a-droite).
+ * Le type d'une notification en gras (« Demande de séjour », « Abonnement ») et, juste après, la pastille de son
+ * statut (« En attente »), sur la carte (décisions 2026-11-20-type-et-statut et 2026-12-04-statut-apres-le-titre) ; elle
+ * passe à la ligne si la place manque.
  */
 export function NotificationType({ type, tag, testID }: { type: string; tag: StatusTagValue | null | undefined; testID: string }) {
   return (
-    <View style={styles.row}>
-      {/* Toujours là, même vide : la pastille reste à droite. */}
-      <ThemedText type="smallBold" style={styles.type} testID={`${testID}-type`}>
+    <View style={styles.row} testID={`${testID}-type-row`}>
+      <ThemedText type="smallBold" testID={`${testID}-type`}>
         {type}
       </ThemedText>
       {tag && <StatusTag tag={tag} testID={`${testID}-tag`} />}
@@ -23,6 +21,5 @@ export function NotificationType({ type, tag, testID }: { type: string; tag: Sta
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Spacing.two },
-  type: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
 });

@@ -140,12 +140,14 @@ export function NotificationsScreen({
         <NotificationType type={item.title} tag={item.tag} testID={`notification-${item.id}`} />
         {/* Le nom de qui envoie, sauf si c'est nous, avant le texte : il ouvre sa page (décisions
             2026-11-22-carte-notification-lien-expediteur et 2026-11-26-carte-expediteur-avant-texte). */}
+        {/* Sans page (« Administrateur », un compte du back-office) : un texte, pas un lien ; toucher ouvre la carte
+            (décision 2026-12-04-acteur-sans-lien). */}
         {sender && (
           <ThemedText
             type="smallBold"
-            accessibilityRole="link"
-            onPress={() => open(item, sender.link)}
-            style={[styles.sender, { color: theme.primary }]}
+            accessibilityRole={sender.link ? 'link' : undefined}
+            onPress={sender.link ? () => open(item, sender.link) : undefined}
+            style={[styles.sender, sender.link ? { color: theme.primary } : null]}
             testID={`notification-${item.id}-actor`}>
             {sender.name}
           </ThemedText>

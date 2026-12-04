@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import type { FormFieldDefinition } from '@/features/form/types';
 import { resetFilters, setFilterValues } from '@/features/list/utils/filters';
@@ -92,6 +93,19 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
     expect(screen.queryByTestId('notification-m-message')).toBeNull();
   });
 
+  it('un auteur sans page (« Administrateur ») : un texte, pas un lien (décision 2026-12-04-acteur-sans-lien)', async () => {
+    jest.mocked(notificationService.list).mockResolvedValue({
+      ...PAGE,
+      items: [{ id: 'z', title: 'Abonnement', tag: { label: 'Validé', tone: 'success' }, body: 'Paiement reçu.', summary: null, message: null, actor: { id: '2', name: 'Administrateur', initials: 'A', photo: null, online: false, link: '' }, link: null, links: [], text_links: [], link_label: null, read: true, created_at: '2026-01-02T10:00:00Z' }],
+    });
+    await show();
+
+    const actor = await screen.findByTestId('notification-z-actor');
+    expect(actor).toHaveTextContent('Administrateur');
+    expect(actor.props.accessibilityRole).toBeUndefined();
+    expect(actor.props.onPress).toBeUndefined();
+  });
+
   it('un filtre imposé (« Notifications » de la barre de « Mes offres ») part avec chaque demande (décision 2026-12-02-barre-mes-offres)', async () => {
     await show(false, { filtersName: 'offer.mine:notifications', fixedFilter: { my_offers: '1' } });
 
@@ -110,9 +124,11 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
     await show();
 
     expect(await screen.findByTestId('notification-a-type')).toBeTruthy();
-    // La pastille du statut de nouveau sur la carte, en haut à droite (décision 2026-11-26-carte-notification-statut) ;
-    // aucune sans statut.
+    // La pastille du statut sur la carte, juste après le titre (décisions 2026-11-26-carte-notification-statut et
+    // 2026-12-04-statut-apres-le-titre) ; aucune sans statut.
     expect(screen.getByTestId('notification-a-tag')).toHaveTextContent('En attente');
+    expect(StyleSheet.flatten(screen.getByTestId('notification-a-type-row').props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-a-type-row').props.style).justifyContent).toBeUndefined();
     // Le type en gras, sur chaque notification.
     expect(screen.getByTestId('notification-a-type')).toHaveTextContent('Nouvelle demande');
     expect(screen.getByTestId('notification-b-type')).toHaveTextContent('Demande de logement');

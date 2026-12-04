@@ -46,8 +46,9 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
               ) : step.actor && (
                 <ThemedText
                   type="smallBold"
-                  accessibilityRole="link"
-                  onPress={() => step.actor && onOpen(step.actor.link)}
+                  // Sans page (« Administrateur ») : un texte, pas un lien (décision 2026-12-04-acteur-sans-lien).
+                  accessibilityRole={step.actor.link ? 'link' : undefined}
+                  onPress={step.actor.link ? () => step.actor && onOpen(step.actor.link) : undefined}
                   // Le lien sur le nom seul (décision 2026-11-22-liens-sur-le-texte).
                   style={styles.actor}
                   testID={`notification-history-${index}-actor`}>
