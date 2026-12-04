@@ -277,8 +277,9 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                     {notification.heading.subtitle}
                   </ThemedText>
                 )}
-                {/* Sans en-tête, le texte de la notification, sans le nom de qui agit (décision 2026-11-20-titre-demande). */}
-                {!notification.heading && (
+                {/* Sans en-tête, le texte de la notification, sans le nom de qui agit (décision 2026-11-20-titre-demande) ;
+                    avec, quand le serveur le demande (un abonnement, décision 2026-12-04-info-texte-abonnement). */}
+                {(!notification.heading || notification.info_text) && (
                   <NotificationText
                     type="default"
                     body={notification.summary ?? notification.body}

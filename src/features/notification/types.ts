@@ -71,6 +71,8 @@ export type AppNotification = {
    * module Offer (décision 2026-11-20-notification-generique) ; absent sinon.
    */
   booking?: NotificationBooking | null;
+  /** Le texte dans « Info » même sous un en-tête (un abonnement, décision 2026-12-04-info-texte-abonnement). */
+  info_text?: boolean;
 };
 
 /** L'en-tête de la page d'une notification : un titre, en lien vers `link` s'il y en a un, et un sous-titre. */

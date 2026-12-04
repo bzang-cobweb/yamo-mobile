@@ -536,6 +536,24 @@ describe('NotificationDetailScreen', () => {
     expect(screen.queryByTestId('notification-detail-info-line-member')).toBeNull();
   });
 
+  it('un en-tête et le texte demandé par le serveur : le texte sous le titre (décision 2026-12-04-info-texte-abonnement)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      heading: { title: 'Studio meublé à Akwa', subtitle: null, link: '/offers/3' },
+      booking: undefined,
+      body: 'Abonnement : 3 mois · 13 500 FCFA\n\nPayez par Orange Money ou MTN MoMo.',
+      summary: null,
+      info_text: true,
+    });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
+    expect(screen.getByTestId('notification-detail-info-title')).toHaveTextContent('Studio meublé à Akwa');
+    expect(screen.getByTestId('notification-detail-text')).toHaveTextContent(/Abonnement\s:\s3 mois · 13\s500 FCFA/);
+    expect(screen.getByTestId('notification-detail-text')).toHaveTextContent(/Payez par Orange Money ou MTN MoMo\.$/);
+  });
+
   it('le bouton du bas ouvre son écran', async () => {
     await show();
 
