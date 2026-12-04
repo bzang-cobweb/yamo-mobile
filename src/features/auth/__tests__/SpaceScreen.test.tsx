@@ -60,7 +60,7 @@ describe('SpaceScreen', () => {
     ]);
     expect(mockRefetch).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('profile-link-favorites'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/lists/[list]', params: { list: 'offer.wishlists' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'offer.wishlists' } });
   });
 
   it('un indicateur tant que le menu n’est pas arrivé', async () => {

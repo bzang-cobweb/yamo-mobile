@@ -34,7 +34,7 @@ import { verifyByCode } from '../utils/code-page';
 import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
 
 /**
- * Écran de toute liste du profil (`/profile/lists/[list]`), sans la connaître
+ * Écran de toute liste du profil (`/lists/[list]`), sans la connaître
  * d'avance (décision 2026-11-18-adresses-liste-generique) : l'API en donne le
  * titre, affiché dans l'en-tête, le texte d'une liste vide, le bouton de
  * création et les items.

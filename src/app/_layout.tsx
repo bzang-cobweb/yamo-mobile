@@ -106,7 +106,9 @@ function RootNavigator() {
             <Stack.Screen name="profile/page/[form]" />
             {/* Un sous-menu du profil (décision 2026-11-27-menu-profil-icones-sous-menus). */}
             <Stack.Screen name="profile/menu/[menu]" />
-            {/* Une liste du profil, par-dessus les onglets, sans menu du bas (décision 2026-11-19-contrat-reservations-logements-profil). */}
+            {/* Une liste servie, par-dessus les onglets, sans menu du bas (décisions 2026-11-19-contrat-reservations-logements-profil
+                et 2026-12-04-chemin-lists) ; l'ancien chemin reste pour les liens déjà envoyés. */}
+            <Stack.Screen name="lists/[list]" />
             <Stack.Screen name="profile/lists/[list]" />
             {/* Une liste de favoris ouverte (décision 2026-11-27-listes-de-favoris). */}
             <Stack.Screen name="wishlists/[id]" />

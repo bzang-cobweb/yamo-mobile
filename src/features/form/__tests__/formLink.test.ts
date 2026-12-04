@@ -11,6 +11,7 @@ describe('formLink (décision 2026-11-26-formulaires-en-panneau)', () => {
   it("ne reconnaît pas les autres liens", () => {
     expect(formLink('/offers/5/review')).toBeNull();
     expect(formLink('/profile/lists/addresses')).toBeNull();
+    expect(formLink('/lists/addresses')).toBeNull();
     expect(formLink('/profile')).toBeNull();
   });
 });

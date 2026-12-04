@@ -19,7 +19,7 @@ import { useProfileMenu } from '../hooks/useProfileMenu';
  * téléphone (format international) selon les canaux de l'application, menu de
  * ses formulaires et sous-menus, déconnexion. Le menu (liens, ordre, icônes,
  * libellés, formulaires, listes) est servi par l'API, qui le définit ; chaque
- * lien ouvre `/profile/[form]` ou `/profile/lists/[list]`. Le menu se recharge à chaque retour sur le profil. Un
+ * lien ouvre `/profile/[form]` ou `/lists/[list]`. Le menu se recharge à chaque retour sur le profil. Un
  * formulaire enregistré revient ici avec le message de confirmation de l'API.
  */
 export function ProfileScreen() {

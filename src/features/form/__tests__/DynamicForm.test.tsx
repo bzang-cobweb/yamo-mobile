@@ -238,10 +238,10 @@ describe('DynamicForm', () => {
     expect(notice).toHaveTextContent('2 autres visites sont demandées ce jour-là.');
     expect(screen.getByTestId('form-subtitle')).toHaveTextContent('Marie Curie · du 3 déc. 2026 au 6 déc. 2026');
     const tree = JSON.stringify(screen.toJSON());
-    // La description entre le sous-titre et la note (décision 2026-11-22-formulaire-description).
+    // La note entre le sous-titre et la description (décision 2026-12-04-note-avant-description).
     expect(screen.getByTestId('form-description')).toHaveTextContent('Studio meublé à Bonanjo');
-    expect(tree.indexOf('"form-subtitle"')).toBeLessThan(tree.indexOf('"form-description"'));
-    expect(tree.indexOf('"form-description"')).toBeLessThan(tree.indexOf('"form-notice"'));
+    expect(tree.indexOf('"form-subtitle"')).toBeLessThan(tree.indexOf('"form-notice"'));
+    expect(tree.indexOf('"form-notice"')).toBeLessThan(tree.indexOf('"form-description"'));
   });
 
   it('avec un titre de navigation : le titre en gras en tête du contenu, le sous-titre en gris (décision 2026-11-22-formulaire-titre-navigation)', async () => {

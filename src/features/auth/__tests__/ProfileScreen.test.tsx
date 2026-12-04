@@ -156,7 +156,7 @@ describe('ProfileScreen', () => {
 
     await fireEvent.press(screen.getByTestId('profile-link-addresses'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/lists/[list]', params: { list: 'auth.addresses' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'auth.addresses' } });
   });
 
   it('une seule liste, sans titre de groupe, dans l’ordre servi (décision 2026-11-21-menu-profil-sans-groupes)', async () => {

@@ -665,7 +665,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
     await fireEvent.press(screen.getByTestId('profile-list-menu-7-toggle'));
     await fireEvent.press(screen.getByTestId('profile-list-menu-7-action-0'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/lists/[list]', params: { list: 'offer.bookings.received' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/lists/[list]', params: { list: 'offer.bookings.received' } });
     expect((await renderHook(() => filterStore.useListFilters('offer.bookings.received'))).result.current.values).toEqual({ offer: '7' });
   });
 

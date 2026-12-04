@@ -29,7 +29,7 @@ export function menuHref({ form, list, menu, page }: ProfileMenuItem): Href | nu
     return { pathname: '/profile/menu/[menu]', params: { menu } };
   }
 
-  return isName(list) ? { pathname: '/profile/lists/[list]', params: { list } } : null;
+  return isName(list) ? { pathname: '/lists/[list]', params: { list } } : null;
 }
 
 /** Les liens d'un menu du profil, dans l'ordre servi, chacun avec son icône (décision 2026-11-27-menu-profil-icones-sous-menus). */

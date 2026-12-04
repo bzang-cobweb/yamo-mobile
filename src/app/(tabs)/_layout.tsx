@@ -27,7 +27,7 @@ const SPACE_ICON_FOCUSED = require('../../../assets/images/tabIcons/stay-onglet-
 export default function TabsLayout() {
   const { t } = useI18n();
   const theme = useTheme();
-  // `(tabs)/profile/lists/[list]` : une liste du profil, sans barre du haut ; elle
+  // `/lists/[list]` : une liste servie, sans barre du haut ; elle
   // affiche son propre en-tête avec le bouton retour.
   const segments = useSegments();
   const inSubPage = segments.length > 2;

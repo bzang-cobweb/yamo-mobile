@@ -48,7 +48,7 @@ export function useItemActions({ onDone, onPanel }: Options) {
     // reçues, ce logement choisi : décision 2026-11-21-demandes-comme-mes-reservations).
     if (!action.link && action.list && action.filter) {
       setFilterValues(action.list, action.filter);
-      router.push({ pathname: '/profile/lists/[list]', params: { list: action.list } });
+      router.push({ pathname: '/lists/[list]', params: { list: action.list } });
 
       return;
     }

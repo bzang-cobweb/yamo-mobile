@@ -53,7 +53,7 @@ const NOTIFICATION: AppNotification = {
   actor: { id: '37', name: 'Paul Etoa', initials: 'PE', photo: null, online: true, link: '/members/37' },
   summary: 'demande un séjour pour « Studio photos ».',
   message: 'Tournage d’un clip.',
-  link: '/profile/lists/offer.bookings.received',
+  link: '/lists/offer.bookings.received',
   links: [],
   text_links: [
     { text: 'Paul Etoa', link: '/members/37' },
@@ -542,7 +542,7 @@ describe('NotificationDetailScreen', () => {
     await fireEvent.press(await screen.findByTestId('notification-detail-open-button'));
     expect(screen.getByTestId('notification-detail-open-button')).toHaveTextContent('Traiter la demande');
     expect(screen.queryByTestId('notification-detail-open-secondary')).toBeNull();
-    expect(router.push).toHaveBeenLastCalledWith('/profile/lists/offer.bookings.received');
+    expect(router.push).toHaveBeenLastCalledWith('/lists/offer.bookings.received');
   });
 
   it('le membre, demande en attente : « Modifier » et « Annuler » ouvrent leur formulaire dans un panneau ; envoyé, il se ferme et la demande est relue (décision 2026-11-26-formulaires-en-panneau)', async () => {
