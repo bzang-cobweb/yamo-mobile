@@ -19,6 +19,7 @@ import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
+import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
@@ -182,6 +183,8 @@ export function ProfileListScreen({
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   // Le formulaire ouvert depuis ce menu, en panneau : son lien (`/profile/offer.wishlist?record=3`), ou `null`.
   const [headerForm, setHeaderForm] = useState<string | null>(null);
+  // Une liste servie ouverte par le menu du haut, dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau).
+  const [headerList, setHeaderList] = useState<{ list: string; filter: Record<string, string> } | null>(null);
 
   /** Une action du menu du haut : son formulaire, ou son envoi après confirmation ; « back » referme l'écran. */
   function pressHeaderAction(action: ListItemAction) {
@@ -195,6 +198,12 @@ export function ProfileListScreen({
     }
     if (action.link && ITEM_LINK.test(action.link)) {
       router.push(action.link as Href);
+
+      return;
+    }
+    // Une liste servie dans un panneau (« Tarifs » de « Mes offres », décision 2026-12-04-tarifs-en-panneau).
+    if (action.list) {
+      setHeaderList({ list: action.list, filter: action.filter ?? {} });
 
       return;
     }
@@ -410,6 +419,20 @@ export function ProfileListScreen({
         }}
         testID="profile-list-header-form"
       />
+      {/* La liste ouverte par le menu du haut (« Tarifs »), dans un panneau : son titre, ses cartes. */}
+      {headerList && (
+        <ListSheet
+          visible
+          list={headerList.list}
+          filter={headerList.filter}
+          onClose={() => setHeaderList(null)}
+          onDone={(message) => {
+            setHeaderList(null);
+            showToast(message);
+          }}
+          testID="profile-list-header-list"
+        />
+      )}
       {/* Le panneau d'une action (« Statistiques »), à taille maximale, titré de son libellé. */}
       <BottomSheet visible={panel !== null} title={panel?.label ?? ''} onClose={() => setPanel(null)} testID="profile-list-panel">
         {panel?.panel && <ActionPanel name={panel.panel.name} record={panel.panel.record} />}

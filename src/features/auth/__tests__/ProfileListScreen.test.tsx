@@ -41,6 +41,18 @@ jest.mock('@/features/list/components/FavoriteHeart', () => {
 
   return { FavoriteHeart: ({ testID }: { testID?: string }) => <View testID={testID} /> };
 });
+// Le panneau d'une liste servie : son contenu est testé à part (`ListSheet.test`) ; ici, son ouverture.
+jest.mock('@/features/list/components/ListSheet', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    ListSheet: ({ list, filter, onClose, testID }: { list: string; filter?: Record<string, string>; onClose: () => void; testID?: string }) => (
+      <Pressable testID={testID} onPress={onClose}>
+        <Text>{`${list}:${JSON.stringify(filter ?? {})}`}</Text>
+      </Pressable>
+    ),
+  };
+});
 // Les panneaux d'action : leur contenu est testé à part ; ici, leur ouverture.
 jest.mock('@/features/list/components/ActionPanel', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -1005,6 +1017,25 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
 
       expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
+    });
+
+    it('le menu ⋮ du haut peut ouvrir une liste servie dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau)', async () => {
+      mockList = list([item('1')], {
+        create: null,
+        header_actions: [{ label: 'Tarifs', style: 'default', confirm: null, submission: null, form: null, link: null, list: 'subscription.pricing.offer', filter: {} }],
+      });
+      await renderScreen();
+      expect(screen.queryByTestId('profile-list-header-list')).toBeNull();
+
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
+
+      // Le panneau de la liste, pas un écran.
+      expect(screen.getByTestId('profile-list-header-list')).toHaveTextContent('subscription.pricing.offer:{}');
+      expect(router.push).not.toHaveBeenCalled();
+      // Fermé : plus de panneau.
+      await fireEvent.press(screen.getByTestId('profile-list-header-list'));
+      expect(screen.queryByTestId('profile-list-header-list')).toBeNull();
     });
 
     it('les vues à droite des étoiles quand l’API le demande (« Mes offres », décision 2026-12-02-mes-offres-adresse-vues)', async () => {
