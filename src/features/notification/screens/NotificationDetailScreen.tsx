@@ -84,11 +84,14 @@ export function NotificationDetailScreen({ id }: { id: string }) {
 
   // Le menu « ⋮ » de la barre du haut et son panneau « Info » : le titre, le sous-titre et les lignes (décision
   // 2026-11-27-notification-menu-info).
+  // La hauteur de l'encadré flottant du haut, laissée au début de la conversation (décision 2026-12-04-encadre-flottant).
+  const [topHeight, setTopHeight] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [info, setInfo] = useState(false);
   // Dans « Info », les lignes d'une demande ; les autres lignes servies (les dernières modifications d'un partenaire) ont
   // leur propre entrée, `lines` (décision 2026-11-27-menu-dernieres-modifications).
-  const infoLines = notification?.booking?.lines ?? [];
+  // Les lignes d'une demande ; sinon celles servies pour « Info » (l'offre d'un message, décision 2026-12-04-info-lignes-message).
+  const infoLines = notification?.booking?.lines ?? notification?.info_lines ?? [];
   const [linesOpen, setLinesOpen] = useState(false);
   const lines = notification?.lines ?? [];
   // Les entrées servies (décision 2026-11-27-menu-notification-serveur) : un lien ouvre son écran ou son formulaire ; sans
@@ -143,6 +146,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   const date = notification?.stamp ?? null;
   // Une réponse d'une autre forme : pas de pastille plutôt qu'une erreur.
   const headingTag = notification?.heading?.tag && typeof notification.heading.tag.label === 'string' ? notification.heading.tag : null;
+  const hasTop = Boolean(headingTag || (notification?.boxes ?? []).some((box) => box.position === 'top'));
 
   return (
     <ThemedView style={styles.container}>
@@ -153,6 +157,9 @@ export function NotificationDetailScreen({ id }: { id: string }) {
             // Le titre de l'en-tête (« Déménagement Express Douala »), à défaut celui de la notification (décision
             // 2026-11-27-page-titre-entete).
             title={notification?.heading?.title || notification?.title || t('notifications.detail')}
+            // Dessous, en petit, le type du fil (« Réservation », « Abonnement ») : deux fils de la même offre se distinguent
+            // (décision 2026-12-04-type-sous-le-titre).
+            subtitle={notification?.type_label}
             // À gauche, après la flèche, comme les pages du profil (demande du 2026-12-01).
             titleAlign="left"
             right={
@@ -190,49 +197,58 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                   restent visibles (décision 2026-12-03-encadre-fixe-en-haut). */}
               {/* Le statut servi (un partenaire, pour ses comptes), fixé en tête du contenu au-dessus des messages (décision
                   2026-12-03-statut-fixe-en-tete). */}
-              {(headingTag || (notification.boxes ?? []).some((box) => box.position === 'top')) && (
-                <View style={[styles.fixedTop, { maxWidth: MaxContentWidth / 2 }]} testID="notification-detail-fixed-top">
-                  {headingTag && (
-                    <View style={styles.headingTag} testID="notification-detail-heading-tag-row">
-                      <StatusTag tag={headingTag} testID="notification-detail-heading-tag" />
-                    </View>
+              <View style={styles.page}>
+                {/* Sans marge ajoutée par iOS en haut du contenu. */}
+                <ScrollView
+                  ref={scroll}
+                  contentInsetAdjustmentBehavior="never"
+                  contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }, hasTop && { paddingTop: topHeight + Spacing.four }]}
+                  onScrollBeginDrag={() => {
+                    follow.current = false;
+                  }}
+                  onContentSizeChange={() => {
+                    if (!follow.current) {
+                      return;
+                    }
+                    // Sans animation à l'ouverture ; un nouveau message glisse en vue.
+                    scroll.current?.scrollToEnd({ animated: steps.current >= 0 && steps.current !== stepCount });
+                    steps.current = stepCount;
+                  }}
+                  testID="notification-detail-scroll">
+                  {(notification.history ?? []).length > 0 ? (
+                    <NotificationConversation steps={notification.history ?? []} onOpen={go} />
+                  ) : (
+                    <>
+                      {notification.message && <Quote text={notification.message} testID="notification-detail-message" />}
+                      {/* La date, après le message, alignée à droite. */}
+                      {date && (
+                        <ThemedText type="small" themeColor="textSecondary" style={styles.date} testID="notification-detail-date">
+                          {date}
+                        </ThemedText>
+                      )}
+                    </>
                   )}
-                  <DetailBoxes boxes={notification.boxes ?? []} position="top" />
-                </View>
-              )}
-              {/* Sans marge ajoutée par iOS en haut du contenu. */}
-              <ScrollView
-                ref={scroll}
-                contentInsetAdjustmentBehavior="never"
-                contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }]}
-                onScrollBeginDrag={() => {
-                  follow.current = false;
-                }}
-                onContentSizeChange={() => {
-                  if (!follow.current) {
-                    return;
-                  }
-                  // Sans animation à l'ouverture ; un nouveau message glisse en vue.
-                  scroll.current?.scrollToEnd({ animated: steps.current >= 0 && steps.current !== stepCount });
-                  steps.current = stepCount;
-                }}
-                testID="notification-detail-scroll">
-                {(notification.history ?? []).length > 0 ? (
-                  <NotificationConversation steps={notification.history ?? []} onOpen={go} />
-                ) : (
-                  <>
-                    {notification.message && <Quote text={notification.message} testID="notification-detail-message" />}
-                    {/* La date, après le message, alignée à droite. */}
-                    {date && (
-                      <ThemedText type="small" themeColor="textSecondary" style={styles.date} testID="notification-detail-date">
-                        {date}
-                      </ThemedText>
+                  {/* Sous la conversation, les encadrés servis (son avis, décision 2026-12-02-avis-encadre-demande). */}
+                  <DetailBoxes boxes={notification.boxes ?? []} />
+                </ScrollView>
+                {/* Par-dessus la conversation, pas dans une bande à lui : les bulles passent dessous et restent visibles de
+                    chaque côté (décision 2026-12-04-encadre-flottant) ; le début de la conversation laisse sa hauteur. */}
+                {hasTop && (
+                  <View
+                    pointerEvents="box-none"
+                    onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}
+                    // Le premier encadré collé à la barre du haut : aucun espace au-dessus (décision 2026-12-04-encadre-colle-a-la-barre).
+                    style={[styles.fixedTop, styles.floating, { maxWidth: MaxContentWidth / 2 }, !headingTag && notification.boxes?.find((box) => box.position === 'top')?.attached && styles.fixedTopAttached]}
+                    testID="notification-detail-fixed-top">
+                    {headingTag && (
+                      <View style={styles.headingTag} testID="notification-detail-heading-tag-row">
+                        <StatusTag tag={headingTag} testID="notification-detail-heading-tag" />
+                      </View>
                     )}
-                  </>
+                    <DetailBoxes boxes={notification.boxes ?? []} position="top" />
+                  </View>
                 )}
-                {/* Sous la conversation, les encadrés servis (son avis, décision 2026-12-02-avis-encadre-demande). */}
-                <DetailBoxes boxes={notification.boxes ?? []} />
-              </ScrollView>
+              </View>
             </>
           )}
           {/* Le bouton dans la barre fixe du bas, servi : « Traiter la demande » (le propriétaire), « Modifier » tant qu'elle est en attente ou « Annuler » (le membre). */}
@@ -277,17 +293,6 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                     {notification.heading.subtitle}
                   </ThemedText>
                 )}
-                {/* Sans en-tête, le texte de la notification, sans le nom de qui agit (décision 2026-11-20-titre-demande) ;
-                    avec, quand le serveur le demande (un abonnement, décision 2026-12-04-info-texte-abonnement). */}
-                {(!notification.heading || notification.info_text) && (
-                  <NotificationText
-                    type="default"
-                    body={notification.summary ?? notification.body}
-                    links={notification.text_links ?? []}
-                    onLink={openFromInfo}
-                    testID="notification-detail-text"
-                  />
-                )}
                 {/* Le titre des lignes d’une demande, servi par le module du fil (« Détail demande de séjour »). */}
                 {infoLines.length > 0 && notification.lines_title && (
                   <ThemedText type="smallBold" testID="notification-detail-info-lines-title">
@@ -302,6 +307,17 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                     testID="notification-detail-info"
                   />
                 ))}
+                {/* Après les lignes (décision 2026-12-04-info-reference-abonnement). Sans en-tête, le texte de la notification, sans le nom de qui agit (décision 2026-11-20-titre-demande) ;
+                    avec, quand le serveur le demande (un abonnement, décision 2026-12-04-info-texte-abonnement). */}
+                {(!notification.heading || notification.info_text) && (
+                  <NotificationText
+                    type="default"
+                    body={notification.summary ?? notification.body}
+                    links={notification.text_links ?? []}
+                    onLink={openFromInfo}
+                    testID="notification-detail-text"
+                  />
+                )}
               </ScrollView>
             </BottomSheet>
           )}
@@ -364,6 +380,10 @@ const styles = StyleSheet.create({
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
   // Les encadrés fixés en haut : la largeur et les marges du fil, sans marge dessous (le fil a la sienne).
   fixedTop: { width: '100%', alignSelf: 'center', paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
+  fixedTopAttached: { paddingTop: 0 },
+  // La zone de la conversation, et l'encadré du haut qui flotte par-dessus (décision 2026-12-04-encadre-flottant).
+  page: { flex: 1 },
+  floating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   // La pastille à sa largeur, centrée (décision 2026-12-03-statut-fixe-en-tete).
   headingTag: { flexDirection: 'row', justifyContent: 'center' },
   date: { textAlign: 'right' },

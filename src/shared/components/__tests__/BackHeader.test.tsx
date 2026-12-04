@@ -183,4 +183,19 @@ describe('BackHeader', () => {
     expect(screen.queryByTestId('back-header-close')).toBeNull();
     expect(screen.getByTestId('back-header-link')).toBeTruthy();
   });
+
+  it('une ligne en petit sous le titre, quand elle est donnée (décision 2026-12-04-type-sous-le-titre)', async () => {
+    const wrap = (node: React.ReactNode) => (
+      <I18nContext.Provider value={TEST_I18N}>
+        <BackStackProvider>{node}</BackStackProvider>
+      </I18nContext.Provider>
+    );
+    const { rerender } = await render(wrap(<BackHeader title="Studio meublé à Akwa" subtitle="Abonnement" titleAlign="left" />));
+    expect(screen.getByTestId('back-header-title')).toHaveTextContent('Studio meublé à Akwa');
+    expect(screen.getByTestId('back-header-subtitle')).toHaveTextContent('Abonnement');
+    expect(StyleSheet.flatten(screen.getByTestId('back-header-subtitle').props.style)).toMatchObject({ textAlign: 'left' });
+
+    await rerender(wrap(<BackHeader title="Studio meublé à Akwa" />));
+    expect(screen.queryByTestId('back-header-subtitle')).toBeNull();
+  });
 });

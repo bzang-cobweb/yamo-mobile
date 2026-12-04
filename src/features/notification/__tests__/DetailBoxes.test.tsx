@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { DetailBoxes } from '../components/DetailBoxes';
 
@@ -35,5 +36,65 @@ describe('DetailBoxes : les encadrés servis sous la conversation (décision 202
     await rerender(<DetailBoxes boxes={boxes} />);
     expect(screen.getByText('Votre avis')).toBeTruthy();
     expect(screen.queryByText('Acceptée')).toBeNull();
+  });
+
+  it('centré et sans bordure quand le serveur le demande ; sinon bordé, à gauche (décision 2026-12-04-recapitulatif-centre-sans-bordure)', async () => {
+    const { rerender } = await render(<DetailBoxes boxes={[{ position: 'top', title: 'Séjour', tag: { label: 'Acceptée', tone: 'success' }, text: '2 voyageurs', centered: true, bordered: false }]} position="top" />);
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style)).toMatchObject({ borderWidth: 0, paddingTop: 0, alignItems: 'center' });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0-title').props.style)).toMatchObject({ textAlign: 'center' });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0-text').props.style)).toMatchObject({ textAlign: 'center' });
+
+    await rerender(<DetailBoxes boxes={[{ position: 'top', title: 'Séjour' }]} position="top" />);
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style)).toMatchObject({ borderWidth: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style).alignItems).toBeUndefined();
+  });
+
+  it('sur un fond quand le serveur le demande, sa marge intérieure gardée (décision 2026-12-04-encadre-sur-fond)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: 'Séjour', centered: true, bordered: false, filled: true }]} position="top" />);
+    const style = StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style);
+    expect(style.backgroundColor).toBeTruthy();
+    expect(style).toMatchObject({ borderWidth: 0, padding: 16 });
+    expect(style.paddingTop).toBeUndefined();
+  });
+
+  it('près de la barre : d’un bord à l’autre de l’écran, coins droits (décision 2026-12-04-encadre-colle-a-la-barre)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: 'Séjour', centered: true, bordered: false, filled: true, attached: true }]} position="top" />);
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style)).toMatchObject({ marginHorizontal: -24, borderRadius: 0, paddingTop: 8, paddingBottom: 8 });
+  });
+
+  it('en ligne compacte : la pastille à gauche, le titre et le texte à droite, un trait dessous (décision 2026-12-04-encadre-ligne-compacte)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: '3 mois · 13 500 FCFA', text: 'Référence STAY-2RKZHE', tag: { label: 'En attente de paiement', tone: 'warning' }, layout: 'inline', attached: true }]} position="top" />);
+    const style = StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style);
+    expect(style).toMatchObject({ flexDirection: 'row', marginHorizontal: -24 });
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.backgroundColor).toBeUndefined();
+    expect(screen.getByTestId('notification-detail-box-top-0-title')).toHaveTextContent('3 mois · 13 500 FCFA');
+    expect(screen.getByTestId('notification-detail-box-top-0-text')).toHaveTextContent('Référence STAY-2RKZHE');
+    expect(screen.getByTestId('notification-detail-box-top-0-tag')).toHaveTextContent('En attente de paiement');
+    // La pastille d'abord, à gauche ; le titre aligné à droite.
+    const json = JSON.stringify(screen.toJSON());
+    expect(json.indexOf('notification-detail-box-top-0-tag-box')).toBeLessThan(json.indexOf('notification-detail-box-top-0-title'));
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0-title').props.style)).toMatchObject({ textAlign: 'right' });
+    // La pastille centrée en hauteur sur l'encadré.
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0-tag-box').props.style)).toMatchObject({ alignSelf: 'center' });
+  });
+
+  it('le statut seul : ni titre ni texte, pas de ligne vide (décision 2026-12-04-encadre-statut-seul)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, text: null, centered: true, bordered: false, filled: true }]} position="top" />);
+    expect(screen.getByTestId('notification-detail-box-top-0-tag')).toHaveTextContent('Acceptée');
+    expect(screen.queryByTestId('notification-detail-box-top-0-title')).toBeNull();
+    expect(screen.queryByTestId('notification-detail-box-top-0-text')).toBeNull();
+  });
+
+  it('à la taille de son contenu, sans marge intérieure (décision 2026-12-04-encadre-statut-seul)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, centered: true, bordered: false, attached: true, fit: true }]} position="top" />);
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style)).toMatchObject({ alignSelf: 'center', padding: 0, paddingTop: 0, paddingBottom: 0, marginHorizontal: 0 });
+  });
+
+  it('à la taille de son contenu, sur un fond : une petite marge pour que le fond se voie (décision 2026-12-04-encadre-statut-seul)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, centered: true, bordered: false, attached: true, fit: true, filled: true }]} position="top" />);
+    const style = StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style);
+    expect(style).toMatchObject({ alignSelf: 'center', paddingHorizontal: 0, paddingTop: 4, paddingBottom: 4 });
+    expect(style.backgroundColor).toBeTruthy();
   });
 });

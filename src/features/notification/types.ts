@@ -73,6 +73,10 @@ export type AppNotification = {
   booking?: NotificationBooking | null;
   /** Le texte dans « Info » même sous un en-tête (un abonnement, décision 2026-12-04-info-texte-abonnement). */
   info_text?: boolean;
+  /** Sous le titre de la barre, le type du fil (« Réservation », « Abonnement », décision 2026-12-04-type-sous-le-titre). */
+  type_label?: string | null;
+  /** Des lignes dans « Info » sans demande (l'offre d'un message : prix, adresse, disponibilité, décision 2026-12-04-info-lignes-message). */
+  info_lines?: SummaryLine[] | null;
 };
 
 /** L'en-tête de la page d'une notification : un titre, en lien vers `link` s'il y en a un, et un sous-titre. */
@@ -164,4 +168,19 @@ export type NotificationBox = {
   rating_text?: string | null;
   text?: string | null;
   stamp?: string | null;
+  /** Centré : sa pastille, son titre et son texte (le récapitulatif, décision 2026-12-04-recapitulatif-centre-sans-bordure). */
+  centered?: boolean;
+  /** Faux : sans bordure ; vrai par défaut. */
+  bordered?: boolean;
+  /** Sur un fond, celui des bulles de la conversation (décision 2026-12-04-encadre-sur-fond). */
+  filled?: boolean;
+  /**
+   * Collé à la barre du haut, d'un bord à l'autre de l'écran, coins droits (le premier encadré du haut, décision
+   * 2026-12-04-encadre-colle-a-la-barre).
+   */
+  attached?: boolean;
+  /** `inline` : une ligne compacte, la pastille à gauche, le titre et le texte à droite, un trait dessous (décision 2026-12-04-encadre-ligne-compacte). */
+  layout?: 'inline';
+  /** À la taille de son contenu, centré, sans marge intérieure (le statut seul, décision 2026-12-04-encadre-statut-seul). */
+  fit?: boolean;
 };

@@ -278,6 +278,18 @@ describe('NotificationDetailScreen', () => {
     expect(within(screen.getByTestId('notification-detail-scroll')).queryByTestId('notification-detail-heading-tag')).toBeNull();
   });
 
+  it('l’encadré du haut flotte par-dessus la conversation, qui laisse sa hauteur au début (décision 2026-12-04-encadre-flottant)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, boxes: [{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, attached: true, fit: true }] });
+    await show();
+
+    const fixed = await screen.findByTestId('notification-detail-fixed-top');
+    expect(StyleSheet.flatten(fixed.props.style)).toMatchObject({ position: 'absolute', top: 0 });
+    await act(async () => {
+      fixed.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 30 } } });
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-scroll').props.contentContainerStyle)).toMatchObject({ paddingTop: 54 });
+  });
+
   it('sans encadré du haut : pas de zone fixe', async () => {
     await show();
 
@@ -552,6 +564,42 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getByTestId('notification-detail-info-title')).toHaveTextContent('Studio meublé à Akwa');
     expect(screen.getByTestId('notification-detail-text')).toHaveTextContent(/Abonnement\s:\s3 mois · 13\s500 FCFA/);
     expect(screen.getByTestId('notification-detail-text')).toHaveTextContent(/Payez par Orange Money ou MTN MoMo\.$/);
+  });
+
+  it('sans demande, les lignes servies pour « Info » (décision 2026-12-04-info-lignes-message)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      heading: { title: 'Studio meublé à Akwa', subtitle: 'Location meublée · Studio · Douala', link: '/offers/3' },
+      booking: undefined,
+      info_lines: [
+        { key: 'price', label: 'Loyer', value: '60 000 FCFA / jour' },
+        { key: 'address', label: 'Adresse', value: 'Rue Njo-Njo 12, Douala' },
+      ],
+    });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
+    expect(screen.getByTestId('notification-detail-info-line-price-value')).toHaveTextContent('60 000 FCFA / jour');
+    expect(screen.getByTestId('notification-detail-info-line-address-value')).toHaveTextContent('Rue Njo-Njo 12, Douala');
+  });
+
+  it('les lignes servies avant le texte (décision 2026-12-04-info-reference-abonnement)', async () => {
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      heading: { title: 'Studio meublé à Akwa', subtitle: null, link: '/offers/3' },
+      booking: undefined,
+      body: 'Payez par Orange Money.',
+      summary: null,
+      info_text: true,
+      info_lines: [{ key: 'reference', label: 'Référence', value: 'STAY-2RKZHE' }],
+    });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
+    const json = JSON.stringify(screen.toJSON());
+    expect(json.indexOf('notification-detail-info-line-reference')).toBeLessThan(json.indexOf('"notification-detail-text"'));
   });
 
   it('le bouton du bas ouvre son écran', async () => {

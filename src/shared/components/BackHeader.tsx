@@ -12,6 +12,11 @@ import { Spacing } from '@/shared/theme/theme';
 type Props = {
   /** Titre de l'écran, affiché au centre (« Créer un compte »). */
   title: string;
+  /**
+   * En petit, sous le titre : le type d'un fil de notification (« Réservation », « Abonnement », décision
+   * 2026-12-04-type-sous-le-titre) ; absent : le titre seul.
+   */
+  subtitle?: string | null;
   /** Ce qui se pose à droite (le menu « ⋮ » d'une notification, décision 2026-11-27-notification-menu-info). */
   right?: ReactNode;
   /**
@@ -50,7 +55,7 @@ export type TitleAlign = 'left' | 'center' | 'right';
  * (`BackStackProvider`). Avec `onClose`, ni flèche ni `right` : la seule croix, qui ferme la page. Le placer hors du
  * `ScrollView`.
  */
-export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, titleAlign = 'center', closable: crossAllowed = true }: Props) {
+export function BackHeader({ title, subtitle, right, onClose, onDismiss, onCloseAll, titleAlign = 'center', closable: crossAllowed = true }: Props) {
   const theme = useTheme();
   const { t } = useI18n();
   const back = useBack();
@@ -77,9 +82,21 @@ export function BackHeader({ title, right, onClose, onDismiss, onCloseAll, title
     <View
       testID="back-header"
       style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
-      <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, true)]} accessibilityRole="header" testID="back-header-title">
-        {title}
-      </ThemedText>
+      {subtitle ? (
+        // Le titre et sa ligne dessous, alignés comme le titre seul.
+        <View style={[styles.title, styles.titleBox, aligned(titleAlign, true)]} testID="back-header-titles">
+          <ThemedText type="smallBold" numberOfLines={1} style={{ textAlign: aligned(titleAlign, true)?.textAlign ?? 'center' }} accessibilityRole="header" testID="back-header-title">
+            {title}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={{ textAlign: aligned(titleAlign, true)?.textAlign ?? 'center' }} testID="back-header-subtitle">
+            {subtitle}
+          </ThemedText>
+        </View>
+      ) : (
+        <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, true)]} accessibilityRole="header" testID="back-header-title">
+          {title}
+        </ThemedText>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('nav.back')}
@@ -132,6 +149,8 @@ const styles = StyleSheet.create({
   },
   // Centré sur toute la largeur, avec une marge pour ne jamais passer sous la flèche.
   title: { position: 'absolute', left: SIDE, right: SIDE, textAlign: 'center' },
+  // Le titre et sa ligne en petit dessous, l'un sur l'autre, centrés en hauteur dans la barre.
+  titleBox: { top: 0, bottom: 0, justifyContent: 'center' },
   back: { position: 'absolute', left: Spacing.three, padding: Spacing.one },
   close: { position: 'absolute', right: Spacing.three, padding: Spacing.one },
   right: { position: 'absolute', right: Spacing.three, top: 10, zIndex: 3 },
