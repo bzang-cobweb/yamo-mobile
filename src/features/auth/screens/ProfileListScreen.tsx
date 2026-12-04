@@ -19,6 +19,7 @@ import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
+import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { List } from '@/shared/components/List';
@@ -380,6 +381,12 @@ export function ProfileListScreen({
               {definition.heading.subtitle && (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="profile-list-heading-subtitle">
                   {definition.heading.subtitle}
+                </ThemedText>
+              )}
+              {/* Sa note, dans la couleur de celle d'un formulaire (décision 2026-12-04-note-en-tete-liste). */}
+              {definition.heading.note && (
+                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.centered]} testID="profile-list-heading-note">
+                  {definition.heading.note}
                 </ThemedText>
               )}
             </View>

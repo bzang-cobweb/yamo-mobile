@@ -496,6 +496,15 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-heading-subtitle')).toHaveTextContent('Location · Appartement · Douala');
   });
 
+  it('la note de l’intitulé, sous le titre, à part (décision 2026-12-04-note-en-tete-liste)', async () => {
+    mockList = { ...list([item('7')]), heading: { title: 'Nettoyage Pro Douala', subtitle: null, note: 'En ligne jusqu’au 8 déc. 2026' } };
+    await renderScreen();
+
+    expect(screen.getByTestId('profile-list-heading-title')).toHaveTextContent('Nettoyage Pro Douala');
+    expect(screen.queryByTestId('profile-list-heading-subtitle')).toBeNull();
+    expect(screen.getByTestId('profile-list-heading-note')).toHaveTextContent('En ligne jusqu’au 8 déc. 2026');
+  });
+
   it('sans intitulé, rien sous les filtres', async () => {
     mockList = list([item('7')]);
     await renderScreen();
