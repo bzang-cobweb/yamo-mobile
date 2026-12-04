@@ -1,3 +1,4 @@
+import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
@@ -66,7 +67,14 @@ export function ItemReviews({
                 onPress={onRatingPress}
                 style={({ pressed }) => pressed && styles.pressed}
                 testID={testID ? `${testID}-rating` : undefined}>
-                <Stars value={rating.average} emptyColor={theme.backgroundSelected} size={starSize} />
+                {/* Une seule étoile, comme l'œil, le cœur et la main des autres pastilles (décision 2026-12-04-note-une-etoile). */}
+                {rating.single_star ? (
+                  <View testID={testID ? `${testID}-single-star` : undefined}>
+                    <SymbolView name={{ ios: 'star.fill', android: 'star', web: 'star' }} tintColor={theme.textSecondary} size={16} />
+                  </View>
+                ) : (
+                  <Stars value={rating.average} emptyColor={theme.backgroundSelected} size={starSize} />
+                )}
               </Pressable>
               {/* « 4,8 (12) » après les étoiles, quand l'API le demande (décision 2026-12-02-mes-offres-avis-favoris). */}
               {rating.show_count && (

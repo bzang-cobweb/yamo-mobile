@@ -1032,6 +1032,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(row.getByTestId('profile-list-saves-1').props.accessibilityLabel).toBe('5 favoris');
     });
 
+    it('une seule étoile quand l’API le demande, la note et le nombre d’avis après ; sinon les cinq (décision 2026-12-04-note-une-etoile)', async () => {
+      mockList = list([
+        item('1', { rating: { average: 4.8, count: 12, show_count: true, single_star: true } }),
+        item('2', { rating: { average: 3.5, count: 2, show_count: true } }),
+      ], { create: null });
+      await renderScreen();
+
+      const single = within(screen.getByTestId('profile-list-item-1-stars-row'));
+      expect(single.getByTestId('profile-list-item-1-single-star')).toBeTruthy();
+      expect(single.getByTestId('profile-list-item-1-rating-count')).toHaveTextContent('4,8 (12)');
+      // La note reste lue en entier par l'accessibilité.
+      expect(single.getByTestId('profile-list-item-1-rating').props.accessibilityLabel).toContain('4,8');
+      expect(screen.queryByTestId('profile-list-item-2-single-star')).toBeNull();
+    });
+
     it('les vues et les favoris en pastille, même sans note (décision 2026-12-02-pastilles-sans-note)', async () => {
       mockList = list([
         item('1', {

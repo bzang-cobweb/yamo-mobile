@@ -142,3 +142,37 @@ describe('la fenêtre de choix (décision 2026-11-27-select-images)', () => {
     expect(screen.queryByTestId('field-smoking-chevron')).toBeNull();
   });
 });
+
+describe('des boutons radio en cartes (décision 2026-12-04-abonnements-en-cartes)', () => {
+  const cards: FormFieldDefinition = {
+    name: 'subscription', type: 'radio', label: 'Abonnement', placeholder: null, help: null, required: true, readonly: false, depends_on: null, default: null,
+    display: 'cards',
+    options: [{ value: '1', label: '1 mois', hint: '5 000 FCFA' }, { value: '3', label: '3 mois', hint: 'Gratuit' }],
+  };
+
+  it('une carte par option : le libellé, le complément dessous ; la choisie entourée de la couleur principale', async () => {
+    const onChange = jest.fn();
+    await show(<RadioField field={cards} value="3" onChange={onChange} />);
+
+    expect(screen.getByTestId('field-subscription-option-1')).toHaveTextContent('1 mois5 000 FCFA');
+    expect(screen.getByTestId('field-subscription-option-1-hint')).toHaveTextContent('5 000 FCFA');
+    expect(screen.getByTestId('field-subscription-option-1').props.accessibilityLabel).toBe('1 mois, 5 000 FCFA');
+    const chosen = StyleSheet.flatten(screen.getByTestId('field-subscription-option-3').props.style);
+    const other = StyleSheet.flatten(screen.getByTestId('field-subscription-option-1').props.style);
+    expect(chosen).toMatchObject({ borderWidth: 2, borderRadius: 12, borderColor: '#7B5CFA' });
+    expect(other.borderColor).not.toBe('#7B5CFA');
+
+    // Un seul choix : toucher une autre carte la choisit ; obligatoire, la choisie ne se décoche pas.
+    await fireEvent.press(screen.getByTestId('field-subscription-option-1'));
+    expect(onChange).toHaveBeenLastCalledWith('1');
+    await fireEvent.press(screen.getByTestId('field-subscription-option-3'));
+    expect(onChange).toHaveBeenLastCalledWith('3');
+  });
+
+  it('sans `display` : les boutons simples, sans carte', async () => {
+    await show(<RadioField field={{ ...cards, display: null }} value="3" onChange={jest.fn()} />);
+
+    expect(StyleSheet.flatten(screen.getByTestId('field-subscription-option-3').props.style).borderWidth).toBeUndefined();
+    expect(screen.queryByTestId('field-subscription-option-1-hint')).toBeNull();
+  });
+});

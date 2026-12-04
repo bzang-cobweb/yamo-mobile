@@ -99,7 +99,8 @@ export type ListItem = {
   image: string | null;
   /** Note moyenne (1 à 5) et nombre de notes ; `null` : aucune (décision 2026-11-19-contrat-avis-offres). */
   /** `show_count` : la note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris). */
-  rating: { average: number; count: number; show_count?: boolean } | null;
+  /** `single_star` : une seule étoile au lieu de cinq, comme les autres pastilles (« Mon espace », décision 2026-12-04-note-une-etoile). */
+  rating: { average: number; count: number; show_count?: boolean; single_star?: boolean } | null;
   /** Phrase mise en avant, en gras sur sa ligne ; `null` : aucune. */
   highlight: string | null;
   /** Message cité sous le sous-titre (celui d'un membre avec sa demande) ; `null` (ou absent) : aucun. */

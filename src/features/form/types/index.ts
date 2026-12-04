@@ -57,6 +57,8 @@ export type FormFieldDefinition = {
   help: string | null;
   /** Une note avant le libellé : un avertissement (décision 2026-11-22-champ-note) ; absente : aucune. */
   notice?: string | null;
+  /** Boutons radio en cartes, une par option (les abonnements, décision 2026-12-04-abonnements-en-cartes) ; absent : boutons simples. */
+  display?: 'cards' | null;
   required: boolean;
   /** Affiché, non modifiable, jamais envoyé. */
   readonly?: boolean;
