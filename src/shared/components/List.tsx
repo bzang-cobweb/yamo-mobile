@@ -6,7 +6,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { BRAND_FONTS, Spacing } from '@/shared/theme/theme';
 
-import { FilterLink, type ListFilter } from './FilterLink';
+import { FilterLink, type LinkIcon, type ListFilter } from './FilterLink';
 
 export type { ListFilter };
 
@@ -19,10 +19,15 @@ export type ListSearch = {
   onFocus?: () => void;
 };
 
-/** Lien de création : son libellé, affiché, et son action. */
+/**
+ * Lien de création : son libellé, affiché, et son action ; avec `icon` ou `count`, dessiné comme « Filtres », l'icône et
+ * le nombre en pastille (« Invitations en attente », décision 2026-12-05-lien-invitations-icone-badge).
+ */
 export type ListCreate = {
   label: string;
   onPress: () => void;
+  icon?: LinkIcon | null;
+  count?: number;
 };
 
 export type ListProps<T> = {
@@ -185,7 +190,9 @@ export function List<T>({
             />
           </View>
         )}
-        {create && (
+        {create && (create.icon || create.count) ? (
+          <FilterLink filter={{ label: create.label, count: create.count ?? 0, onPress: create.onPress }} icon={create.icon} testID={id('create') ?? 'list-create'} />
+        ) : create && (
           <Pressable
             testID={id('create')}
             accessibilityRole="button"

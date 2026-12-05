@@ -331,6 +331,9 @@ export function ProfileListScreen({
     );
   }
 
+  // Un lien servi sous la recherche, s'il mène à un écran connu de l'app (décision 2026-12-05-lien-sous-la-recherche).
+  const topLink = definition.top_link && ITEM_LINK.test(definition.top_link.link) ? definition.top_link : null;
+
   const body = (
     <>
       {/* Menu ouvert : un toucher ailleurs que sur un bouton ou une carte (entre les cartes, l'intitulé, le vide) le
@@ -406,7 +409,10 @@ export function ProfileListScreen({
                 label: definition.create.label,
                 onPress: () => definition.create && openForm({ form: definition.create.form }),
               }
-            : null
+            : topLink
+              ? // Un écran de l'app, sous la recherche (décision 2026-12-05-lien-sous-la-recherche).
+                { label: topLink.label, icon: topLink.icon, count: topLink.count, onPress: () => router.push(topLink.link as Href) }
+              : null
         }
       />
       </View>

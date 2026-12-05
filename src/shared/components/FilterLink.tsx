@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -12,12 +12,16 @@ export type ListFilter = {
   onPress: () => void;
 };
 
+/** Une icône servie, par plateforme. */
+export type LinkIcon = { ios: string; android: string };
+
 /**
  * Le lien « Filtres », aligné à droite, avec le nombre de filtres actifs en pastille
  * (décision 2026-11-19-contrat-filtres-vitrine) : le même dans les listes et dans
- * les notifications.
+ * les notifications. `icon` : une autre icône que l'entonnoir (« Invitations en attente », une enveloppe, décision
+ * 2026-12-05-lien-invitations-icone-badge).
  */
-export function FilterLink({ filter, testID }: { filter: ListFilter; testID: string }) {
+export function FilterLink({ filter, testID, icon }: { filter: ListFilter; testID: string; icon?: LinkIcon | null }) {
   const theme = useTheme();
 
   return (
@@ -28,7 +32,11 @@ export function FilterLink({ filter, testID }: { filter: ListFilter; testID: str
       hitSlop={Spacing.two}
       onPress={filter.onPress}
       style={({ pressed }) => [styles.filter, pressed && styles.pressed]}>
-      <SymbolView name={{ ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' }} size={16} tintColor={theme.primary} />
+      <SymbolView
+        name={icon ? { ios: icon.ios as SFSymbol, android: icon.android as never, web: icon.android as never } : { ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' }}
+        size={16}
+        tintColor={theme.primary}
+      />
       <ThemedText type="linkPrimary">{filter.label}</ThemedText>
       {filter.count > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.primary }]} testID={`${testID}-badge`}>

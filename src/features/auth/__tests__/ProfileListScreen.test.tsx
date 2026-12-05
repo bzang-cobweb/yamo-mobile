@@ -809,6 +809,24 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card' } });
   });
 
+  it('sans bouton de création, un lien servi sous la recherche ouvre son écran (décision 2026-12-05-lien-sous-la-recherche)', async () => {
+    mockList = list([], { create: null, top_link: { label: 'Invitations en attente', link: '/profile/menu/invitations.received', icon: { ios: 'envelope', android: 'mail' }, count: 2 } });
+    await renderScreen();
+
+    // Comme « Filtres » : l'icône, le libellé, le nombre en pastille (décision 2026-12-05-lien-invitations-icone-badge).
+    expect(screen.getByTestId('profile-list-create')).toHaveTextContent('Invitations en attente', { exact: false });
+    expect(screen.getByTestId('profile-list-create-badge')).toHaveTextContent('2');
+    await fireEvent.press(screen.getByTestId('profile-list-create'));
+    expect(router.push).toHaveBeenCalledWith('/profile/menu/invitations.received');
+  });
+
+  it('un lien servi vers un écran inconnu n’est pas montré', async () => {
+    mockList = list([], { create: null, top_link: { label: 'Ailleurs', link: 'https://example.test' } });
+    await renderScreen();
+
+    expect(screen.queryByTestId('profile-list-create')).toBeNull();
+  });
+
   it('toucher un item ouvre son formulaire lié à l’enregistrement', async () => {
     await renderScreen();
 

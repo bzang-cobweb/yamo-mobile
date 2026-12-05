@@ -164,6 +164,9 @@ export type ListDefinition = {
   empty: string | null;
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */
   create: { label: string; form: string } | null;
+  /** À la place du lien de création, sous la recherche : un lien qui ouvre un écran de l'app (« 1 invitation en attente »,
+   * décision 2026-12-05-lien-sous-la-recherche) ; absent : aucun. */
+  top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number } | null;
   /**
    * Bouton de la barre fixe en bas : un formulaire à ouvrir (lié à `record`, s'il y en a un), ou un écran de l'app
    * (`/`) ; `null` (ou absent) : aucun.
