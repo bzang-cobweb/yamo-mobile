@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
 import { profileFormService } from '@/features/auth/services/ProfileFormService';
 import { SuccessHandlersContext } from '@/features/auth/utils/after-success';
@@ -84,6 +84,50 @@ describe('FormActions : les actions sous un formulaire', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     hideToast();
+  });
+
+  it('une action qui demande avant, en rouge : la question, puis l’envoi ; annulée, rien (décision 2026-12-05-membre-formulaire-servi)', async () => {
+    jest.mocked(profileFormService.submit).mockResolvedValue({ kind: 'none' });
+    const remove: FormAction = { ...action('remove', { action: 'stay', message: 'Membre retiré.' }), label: 'Retirer du groupe', confirm: 'Retirer ce membre du groupe ?', destructive: true };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await show([remove]);
+
+    expect(StyleSheet.flatten(screen.getByText('Retirer du groupe').props.style)).toMatchObject({ color: '#d93025' });
+    await fireEvent.press(screen.getByTestId('form-action-remove'));
+    expect(alert).toHaveBeenCalledWith('Retirer ce membre du groupe ?', undefined, expect.any(Array));
+    expect(profileFormService.submit).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; style: string; onPress?: () => void }[];
+    expect(buttons[1]).toMatchObject({ text: 'Retirer du groupe', style: 'destructive' });
+    await act(async () => buttons[1].onPress?.());
+    expect(profileFormService.submit).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
+  it('un appel ou un e-mail s’ouvre dans l’application du téléphone, pas dans le navigateur (décision 2026-12-05-membre-formulaire-servi)', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await show([
+      { type: 'link', key: 'phone', label: '+23 ••• 03', prefix: 'Téléphone', url: 'tel:+237600000003' },
+      { type: 'link', key: 'email', label: 'd•••@example.test', prefix: 'E-mail', url: 'mailto:d@example.test' },
+    ]);
+
+    await fireEvent.press(screen.getByTestId('form-action-phone'));
+    await fireEvent.press(screen.getByTestId('form-action-email'));
+    expect(open).toHaveBeenCalledWith('tel:+237600000003');
+    expect(open).toHaveBeenCalledWith('mailto:d@example.test');
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('une personne en tête : son nom, ses initiales sans photo, bordée de vert en ligne (décision 2026-12-05-membre-formulaire-servi)', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...definition([]), avatar: { name: 'Paul Etoa', initials: 'PE', photo: null, online: true } }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('form-avatar-name')).toHaveTextContent('Paul Etoa');
+    expect(screen.getByTestId('avatar-initials')).toHaveTextContent('PE');
+    expect(StyleSheet.flatten(screen.getByTestId('form-avatar-photo').props.style)).toMatchObject({ borderColor: '#2E9D5B' });
   });
 
   it('dans l’ordre servi, après le bouton d’envoi et les liens', async () => {

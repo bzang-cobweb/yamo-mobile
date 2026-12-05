@@ -59,7 +59,8 @@ jest.mock('@/features/list/components/ActionPanel', () => {
 
   return {
     ActionPanel: ({ name, record }: { name: string; record: string }) => <Text testID="action-panel">{`${name}:${record}`}</Text>,
-    knowsPanel: (name: string) => ['partner.statistics', 'offer.reviews'].includes(name),
+    knowsPanel: (name: string) => ['partner.statistics', 'offer.reviews', 'form'].includes(name),
+    fitsPanel: (name: string) => name === 'form',
   };
 });
 jest.mock('expo-router', () => {
@@ -563,6 +564,22 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     const row = screen.getByTestId('profile-list-tags-7');
     expect(within(row).getByTestId('profile-list-tag-7')).toHaveTextContent('Validé');
     expect(within(row).getByTestId('profile-list-second-tag-7')).toHaveTextContent('Affiché jusqu’au 4 mars 2027');
+  });
+
+  it('un formulaire servi en panneau (un membre) s’ouvre à la hauteur de son contenu, les autres à taille maximale (décisions 2026-12-05-panneau-membre-hauteur et 2026-12-05-membre-formulaire-servi)', async () => {
+    mockList = list([
+      item('7', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/partner.member?record=3.7' } } }),
+      item('8', { rating: { average: 4, count: 1 }, rating_panel: { label: 'Avis', panel: { name: 'offer.reviews', record: '9' } } }),
+    ]);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-item-7'));
+    expect(screen.getByTestId('action-panel')).toHaveTextContent('form:/profile/partner.member?record=3.7');
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style)).toMatchObject({ flexShrink: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style).flex).toBeUndefined();
+    await fireEvent.press(screen.getByTestId('profile-list-panel-close'));
+    await fireEvent.press(screen.getByTestId('profile-list-item-8-rating'));
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style)).toMatchObject({ flex: 1 });
   });
 
   it('une personne : sa photo ronde, sinon ses initiales dans un cercle (décision 2026-12-05-membres-initiales)', async () => {

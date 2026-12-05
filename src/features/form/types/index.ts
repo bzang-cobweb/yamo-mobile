@@ -167,6 +167,8 @@ export type FormDefinition = {
   fit_content?: boolean;
   /** La croix du panneau ou de la page ; `false` : aucune (décision 2026-12-01-sans-croix-servi). Absent : la croix. */
   closable?: boolean;
+  /** Une personne en tête : sa photo ronde ou ses initiales, bordée de vert en ligne, son nom (décision 2026-12-05-membre-formulaire-servi). */
+  avatar?: FormAvatar | null;
   fields: FormFieldDefinition[];
   /** Étapes, dans l'ordre ; vide (ou absent) pour un formulaire d'un seul tenant. */
   steps?: FormStep[];
@@ -194,6 +196,8 @@ export type FormTarget = { name: string; params: Record<string, string | number 
  * secondaire (`button`). Elle appelle une route (`submission`, avec `body`), ouvre un autre formulaire à la place du
  * contenu courant (`form`), ou ouvre une page web (`url`).
  */
+export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean };
+
 export type FormAction = {
   type: 'link' | 'button';
   /** Identifiant stable : l'identifiant de test `form-action-<key>`. */
@@ -209,6 +213,10 @@ export type FormAction = {
   url?: string;
   /** Détachée de l'action précédente : un écart plus grand au-dessus (décision 2026-11-30-action-espacee). */
   spaced?: boolean;
+  /** La question posée avant (« Retirer ce membre du groupe ? »), décision 2026-12-05-membre-formulaire-servi. */
+  confirm?: string;
+  /** En rouge, sa confirmation aussi. */
+  destructive?: boolean;
 };
 
 /**

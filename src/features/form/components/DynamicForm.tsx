@@ -16,6 +16,7 @@ import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormT
 import { countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isVisible, submittedValues } from '../utils/values';
 import { ERROR_COLOR } from './FieldShell';
 import { FormActions } from './FormActions';
+import { FormAvatarHeader } from './FormAvatarHeader';
 import { FormField } from './FormField';
 import { CODE_LENGTH } from './fields/CodeField';
 
@@ -297,6 +298,9 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
 
   return (
     <View ref={root} collapsable={false} style={styles.form} testID={`form-${definition.name}`}>
+      {/* Une personne en tête : sa photo ou ses initiales, bordée de vert en ligne, et son nom (décision
+          2026-12-05-membre-formulaire-servi). */}
+      {definition.avatar && <FormAvatarHeader avatar={definition.avatar} />}
       {/* Un titre de navigation, dans la barre du haut : le titre en gras en tête du contenu, le sous-titre en gris dessous
           (décision 2026-11-22-formulaire-titre-navigation). Sinon, avec le titre dans la barre du haut, le sous-titre prend
           le style de titre mesuré, 18 en gras (décisions 2026-11-22-formulaire-sous-titre-style-titre et

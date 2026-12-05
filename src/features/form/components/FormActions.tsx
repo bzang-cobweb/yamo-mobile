@@ -1,11 +1,12 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after-success';
 import { errorMessage } from '@/features/auth/utils/error-message';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { ERROR_COLOR } from '@/shared/theme/colors';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -49,6 +50,19 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
   }
 
   function run(action: FormAction) {
+    // Une question avant, si l'action en sert une (décision 2026-12-05-membre-formulaire-servi).
+    if (action.confirm) {
+      Alert.alert(action.confirm, undefined, [
+        { text: t('list.cancel'), style: 'cancel' },
+        { text: action.label, style: action.destructive ? 'destructive' : 'default', onPress: () => perform(action) },
+      ]);
+
+      return;
+    }
+    perform(action);
+  }
+
+  function perform(action: FormAction) {
     if (action.submission) {
       void send(action);
 
@@ -60,7 +74,12 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
       return;
     }
     if (action.url) {
-      void WebBrowser.openBrowserAsync(action.url);
+      // Un appel ou un e-mail : l'application du téléphone ; une page web : le navigateur de l'app.
+      if (/^(tel|mailto):/.test(action.url)) {
+        void Linking.openURL(action.url);
+      } else {
+        void WebBrowser.openBrowserAsync(action.url);
+      }
     }
   }
 
@@ -100,7 +119,9 @@ function ActionControl({ action, disabled, align, onPress }: { action: FormActio
     <View style={[styles.line, align === 'start' && styles.lineStart]} testID={`form-action-${action.key}-line`}>
       {action.prefix ? <ThemedText themeColor="textSecondary">{action.prefix}</ThemedText> : null}
       <Pressable accessibilityRole="button" testID={`form-action-${action.key}`} disabled={disabled} onPress={onPress}>
-        <ThemedText type="linkPrimary">{action.label}</ThemedText>
+        <ThemedText type="linkPrimary" style={action.destructive && styles.destructive}>
+          {action.label}
+        </ThemedText>
       </Pressable>
     </View>
   );
@@ -115,4 +136,5 @@ const styles = StyleSheet.create({
   // Un bouton secondaire : bordé de la couleur principale, comme le bouton d'une section.
   button: { alignSelf: 'stretch', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: Spacing.three },
   pressed: { opacity: 0.6 },
+  destructive: { color: ERROR_COLOR },
 });

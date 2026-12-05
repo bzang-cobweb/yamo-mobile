@@ -17,7 +17,7 @@ import { openListFooter } from '@/features/list/utils/openListFooter';
 import { NetworkError } from '@/shared/api/errors';
 import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
-import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
+import { ActionPanel, fitsPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
 import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
@@ -440,12 +440,14 @@ export function ProfileListScreen({
           testID="profile-list-header-list"
         />
       )}
-      {/* Le panneau d'une action (« Statistiques »), à taille maximale, titré de son libellé. */}
+      {/* Le panneau d'une action (« Statistiques »), titré de son libellé : à taille maximale, ou à la hauteur de son
+          contenu (un membre, décision 2026-12-05-panneau-membre-hauteur). */}
       {/* Fermé, la liste est relue : ce qui a changé dans le panneau (un membre fait administrateur, décision
           2026-12-05-membres-panneau) s'y voit. */}
       <BottomSheet
         visible={panel !== null}
         title={panel?.label ?? ''}
+        fitContent={panel?.panel ? fitsPanel(panel.panel.name) : false}
         onClose={() => {
           setPanel(null);
           void reload();

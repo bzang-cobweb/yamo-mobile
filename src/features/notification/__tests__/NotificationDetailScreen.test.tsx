@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { currentToast } from '@/shared/components/Toast';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -8,7 +8,6 @@ import { I18nContext } from '@/shared/i18n/I18nContext';
 
 import { NotificationDetailScreen } from '../screens/NotificationDetailScreen';
 import { partnerService } from '@/features/partner/services/PartnerService';
-import { ApiError } from '@/shared/api/errors';
 
 import { notificationService } from '../services/NotificationService';
 import type { AppNotification } from '../types';
@@ -28,7 +27,10 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 // Le formulaire du profil : un bouton qui l'envoie ; son titre, servi par sa définition.
-jest.mock('@/features/form/hooks/useFormDefinition', () => ({ useFormDefinition: () => ({ data: { title: 'Modifier la demande de séjour' } }) }));
+// Un formulaire servi : celui d'un membre si un test le donne (décision 2026-12-05-membre-formulaire-servi), sinon un titre.
+let mockMemberForm: unknown = null;
+const mockUseFormDefinition = jest.fn((name: string) => ({ data: name === 'partner.member' && mockMemberForm ? mockMemberForm : { title: 'Modifier la demande de séjour' }, refetch: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('@/features/form/hooks/useFormDefinition', () => ({ useFormDefinition: (...args: [string]) => mockUseFormDefinition(...args) }));
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -100,6 +102,7 @@ async function show() {
 
 describe('NotificationDetailScreen', () => {
   beforeEach(() => {
+    mockMemberForm = null;
     jest.clearAllMocks();
     jest.spyOn(notificationService, 'get').mockResolvedValue(NOTIFICATION);
     jest.spyOn(notificationService, 'read').mockResolvedValue(undefined);
@@ -414,61 +417,18 @@ describe('NotificationDetailScreen', () => {
     expect(StyleSheet.flatten(screen.getByTestId('partner-member-7-tag').props.style)).toMatchObject({ backgroundColor: '#2E9D5B' });
     expect(screen.queryByTestId('partner-member-9-tag')).toBeNull();
 
-    // Un membre : son panneau, à la hauteur de son contenu ; pas de page ouverte.
+    // Un membre : son panneau, le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi) ; pas de
+    // page ouverte.
+    mockMemberForm = memberForm('Bruno');
     await fireEvent.press(screen.getByTestId('partner-member-9'));
     expect(router.push).not.toHaveBeenCalled();
+    expect(mockUseFormDefinition).toHaveBeenCalledWith('partner.member', '18.9');
     expect(screen.getByTestId('partner-member-sheet-header')).toHaveTextContent('Bruno');
-    expect(screen.getByTestId('partner-member-card-name')).toHaveTextContent('Bruno');
-    expect(screen.getByTestId('partner-member-card-phone')).toHaveTextContent('+237 6 99 00 11 22');
-    expect(screen.getByTestId('partner-member-card-email')).toHaveTextContent('lea@example.test');
     await fireEvent.press(screen.getByTestId('partner-member-sheet-close'));
-    expect(screen.queryByTestId('partner-member-card')).toBeNull();
-    // Sans coordonnées : ni téléphone ni e-mail.
-    await fireEvent.press(screen.getByTestId('partner-member-7'));
-    expect(screen.queryByTestId('partner-member-card-phone')).toBeNull();
-    expect(screen.queryByTestId('partner-member-card-email')).toBeNull();
-    // Administrateur : pas de pastille dans son panneau, seulement dans la liste (décision 2026-11-27-membre-panneau-sans-pastille).
-    expect(screen.queryByTestId('partner-member-card-tag')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('partner-member-sheet')).toBeNull());
   });
 
-  it('un administrateur fait ou défait un autre administrateur depuis le panneau du membre ; pas d’interrupteur sur le sien ; un refus dit le message du serveur (décision 2026-11-27-membre-administrateur)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
-    const partner = (bruno: boolean) => ({
-      id: '18', name: 'Déménagement Express', url: null, description: null, website: null, cta_label: null, logo: null,
-      members_label: '2 membres',
-      members: [
-        { id: '7', name: 'Awa', initials: 'A', photo: null, online: false, link: '/members/7', email: null, phone: null, is_admin: true, can_change_admin: false, can_remove: false, tag: { label: 'Administrateur', tone: 'success' } },
-        { id: '9', name: 'Bruno', initials: 'B', photo: null, online: false, link: '/members/9', email: null, phone: null, is_admin: bruno, can_change_admin: true, can_remove: true, tag: bruno ? { label: 'Administrateur', tone: 'success' } : null },
-      ],
-    });
-    const get = jest.spyOn(partnerService, 'get').mockResolvedValueOnce(partner(false)).mockResolvedValue(partner(true));
-    const setAdmin = jest.spyOn(partnerService, 'setAdmin').mockResolvedValue(undefined);
-    await show();
-
-    await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
-    await fireEvent.press(screen.getByTestId('notification-detail-menu-members'));
-    // Le sien (Awa, le lecteur) : pas d'interrupteur.
-    await fireEvent.press(await screen.findByTestId('partner-member-7'));
-    expect(screen.queryByTestId('partner-member-card-admin')).toBeNull();
-    await fireEvent.press(screen.getByTestId('partner-member-sheet-close'));
-
-    // Bruno : l'interrupteur, éteint ; l'allumer l'envoie et relit le partenaire.
-    await fireEvent.press(screen.getByTestId('partner-member-9'));
-    expect(screen.getByTestId('partner-member-card-admin').props.value).toBe(false);
-    await act(async () => fireEvent(screen.getByTestId('partner-member-card-admin'), 'valueChange', true));
-    expect(setAdmin).toHaveBeenCalledWith('18', '9', true);
-    expect(get).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.getByTestId('partner-member-card-admin').props.value).toBe(true));
-    // Dans la liste, sous le panneau, la pastille arrive.
-    expect(screen.getByTestId('partner-member-9-tag')).toHaveTextContent('Administrateur');
-
-    // Refusé : le message du serveur.
-    setAdmin.mockRejectedValueOnce(new ApiError(422, 'Vous ne pouvez pas changer votre propre rôle d’administrateur.'));
-    await act(async () => fireEvent(screen.getByTestId('partner-member-card-admin'), 'valueChange', false));
-    expect(currentToast()?.message).toBe('Vous ne pouvez pas changer votre propre rôle d’administrateur.');
-  });
-
-  it('un administrateur retire un autre compte depuis son panneau, après confirmation ; pas sur le sien ; un refus dit le message du serveur (décision 2026-11-27-membre-retirer)', async () => {
+  it('le panneau d’un membre est servi : envoyé (un membre retiré), il se ferme, dit le message et relit le partenaire (décision 2026-12-05-membre-formulaire-servi)', async () => {
     jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
     const awa = { id: '7', name: 'Awa', initials: 'A', photo: null, online: true, link: '/members/7', email: null, phone: null, is_admin: true, can_change_admin: false, can_remove: false, tag: { label: 'Administrateur', tone: 'success' } };
     const bruno = { id: '9', name: 'Bruno', initials: 'B', photo: null, online: false, link: '/members/9', email: null, phone: null, is_admin: false, can_change_admin: true, can_remove: true, tag: null };
@@ -476,36 +436,18 @@ describe('NotificationDetailScreen', () => {
     const get = jest.spyOn(partnerService, 'get')
       .mockResolvedValueOnce({ ...base, members_label: '2 membres', members: [awa, bruno] })
       .mockResolvedValue({ ...base, members_label: '1 membre', members: [awa] });
-    const removeMember = jest.spyOn(partnerService, 'removeMember').mockRejectedValueOnce(new ApiError(422, 'Vous ne pouvez pas vous retirer vous-même.')).mockResolvedValue(undefined);
-    // La confirmation : « Retirer du groupe » (le bouton rouge) est touché.
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((button) => button.style === 'destructive')?.onPress?.());
+    mockMemberForm = memberForm('Bruno');
     await show();
 
     await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
     await fireEvent.press(screen.getByTestId('notification-detail-menu-members'));
-    // Le sien : pas de lien.
-    await fireEvent.press(await screen.findByTestId('partner-member-7'));
-    expect(screen.queryByTestId('partner-member-card-remove')).toBeNull();
-    // Sa photo, dans son panneau : bordée de vert, il est en ligne (décision 2026-11-27-membres-photo-en-ligne).
-    expect(StyleSheet.flatten(screen.getByTestId('partner-member-card-photo').props.style)).toMatchObject({ borderWidth: 2, borderColor: '#2E9D5B' });
-    await fireEvent.press(screen.getByTestId('partner-member-sheet-close'));
-
-    await fireEvent.press(screen.getByTestId('partner-member-9'));
-    expect(screen.getByTestId('partner-member-card-remove')).toHaveTextContent('Retirer du groupe');
-    // Refusé : le message du serveur, le panneau reste.
-    await act(async () => fireEvent.press(screen.getByTestId('partner-member-card-remove')));
-    expect(alert).toHaveBeenLastCalledWith('Retirer ce membre du groupe ?', undefined, expect.any(Array));
-    expect(currentToast()?.message).toBe('Vous ne pouvez pas vous retirer vous-même.');
-    expect(screen.getByTestId('partner-member-card')).toBeTruthy();
-    // Accepté : le panneau se ferme, « Membre retiré. », le partenaire est relu.
-    await act(async () => fireEvent.press(screen.getByTestId('partner-member-card-remove')));
-    expect(removeMember).toHaveBeenLastCalledWith('18', '9');
-    expect(screen.queryByTestId('partner-member-card')).toBeNull();
-    expect(currentToast()?.message).toBe('Membre retiré.');
-    expect(get).toHaveBeenCalledTimes(2);
+    await fireEvent.press(await screen.findByTestId('partner-member-9'));
+    // Le formulaire (simulé ici) a fini : le panneau se ferme, le message, le partenaire relu.
+    await act(async () => fireEvent.press(screen.getByTestId('profile-form')));
+    await waitFor(() => expect(screen.queryByTestId('partner-member-sheet')).toBeNull());
+    expect(currentToast()?.message).toBe('Demande modifiée.');
     await waitFor(() => expect(screen.queryByTestId('partner-member-9')).toBeNull());
-    expect(screen.getByTestId('partner-members-count')).toHaveTextContent('1 membre');
-    alert.mockRestore();
+    expect(get.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
   it('« Membres » sans compte : le panneau dit « Aucun membre » (décision 2026-11-27-menu-entrees-vides)', async () => {
@@ -659,3 +601,8 @@ describe('NotificationDetailScreen', () => {
     expect(notificationService.get).toHaveBeenCalledTimes(2);
   });
 });
+
+/** Le formulaire servi d'un membre (décision 2026-12-05-membre-formulaire-servi) : son nom en titre, à la hauteur de son contenu. */
+function memberForm(name: string): unknown {
+  return { name: 'partner.member', title: name, subtitle: null, fit_content: true, avatar: { name, initials: 'B', photo: null, online: false }, fields: [], after_submit: [], submit: { label: '', hidden: true } };
+}
