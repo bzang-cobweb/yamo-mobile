@@ -127,7 +127,22 @@ describe('FormActions : les actions sous un formulaire', () => {
 
     expect(screen.getByTestId('form-avatar-name')).toHaveTextContent('Paul Etoa');
     expect(screen.getByTestId('avatar-initials')).toHaveTextContent('PE');
+    // Sans sous-titre servi, aucune ligne sous le nom.
+    expect(screen.queryByTestId('form-avatar-subtitle')).toBeNull();
     expect(StyleSheet.flatten(screen.getByTestId('form-avatar-photo').props.style)).toMatchObject({ borderColor: '#2E9D5B' });
+  });
+
+  it('la ligne servie sous le nom : « Membre depuis décembre 2026 » (décision 2026-12-05-avatar-sous-titre)', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm
+          definition={{ ...definition([]), avatar: { name: 'Paul Etoa', initials: 'PE', photo: null, online: false, subtitle: 'Membre depuis décembre 2026' } }}
+          onSubmit={jest.fn()}
+        />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('form-avatar-subtitle')).toHaveTextContent('Membre depuis décembre 2026');
   });
 
   it('dans l’ordre servi, après le bouton d’envoi et les liens', async () => {

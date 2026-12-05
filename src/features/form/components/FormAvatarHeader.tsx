@@ -14,7 +14,8 @@ const BORDER = 2;
 /**
  * Une personne en tête d'un formulaire servi (le panneau d'un membre, décision 2026-12-05-membre-formulaire-servi) : sa
  * photo ronde, sinon ses initiales, bordée de vert si elle est en ligne, discrètement sinon (décision
- * 2026-11-27-membres-photo-en-ligne), puis son nom.
+ * 2026-11-27-membres-photo-en-ligne), puis son nom, et la ligne servie sous lui (« Membre depuis décembre 2026 », décision
+ * 2026-12-05-avatar-sous-titre).
  */
 export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
   const theme = useTheme();
@@ -30,6 +31,11 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
       <ThemedText type="subtitle" style={styles.name} testID="form-avatar-name">
         {avatar.name}
       </ThemedText>
+      {avatar.subtitle ? (
+        <ThemedText themeColor="textSecondary" style={styles.name} testID="form-avatar-subtitle">
+          {avatar.subtitle}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }

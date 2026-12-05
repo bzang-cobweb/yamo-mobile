@@ -450,6 +450,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {!side && tagsRow}
             {titleRow}
             {itemSubtitle}
+            {/* À côté d'une image, ses vues et ses clics sous le sous-titre (« Mes partenaires », décision
+                2026-12-05-vues-clics-sous-le-slogan). */}
+            {side && viewsBeside && <View style={styles.sideStatsInline} testID={`${prefix}-side-stats-${item.id}`}>{viewsBeside}</View>}
             {/* Sur sa ligne, sous le sous-titre, en gris comme lui : le type de demande et les dates (décision 2026-11-22-reservations-ligne-dates). */}
             {item.detail && (
               <ThemedText type="small" themeColor="textSecondary" testID={`${prefix}-detail-${item.id}`}>
@@ -470,13 +473,13 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         </Pressable>
         </>
       )}
-      {/* Ses autres compteurs, en bas de la carte ; à côté d'une image, sur une ligne sous l'image et le texte : les compteurs
-          à gauche, les vues et les clics à droite (décision 2026-12-03-pastilles-ligne-du-bas). */}
+      {/* Ses autres compteurs, en bas de la carte ; à côté d'une image, sur une ligne sous l'image et le texte (décision
+          2026-12-03-pastilles-ligne-du-bas) ; ses vues et ses clics sont sous le sous-titre (décision
+          2026-12-05-vues-clics-sous-le-slogan). */}
       {!side && countersRow}
-      {side && (countersRow || viewsBeside) && (
+      {side && countersRow && (
         <View style={styles.sideBottom} testID={`${prefix}-side-bottom-${item.id}`}>
-          {countersRow || <View />}
-          {viewsBeside && <View style={styles.sideStats}>{viewsBeside}</View>}
+          {countersRow}
         </View>
       )}
       {menu ? (
@@ -585,7 +588,6 @@ const styles = StyleSheet.create({
   sideCounters: { justifyContent: 'flex-start', marginTop: 0, flexShrink: 1 },
   // La ligne du bas d'une carte à image latérale : les compteurs à gauche, les vues et les clics à droite.
   sideBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
-  sideStats: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginLeft: 'auto' },
   heading: { gap: Spacing.half },
   subtitleLink: { alignSelf: 'flex-start' },
   // Le titre et, à droite, la date.
@@ -598,6 +600,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   // Le statut sur sa ligne, à la hauteur du menu ⋮ (32) qui flotte à droite.
   sideTags: { minHeight: 32, alignItems: 'center' },
+  sideStatsInline: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   // Plus d'air entre le statut et le titre, à côté d'une image à gauche (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // La première ligne d'une carte à image latérale : le statut à gauche, à la hauteur du menu ⋮ qui flotte à droite.
   // Sans photo dessous à suivre : à la marge de la carte, près du coin (décision 2026-11-24-mes-partenaires-comme-partenaires).

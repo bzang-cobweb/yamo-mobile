@@ -196,7 +196,8 @@ export type FormTarget = { name: string; params: Record<string, string | number 
  * secondaire (`button`). Elle appelle une route (`submission`, avec `body`), ouvre un autre formulaire à la place du
  * contenu courant (`form`), ou ouvre une page web (`url`).
  */
-export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean };
+/** `subtitle` : une ligne sous le nom, « Membre depuis décembre 2026 » (décision 2026-12-05-avatar-sous-titre). */
+export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null };
 
 export type FormAction = {
   type: 'link' | 'button';

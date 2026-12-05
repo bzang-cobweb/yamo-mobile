@@ -271,26 +271,36 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('des pastilles, image à côté : une ligne sous l’image et le texte, les compteurs à gauche, les vues et les clics à droite (décision 2026-12-03-pastilles-ligne-du-bas)', async () => {
+  it('image à côté : les vues et les clics sous le slogan, les compteurs sur la ligne du bas (décisions 2026-12-03-pastilles-ligne-du-bas et 2026-12-05-vues-clics-sous-le-slogan)', async () => {
     const unread = { label: '2 messages non lus', list: 'notifications', filter: {} };
     mockList = list([item('7', {
+      subtitle: 'Ndolo l’amour',
       image: 'https://example.test/logo.png', image_layout: 'side', edit: null, delete: null, counters: [unread],
       views: { count: 63, label: '63 vues', beside_rating: true }, clicks: { count: 0, label: '0 clic', beside_rating: true },
     })]);
     await renderScreen();
 
-    // Hors de la colonne de droite : la carte passe en colonne, la ligne du bas sous l'image et le texte.
+    // Dans la colonne de droite, sous le slogan : les vues puis les clics.
+    const body = screen.getByTestId('profile-list-body-7');
+    const stats = within(body).getByTestId('profile-list-side-stats-7');
+    expect(within(stats).getAllByTestId(/^profile-list-(views|clicks)-7$/).map((node) => node.props.testID)).toEqual(['profile-list-views-7', 'profile-list-clicks-7']);
+    expect(within(body).getAllByText(/Ndolo l’amour|63/).map((node) => node.props.children)[0]).toBe('Ndolo l’amour');
+    // Les compteurs, sur la ligne du bas, sous l'image et le texte, sans les vues ni les clics.
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-7').props.style).flexDirection).toBe('column');
     const bottom = screen.getByTestId('profile-list-side-bottom-7');
-    expect(within(screen.getByTestId('profile-list-body-7')).queryByTestId('profile-list-counters-7')).toBeNull();
-    expect(within(screen.getByTestId('profile-list-body-7')).queryByTestId('profile-list-views-7')).toBeNull();
-    expect(StyleSheet.flatten(bottom.props.style)).toMatchObject({ flexDirection: 'row', justifyContent: 'space-between' });
-    expect(within(bottom).getAllByTestId(/^profile-list-(counter|views|clicks)-7$/).map((node) => node.props.testID)).toEqual([
-      'profile-list-counter-7',
-      'profile-list-views-7',
-      'profile-list-clicks-7',
-    ]);
-    expect(screen.getByTestId('profile-list-counter-7')).toHaveTextContent('2 messages non lus');
+    expect(within(bottom).getByTestId('profile-list-counter-7')).toHaveTextContent('2 messages non lus');
+    expect(within(bottom).queryByTestId('profile-list-views-7')).toBeNull();
+  });
+
+  it('image à côté, sans compteur : pas de ligne du bas (décision 2026-12-05-vues-clics-sous-le-slogan)', async () => {
+    mockList = list([item('7', {
+      image: 'https://example.test/logo.png', image_layout: 'side', edit: null, delete: null,
+      views: { count: 63, label: '63 vues', beside_rating: true }, clicks: { count: 0, label: '0 clic', beside_rating: true },
+    })]);
+    await renderScreen();
+
+    expect(screen.queryByTestId('profile-list-side-bottom-7')).toBeNull();
+    expect(within(screen.getByTestId('profile-list-body-7')).getByTestId('profile-list-clicks-7')).toBeTruthy();
   });
 
   it('sans photo : la pastille des demandes en attente sous le titre, pour information (décision 2026-11-21-pastille-sans-lien)', async () => {
