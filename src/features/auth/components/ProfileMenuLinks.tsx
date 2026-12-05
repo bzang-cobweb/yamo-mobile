@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { setFilterValues } from '@/features/list/utils/filters';
 import { Spacing } from '@/shared/theme/theme';
 
 import type { ProfileMenuItem } from '../types';
@@ -14,8 +15,18 @@ function isName(name: unknown): name is string {
   return typeof name === 'string' && name !== '';
 }
 
-/** Route ouverte par un lien du menu : son formulaire, sa liste ou son sous-menu. */
-export function menuHref({ form, list, menu, page }: ProfileMenuItem): Href | null {
+/** Route ouverte par un lien du menu : un écran, son formulaire, sa liste ou son sous-menu. */
+export function menuHref({ form, list, menu, page, link, record, params }: ProfileMenuItem): Href | null {
+  // Un écran servi tel quel, une notification (décision 2026-12-05-page-partenaire).
+  if (isName(link)) {
+    return link as Href;
+  }
+
+  // Un formulaire lié à un enregistrement, avec ses paramètres (une seule étape, décision 2026-12-05-page-partenaire).
+  if (isName(form) && (isName(record) || (params && Object.keys(params).length > 0))) {
+    return { pathname: '/profile/[form]', params: { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) } };
+  }
+
   // Un formulaire marqué `page` : en page, avec la flèche de retour (décision 2026-11-29-notifications-et-preferences-en-page).
   if (isName(form) && page === true) {
     return { pathname: '/profile/page/[form]', params: { form } };
@@ -39,8 +50,24 @@ export function ProfileMenuLinks({ items }: { items: ProfileMenuItem[] }) {
       {items.map((item) => {
         const href = menuHref(item);
 
-        return href === null ? null : (
-          <ProfileMenuLink key={item.key} href={href} label={item.label} icon={item.icon ?? null} description={item.description ?? null} testID={`profile-link-${item.key}`} />
+        // Une ligne `info` montre sans ouvrir ; un autre lien sans cible connue est ignoré.
+        if (href === null && item.info !== true) {
+          return null;
+        }
+        // Une liste avec ses filtres déjà choisis (les membres d'un partenaire, décision
+        // 2026-12-05-page-partenaire-membres-historique-statistiques) : les filtres d'abord, puis la liste.
+        const filter = isName(item.list) && item.filter ? item.filter : null;
+
+        return (
+          <ProfileMenuLink
+            key={item.key}
+            href={href}
+            onBeforeOpen={filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined}
+            label={item.label}
+            icon={item.icon ?? null}
+            description={item.description ?? null}
+            testID={`profile-link-${item.key}`}
+          />
         );
       })}
     </View>

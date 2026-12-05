@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -19,6 +20,13 @@ const mockRefetch = jest.fn();
 jest.mock('../hooks/useProfileSubMenu', () => ({
   useProfileSubMenu: () => ({ data: mockSubMenu, refetch: mockRefetch }),
 }));
+const mockSubmit = jest.fn();
+jest.mock('../services/ProfileFormService', () => ({
+  ...jest.requireActual<typeof import('../services/ProfileFormService')>('../services/ProfileFormService'),
+  profileFormService: { submit: (...args: unknown[]) => mockSubmit(...args) },
+}));
+const mockShowToast = jest.fn();
+jest.mock('@/shared/components/Toast', () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
 
@@ -79,5 +87,115 @@ describe('ProfileSubMenuScreen', () => {
 
     expect(screen.getByTestId('profile-submenu-loading')).toBeTruthy();
     expect(screen.queryAllByTestId(/^profile-link-/)).toHaveLength(0);
+  });
+
+  it('un en-tête servi, comme le profil : image, titre, ligne et pastilles avant les liens (décision 2026-12-05-page-partenaire)', async () => {
+    mockSubMenu = {
+      title: 'Chez Awa',
+      header: { image: 'http://api.test/logo.png', title: 'Chez Awa', subtitle: 'Le goût du Wouri', subtitle_lines: 1, tags: [{ label: 'Validé', tone: 'success' }, { label: 'Affiché jusqu’au 3 mars 2027', tone: 'success' }] },
+      data: [{ key: 'information', label: 'Informations', menu: 'partner.4.info', icon: { ios: 'info.circle', android: 'info' } }],
+    };
+    await show();
+
+    expect(screen.getByTestId('profile-submenu-header-image')).toBeTruthy();
+    expect(screen.getByTestId('profile-submenu-header-title')).toHaveTextContent(/^Chez Awa$/);
+    expect(screen.getByTestId('profile-submenu-header-subtitle')).toHaveTextContent(/Le goût du Wouri/);
+    // Le nombre de lignes servi (décision 2026-12-05-page-partenaire-ligne).
+    expect(screen.getByTestId('profile-submenu-header-subtitle').props.numberOfLines).toBe(1);
+    expect(screen.getByTestId('profile-submenu-header-tag-0')).toHaveTextContent(/Validé/);
+    expect(screen.getByTestId('profile-submenu-header-tag-1')).toHaveTextContent(/Affiché jusqu’au/);
+    await fireEvent.press(screen.getByTestId('profile-link-information'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/menu/[menu]', params: { menu: 'partner.4.info' } });
+  });
+
+  it('un lien ouvre un écran servi, ou un formulaire lié à un enregistrement et à une étape (décision 2026-12-05-page-partenaire)', async () => {
+    mockSubMenu = {
+      title: 'Informations',
+      data: [
+        { key: 'messages', label: 'Messages', link: '/notifications/abc' },
+        { key: 'contact', label: 'Contact', form: 'partner.partner', record: '4', params: { step: 'contact' }, description: 'awa@example.test' },
+      ],
+    };
+    await show();
+
+    expect(screen.queryByTestId('profile-submenu-header')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-link-messages'));
+    expect(router.push).toHaveBeenCalledWith('/notifications/abc');
+    await fireEvent.press(screen.getByTestId('profile-link-contact'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { step: 'contact', form: 'partner.partner', record: '4' } });
+  });
+
+  it('sans logo, l’icône d’image manquante ; dessous, le lien servi ouvre le formulaire du logo (décision 2026-12-05-page-partenaire-logo)', async () => {
+    mockSubMenu = {
+      title: 'Chez Awa',
+      header: { image: null, image_placeholder: true, link: { key: 'logo', label: 'Ajouter un logo', form: 'partner.partner', record: '4.logo' }, title: 'Chez Awa' },
+      data: [],
+    };
+    await show();
+
+    expect(screen.queryByTestId('profile-submenu-header-image')).toBeNull();
+    expect(screen.getByTestId('profile-submenu-header-image-empty')).toBeTruthy();
+    expect(screen.getByTestId('profile-submenu-header-link')).toHaveTextContent(/^Ajouter un logo$/);
+    await fireEvent.press(screen.getByTestId('profile-submenu-header-link'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.partner', record: '4.logo' } });
+  });
+
+  it('sans image ni place servie : ni image ni icône', async () => {
+    mockSubMenu = { title: 'Page', header: { title: 'Page' }, data: [] };
+    await show();
+
+    expect(screen.queryByTestId('profile-submenu-header-image')).toBeNull();
+    expect(screen.queryByTestId('profile-submenu-header-image-empty')).toBeNull();
+    expect(screen.queryByTestId('profile-submenu-header-link')).toBeNull();
+  });
+
+  it('le bouton servi en bas : confirmé, envoyé, puis retour avec le message (décision 2026-12-05-page-partenaire-supprimer)', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    mockSubmit.mockResolvedValue({ kind: 'done' });
+    mockSubMenu = {
+      title: 'Chez Awa',
+      footer: { label: 'Supprimer', confirm: 'Supprimer ce partenaire ?', method: 'DELETE', endpoint: '/v1/partners/4', destructive: true, success: { action: 'back', message: 'Partenaire supprimé.' } },
+      data: [],
+    };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(alert).toHaveBeenCalledWith('Supprimer ce partenaire ?', undefined, expect.any(Array));
+    expect(mockSubmit).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; style: string; onPress?: () => void }[];
+    expect(buttons[1]).toMatchObject({ text: 'Supprimer', style: 'destructive' });
+    await act(async () => buttons[1].onPress?.());
+    expect(mockSubmit).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', endpoint: '/v1/partners/4' }), {});
+    expect(mockShowToast).toHaveBeenCalledWith('Partenaire supprimé.');
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('sans bouton servi, ou un envoi inconnu : pas de bouton en bas', async () => {
+    mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test', success: { action: 'back', message: 'ok' } }, data: [] };
+    await show();
+
+    expect(screen.queryByTestId('profile-submenu-footer')).toBeNull();
+  });
+
+  it('une liste avec ses filtres, et des lignes qui montrent sans ouvrir (décision 2026-12-05-page-partenaire-membres-historique-statistiques)', async () => {
+    const filters = jest.requireActual<typeof import('@/features/list/utils/filters')>('@/features/list/utils/filters');
+    const setFilterValues = jest.spyOn(filters, 'setFilterValues');
+    mockSubMenu = {
+      title: 'Chez Awa',
+      data: [
+        { key: 'members', label: 'Membres', list: 'partner.members', filter: { partner: '4' }, description: '2 membres' },
+        { key: 'views', label: 'Vues', description: '63', info: true },
+        { key: 'unknown', label: 'Inconnu' },
+      ],
+    };
+    await show();
+
+    expect(screen.queryByTestId('profile-link-unknown')).toBeNull();
+    expect(screen.getByTestId('profile-link-views-description')).toHaveTextContent(/^63$/);
+    await fireEvent.press(screen.getByTestId('profile-link-views'));
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('profile-link-members'));
+    expect(setFilterValues).toHaveBeenCalledWith('partner.members', { partner: '4' });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'partner.members' } });
   });
 });

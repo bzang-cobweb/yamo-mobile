@@ -556,6 +556,27 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-counter-7')).toBeNull();
   });
 
+  it('une deuxième pastille servie, à côté du statut (décision 2026-12-05-deux-pastilles)', async () => {
+    mockList = list([item('7', { tag: { label: 'Validé', tone: 'success' }, second_tag: { label: 'Affiché jusqu’au 4 mars 2027', tone: 'success' } })]);
+    await renderScreen();
+
+    const row = screen.getByTestId('profile-list-tags-7');
+    expect(within(row).getByTestId('profile-list-tag-7')).toHaveTextContent('Validé');
+    expect(within(row).getByTestId('profile-list-second-tag-7')).toHaveTextContent('Affiché jusqu’au 4 mars 2027');
+  });
+
+  it('une personne : sa photo ronde, sinon ses initiales dans un cercle (décision 2026-12-05-membres-initiales)', async () => {
+    mockList = list([
+      item('7', { image: null, image_layout: 'avatar', initials: 'PE' }),
+      item('8', { image: 'http://api.test/awa.jpg', image_layout: 'avatar', initials: 'AN' }),
+    ]);
+    await renderScreen();
+
+    expect(within(screen.getByTestId('profile-list-item-7-avatar')).getByTestId('avatar-initials')).toHaveTextContent(/^PE$/);
+    expect(within(screen.getByTestId('profile-list-item-8-avatar')).getByTestId('avatar-image')).toBeTruthy();
+    expect(screen.queryByTestId('profile-list-item-7-side-empty')).toBeNull();
+  });
+
   it('un menu ouvert se ferme en touchant ailleurs, sans rien ouvrir, ou en faisant défiler (décision 2026-11-21-menu-fermer-ailleurs)', async () => {
     mockList = {
       ...list([

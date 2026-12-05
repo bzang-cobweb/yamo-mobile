@@ -7,7 +7,10 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
 type Props = {
-  href: Href;
+  /** L'écran ouvert ; `null` : une ligne qui montre sans ouvrir, sans chevron (décision 2026-12-05-page-partenaire-membres-historique-statistiques). */
+  href: Href | null;
+  /** Avant d'ouvrir `href` (les filtres d'une liste, déjà choisis). */
+  onBeforeOpen?: () => void;
   label: string;
   /** Le symbole devant le libellé (SF Symbols sur iOS, Material ailleurs), servi par l'API ; `null` : aucun. */
   icon?: { ios: string; android: string } | null;
@@ -20,16 +23,23 @@ type Props = {
  * Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord, sa ligne grise sous
  * le libellé s'il en a une (contrat 2026-11-28-panneau-et-profil, point 4).
  */
-export function ProfileMenuLink({ href, label, icon = null, description = null, testID }: Props) {
+export function ProfileMenuLink({ href, onBeforeOpen, label, icon = null, description = null, testID }: Props) {
   const theme = useTheme();
 
   return (
     // Pas de `Link asChild` : il ne transmet pas le style calculé de `Pressable`.
     <Pressable
       testID={testID}
-      accessibilityRole="link"
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      accessibilityRole={href === null ? 'text' : 'link'}
+      disabled={href === null}
+      onPress={() => {
+        if (href === null) {
+          return;
+        }
+        onBeforeOpen?.();
+        router.push(href);
+      }}
+      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement }, pressed && href !== null && styles.pressed]}>
       {icon !== null && (
         <SymbolView
           testID={`${testID}-icon`}
@@ -46,11 +56,13 @@ export function ProfileMenuLink({ href, label, icon = null, description = null, 
           </ThemedText>
         )}
       </View>
-      <SymbolView
-        name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-        size={16}
-        tintColor={theme.textSecondary}
-      />
+      {href !== null && (
+        <SymbolView
+          name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+          size={16}
+          tintColor={theme.textSecondary}
+        />
+      )}
     </Pressable>
   );
 }

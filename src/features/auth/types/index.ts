@@ -1,3 +1,4 @@
+import type { FormSubmit } from '@/features/form/types';
 import type { Locale, Translate } from '@/shared/i18n/messages';
 import type { AppearancePreference } from '@/shared/theme/appearance';
 
@@ -127,10 +128,39 @@ export type ProfileMenuItem = {
   /** La ligne grise sous le libellé (contrat 2026-11-28-panneau-et-profil, point 4) ; `null` ou absente : aucune. */
   description?: string | null;
   group?: { key: string; label: string };
+  /** Un écran de l'app (« /notifications/12 ») ouvert tel quel (décision 2026-12-05-page-partenaire). */
+  link?: string | null;
+  /** Avec `form` : l'enregistrement et les paramètres du formulaire (une seule étape, `step`). */
+  record?: string | null;
+  params?: Record<string, string> | null;
+  /** Avec `list` : ses filtres déjà choisis (les membres d'un partenaire, décision 2026-12-05-page-partenaire-membres-historique-statistiques). */
+  filter?: Record<string, string> | null;
+  /** Une ligne qui montre sans ouvrir (l'historique, les statistiques) : pas de cible, pas de chevron. */
+  info?: boolean;
 };
 
-/** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre et ses liens. */
-export type ProfileSubMenu = { title: string; data: ProfileMenuItem[] };
+/** L'en-tête servi d'un sous-menu, comme le profil : une image, un titre, une ligne, des pastilles (décision 2026-12-05-page-partenaire). */
+export type ProfileSubMenuHeader = {
+  image?: string | null;
+  /** Sans `image`, sa place avec l'icône d'image manquante (décision 2026-12-05-page-partenaire-logo). */
+  image_placeholder?: boolean;
+  /** Le lien sous l'image (« Modifier le logo »), comme un lien du menu (décision 2026-12-05-page-partenaire-logo). */
+  link?: ProfileMenuItem | null;
+  title: string;
+  subtitle?: string | null;
+  /** Le nombre de lignes de `subtitle`, coupé au-delà ; absent : 2 (décision 2026-12-05-page-partenaire-ligne). */
+  subtitle_lines?: number | null;
+  tags?: { label: string; tone: string }[];
+};
+
+/**
+ * Le bouton servi en bas d'un sous-menu, comme « Se déconnecter » dans le profil (« Supprimer » d'un partenaire, décision
+ * 2026-12-05-page-partenaire-supprimer) : son libellé, sa confirmation, et l'envoi (méthode, point d'API, suite).
+ */
+export type ProfileSubMenuFooter = Omit<FormSubmit, 'label'> & { label: string; confirm?: string | null };
+
+/** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête et son bouton du bas s'il en a, et ses liens. */
+export type ProfileSubMenu = { title: string; header?: ProfileSubMenuHeader | null; footer?: ProfileSubMenuFooter | null; data: ProfileMenuItem[] };
 
 export type AuthContextValue = {
   /** `true` tant que le jeton enregistré, l'utilisateur, les langues et les textes ne sont pas chargés. */

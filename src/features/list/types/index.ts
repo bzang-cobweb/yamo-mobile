@@ -121,7 +121,9 @@ export type ListItem = {
   /** `contain` : l'image en entier, au centre (un logo, décision 2026-11-24-mes-partenaires-logo-entier) ; absent : remplie. */
   image_fit?: 'contain' | null;
   /** L'image en petit à gauche du texte (`side`, « Mes partenaires », décision 2026-11-24-mes-partenaires-comme-partenaires) ; sinon au-dessus. */
-  image_layout?: 'side' | null;
+  /** `avatar` : une personne, sa photo ronde à gauche, sinon ses `initials` (décision 2026-12-05-membres-initiales). */
+  image_layout?: 'side' | 'avatar' | null;
+  initials?: string | null;
   /**
    * `review` : disposé comme un avis de la fiche d'une offre (décision 2026-11-25-liste-avis-generique) : le titre, puis
    * les étoiles et la ligne à part séparées par un point, puis le sous-titre.
@@ -136,6 +138,8 @@ export type ListItem = {
   /** Pastille de couleur (un statut) ; `null` (ou absent) : aucune (décision 2026-11-19-contrat-reservations-logements-profil). */
   /** `on_image` : sur la photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur). */
   tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean } | null;
+  /** Une deuxième pastille, à côté du statut : l'affichage (décision 2026-12-05-deux-pastilles). */
+  second_tag?: { label: string; tone: string } | null;
   /** Compteur de la carte ; `null` (ou absent) : aucun. */
   counter?: ListItemCounter | null;
   /** Ses compteurs, dans l'ordre (le premier est `counter`) ; vide ou absent : `counter` seul (décision 2026-11-21-compteur-non-lues). */

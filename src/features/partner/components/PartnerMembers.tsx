@@ -117,6 +117,29 @@ function MemberPhoto({ member, size, testID }: { member: PartnerMember; size: nu
   );
 }
 
+/**
+ * Un membre seul, dans le panneau ouvert depuis la liste servie des membres (`partner.member`, l'enregistrement
+ * « 12.5 » : le partenaire, puis le compte ; décision 2026-12-05-membres-panneau) : la même fiche que dans le fil.
+ * Retiré, `onDone` ferme le panneau ; un membre introuvable : rien.
+ */
+export function PartnerMemberPanel({ record, onDone }: { record: string; onDone?: () => void }) {
+  const [partnerId, memberId] = record.split('.');
+
+  return (
+    <PartnerLoader id={partnerId}>
+      {(partner) => {
+        const member = (partner.members ?? []).find((candidate) => candidate.id === memberId) ?? null;
+
+        return member ? (
+          <View style={styles.body} testID="partner-member-panel">
+            <MemberCard partnerId={partner.id} member={member} onRemoved={() => onDone?.()} />
+          </View>
+        ) : null;
+      }}
+    </PartnerLoader>
+  );
+}
+
 /** Le panneau d'un membre, à la hauteur de son contenu, par-dessus la liste. */
 function MemberSheet({ partnerId, member, onClose }: { partnerId: string; member: PartnerMember | null; onClose: () => void }) {
   return (

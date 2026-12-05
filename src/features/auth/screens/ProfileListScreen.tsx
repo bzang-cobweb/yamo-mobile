@@ -441,8 +441,26 @@ export function ProfileListScreen({
         />
       )}
       {/* Le panneau d'une action (« Statistiques »), à taille maximale, titré de son libellé. */}
-      <BottomSheet visible={panel !== null} title={panel?.label ?? ''} onClose={() => setPanel(null)} testID="profile-list-panel">
-        {panel?.panel && <ActionPanel name={panel.panel.name} record={panel.panel.record} />}
+      {/* Fermé, la liste est relue : ce qui a changé dans le panneau (un membre fait administrateur, décision
+          2026-12-05-membres-panneau) s'y voit. */}
+      <BottomSheet
+        visible={panel !== null}
+        title={panel?.label ?? ''}
+        onClose={() => {
+          setPanel(null);
+          void reload();
+        }}
+        testID="profile-list-panel">
+        {panel?.panel && (
+          <ActionPanel
+            name={panel.panel.name}
+            record={panel.panel.record}
+            onDone={() => {
+              setPanel(null);
+              void reload();
+            }}
+          />
+        )}
       </BottomSheet>
     </>
   );

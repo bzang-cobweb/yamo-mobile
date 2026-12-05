@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Avatar } from '@/features/auth/components/Avatar';
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
@@ -74,7 +75,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Le statut sur la photo quand l'API le demande ; avec un cœur, en haut à gauche (décision 2026-11-21-reservations-statut-coeur).
   // L'image en petit à gauche du texte, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // Sans image, sa place reste réservée, vide : les textes restent alignés (décision 2026-11-24-mes-partenaires-comme-partenaires).
-  const side = item.image_layout === 'side';
+  // Une personne (« avatar ») se place comme une image à gauche, ronde (décision 2026-12-05-membres-initiales).
+  const avatar = item.image_layout === 'avatar';
+  const side = item.image_layout === 'side' || avatar;
   // La photo en haut, ou sa place réservée dans une grille : la carte se dispose comme avec une photo.
   const hasPhoto = Boolean(item.image) || (grid && !side);
   // Dans une grille, le texte compact de l'accueil (décision 2026-12-01-cartes-en-colonnes-alignees).
@@ -196,9 +199,13 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // 2026-11-21-demandes-pastille-non-lues-total).
   const plainTag = item.tag && !tagOnImage ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
-  const tagsRow = (plainTag || badge) && (
+  // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
+  // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
+  const secondTag = item.second_tag ?? null;
+  const tagsRow = (plainTag || badge || secondTag) && (
     <View style={[styles.tags, side && styles.sideTags, side && menu && styles.besideMenu]} testID={`${prefix}-tags-${item.id}`}>
       {plainTag && <StatusTag tag={plainTag} testID={`${prefix}-tag-${item.id}`} />}
+      {secondTag && <StatusTag tag={secondTag} testID={`${prefix}-second-tag-${item.id}`} />}
       {badge && <StatusTag tag={badge} testID={`${prefix}-badge-${item.id}`} />}
     </View>
   );
@@ -413,7 +420,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
               une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-          {side && !item.image ? (
+          {avatar ? (
+            // Sa photo ronde, sinon ses initiales dans un cercle, comme le profil.
+            <View testID={`${prefix}-item-${item.id}-avatar`}>
+              <Avatar user={{ initials: item.initials ?? '', avatar_url: item.image ?? null }} size={SIDE_IMAGE} />
+            </View>
+          ) : side && !item.image ? (
             // Sans logo : un cadre gris et une icône d'image vide, pour dire qu'il manque (décision 2026-12-03-logo-vide-icone).
             <View style={[styles.sideImage, styles.emptyImage, { borderColor: theme.backgroundSelected }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`${prefix}-item-${item.id}-side-empty`}>
               <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} size={28} tintColor={theme.textSecondary} />

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { closeAuthSheet, isAuthSheetOpen } from '@/features/auth/components/AuthSheet';
 import { Colors } from '@/shared/theme/theme';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
@@ -10,7 +11,7 @@ import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
 import { PartnerDetailScreen } from '../screens/PartnerDetailScreen';
-import { PartnerMembers } from '../components/PartnerMembers';
+import { PartnerMemberPanel, PartnerMembers } from '../components/PartnerMembers';
 import { PartnerStatisticsPanel } from '../components/PartnerStatistics';
 import { PartnersScreen } from '../screens/PartnersScreen';
 import type { Partner } from '../types';
@@ -269,6 +270,37 @@ describe('les membres d’un partenaire, le contenu du panneau « Membres » (d�
     // La photo bordée : verte en ligne, discrète sinon (décision 2026-11-27-membres-photo-en-ligne).
     expect(StyleSheet.flatten(screen.getByTestId('partner-member-7-photo').props.style)).toMatchObject({ borderWidth: 2, borderColor: '#2E9D5B' });
     expect(StyleSheet.flatten(screen.getByTestId('partner-member-9-photo').props.style).borderColor).not.toBe('#2E9D5B');
+  });
+
+  it('un membre seul, depuis la liste servie des membres : la même fiche que dans le fil (décision 2026-12-05-membres-panneau)', async () => {
+    mockOne = {
+      isPending: false,
+      isError: false,
+      error: null,
+      data: {
+        ...wouri,
+        members: [
+          { id: '7', name: 'Awa', initials: 'A', photo: null, online: true, link: '/members/7', email: null, phone: null, is_admin: true, can_change_admin: false, can_remove: false, tag: null },
+          { id: '9', name: 'Bruno', initials: 'B', photo: null, online: false, link: '/members/9', email: 'bruno@exemple.test', phone: null, is_admin: false, can_change_admin: false, can_remove: false, tag: null },
+        ],
+      },
+    };
+    const client = new QueryClient();
+    await show(
+      <QueryClientProvider client={client}>
+        <PartnerMemberPanel record="3.9" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('partner-member-panel')).toBeTruthy();
+    expect(screen.getByTestId('partner-member-card-name')).toHaveTextContent('Bruno');
+    // Un membre qui n'est plus là : rien.
+    await show(
+      <QueryClientProvider client={client}>
+        <PartnerMemberPanel record="3.42" />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByTestId('partner-member-panel')).toBeNull();
   });
 
   it('la recherche, sans accents ni majuscules, dans le nom, l’e-mail et le téléphone ; rien trouvé : « Aucun membre trouvé. » (décision 2026-11-27-membres-recherche)', async () => {

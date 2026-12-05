@@ -5,10 +5,11 @@ import type { FormValues } from '@/features/form/types';
 import type { ListDefinition, ListResponse } from '../types';
 
 /**
- * Écran de l'app qu'un item peut ouvrir : la fiche d'une entité, `/offers/12`, ou la page d'une
- * notification, `/notifications/<uuid>` (une réservation, décision 2026-11-21-reservation-comme-notification).
+ * Écran de l'app qu'un item peut ouvrir : la fiche d'une entité, `/offers/12`, la page d'une
+ * notification, `/notifications/<uuid>` (une réservation, décision 2026-11-21-reservation-comme-notification), ou un
+ * sous-menu servi, `/profile/menu/partner.12` (la page d'un partenaire, décision 2026-12-05-page-partenaire).
  */
-export const ITEM_LINK = /^\/[a-z-]+\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/[a-z-]+)?$/;
+export const ITEM_LINK = /^(?:\/[a-z-]+\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/[a-z-]+)?|\/profile\/menu\/[a-z0-9._-]+)$/;
 
 /** `filter[nom]`, crochets encodés : `filter%5Bnom%5D`. */
 function filterName(key: string): string {
