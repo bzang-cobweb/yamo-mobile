@@ -78,7 +78,7 @@ function item(id: string, title: string, subtitle: string | null) {
 
 describe('la page « Partenaires »', () => {
   it('la liste générique : une carte par partenaire, logo, nom, description ; elle ouvre la page du partenaire', async () => {
-    mockList = { name: 'partner.all', title: 'Partenaires', search: 'Rechercher…', empty: null, filters: [], items: [item('3', 'Déménageurs du Wouri', 'Déménagement clés en main.'), item('4', 'Assurances du Littoral', null)] };
+    mockList = { name: 'partner.all', title: 'Partenaires', search: 'Rechercher…', empty: null, filters: [], items: [{ ...item('3', 'Déménageurs du Wouri', 'Déménagement clés en main.'), image: 'https://api.test/storage/logo.png' }, item('4', 'Assurances du Littoral', null)] };
     await show(<PartnersScreen />);
 
     expect(mockCalls.at(-1)).toEqual(['partner.all', '']);
@@ -90,7 +90,12 @@ describe('la page « Partenaires »', () => {
     expect(StyleSheet.flatten(screen.getByTestId('partners-item-3-box').props.style).borderWidth).toBeUndefined();
     // Les coins arrondis restent.
     expect(StyleSheet.flatten(screen.getByTestId('partners-item-3-box').props.style).borderRadius).toBe(8);
-    // Sans logo, l'emplacement reste vide : pas le nom (décision 2026-11-24-partenaires-cartes-sans-logo-vides).
+    // Sans logo, plus de place réservée : pas de cadre du tout (décision 2026-12-05-partenaires-sans-logo-sans-place).
+    expect(screen.queryByTestId('partners-item-4-box')).toBeNull();
+    // Mais la hauteur d'une carte avec logo, le texte centré (décision 2026-12-05-partenaires-sans-logo-centre).
+    const alone = StyleSheet.flatten(screen.getByTestId('partners-item-4-texts').props.style);
+    expect([alone.minHeight, alone.justifyContent, alone.alignItems]).toEqual([72, 'center', 'center']);
+    expect(StyleSheet.flatten(screen.getByTestId('partners-item-3-texts').props.style).minHeight).toBeUndefined();
     expect(within(screen.getByTestId('partners-item-3-box')).queryByText('Déménageurs du Wouri')).toBeNull();
 
     mockClick.mockClear();

@@ -86,11 +86,16 @@ export function PartnersScreen() {
                   accessibilityRole="link"
                   onPress={() => openPartnerDetail(item.id)}
                   style={({ pressed }) => [styles.card, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}>
-                  <PartnerLogo partner={{ name: item.title, logo: item.image }} size={LOGO_SIZE} framed={false} named={false} testID={`partners-item-${item.id}`} />
-                  <View style={styles.texts}>
-                    <ThemedText type="smallBold">{item.title}</ThemedText>
+                  {/* Sans logo, pas de place réservée : le texte commence au bord (décision 2026-12-05-partenaires-sans-logo-sans-place). */}
+                  {item.image ? (
+                    <PartnerLogo partner={{ name: item.title, logo: item.image }} size={LOGO_SIZE} framed={false} named={false} testID={`partners-item-${item.id}`} />
+                  ) : null}
+                  {/* Sans logo : la hauteur d'une carte avec logo, le nom et le slogan centrés (décision
+                      2026-12-05-partenaires-sans-logo-centre). */}
+                  <View style={[styles.texts, !item.image && styles.textsAlone]} testID={`partners-item-${item.id}-texts`}>
+                    <ThemedText type="smallBold" style={!item.image && styles.centered}>{item.title}</ThemedText>
                     {item.subtitle && (
-                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={2} style={!item.image && styles.centered}>
                         {item.subtitle}
                       </ThemedText>
                     )}
@@ -125,5 +130,8 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MaxContentWidth / 2, alignSelf: 'center', padding: Spacing.four, gap: Spacing.two },
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: 8, padding: Spacing.two },
   texts: { flex: 1, gap: Spacing.one },
+  // La hauteur du cadre du logo (`PartnerLogo` : sa taille et sa marge), pour des cartes toutes de même hauteur.
+  textsAlone: { minHeight: LOGO_SIZE + 2 * Spacing.two, justifyContent: 'center', alignItems: 'center' },
+  centered: { textAlign: 'center' },
   pressed: { opacity: 0.7 },
 });
