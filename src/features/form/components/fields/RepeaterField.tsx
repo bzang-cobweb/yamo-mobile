@@ -1,15 +1,16 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Accordion } from '@/shared/components/Accordion';
+import { BottomSheet } from '@/shared/components/BottomSheet';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
-import type { FieldProps, FieldValue, RepeaterItem } from '../../types';
+import type { FieldProps, FieldValue, FormFieldDefinition, RepeaterItem } from '../../types';
 import { initialValue } from '../../utils/values';
 import { ERROR_COLOR, FieldShell } from '../FieldShell';
 import { FormField } from '../FormField';
@@ -66,6 +67,11 @@ export function RepeaterField({ field, value, onChange, errors, disabled }: Fiel
     // Les positions suivantes reculent d'une place.
     setOpened((current) => current.filter((at) => at !== index).map((at) => (at > index ? at - 1 : at)));
     onChange(value.filter((_, at) => at !== index));
+  }
+
+  // Chaque groupe dans un panneau, quand le serveur le demande (décision 2026-12-05-repeater-en-panneau).
+  if (settings.panel) {
+    return <RepeaterInPanel field={field} value={value} onChange={onChange} errors={errors} disabled={disabled} />;
   }
 
   return (
@@ -128,7 +134,135 @@ export function RepeaterField({ field, value, onChange, errors, disabled }: Fiel
   );
 }
 
+/**
+ * La liste en panneau (décision 2026-12-05-repeater-en-panneau) : une ligne par groupe, son titre (son premier texte),
+ * bordée de rouge s'il a une erreur de l'API ; ajouter ou toucher une ligne ouvre ses sous-champs, servis, dans un
+ * panneau à la hauteur de son contenu, sur un brouillon ; « Valider » (libellé servi) le remet dans le formulaire, « Supprimer »
+ * (libellé servi), en rouge, l'en retire. Le formulaire s'enregistre avec tous ses groupes, comme avant.
+ */
+function RepeaterInPanel({ field, value, onChange, errors, disabled }: FieldProps<RepeaterItem[]>) {
+  const { t } = useI18n();
+  const theme = useTheme();
+  const settings = field.repeater;
+  // Le groupe ouvert : sa position (`null` : un nouveau), et son brouillon ; `undefined` : panneau fermé.
+  const [editing, setEditing] = useState<{ index: number | null; draft: RepeaterItem } | undefined>(undefined);
+
+  if (!settings?.panel) {
+    return null;
+  }
+  const panel = settings.panel;
+  const subFields = settings.fields;
+  const titleField = subFields.find((sub) => sub.type === 'text');
+  const titleOf = (item: RepeaterItem) => (titleField && item[titleField.name]?.trim()) || t('form.repeaterUntitled');
+  const hasErrors = (index: number) => Object.keys(errors ?? {}).some((key) => key.startsWith(`${field.name}.${index}.`));
+  // Un sous-champ obligatoire vide : pas encore de « Valider ».
+  const complete = (item: RepeaterItem) => subFields.every((sub: FormFieldDefinition) => !sub.required || sub.type === 'hidden' || (item[sub.name] ?? '').trim() !== '');
+
+  function open(index: number | null) {
+    const draft = index === null
+      ? Object.fromEntries(subFields.map((sub) => [sub.name, String(initialValue({ ...sub, default: null }))]))
+      : { ...value[index] };
+    setEditing({ index, draft });
+  }
+
+  function submit() {
+    if (!editing) {
+      return;
+    }
+    onChange(editing.index === null ? [...value, editing.draft] : value.map((item, at) => (at === editing.index ? editing.draft : item)));
+    setEditing(undefined);
+  }
+
+  function remove() {
+    if (editing?.index !== null && editing?.index !== undefined) {
+      const index = editing.index;
+      onChange(value.filter((_, at) => at !== index));
+    }
+    setEditing(undefined);
+  }
+
+  return (
+    <FieldShell field={field} error={errors?.[field.name]?.[0]}>
+      <View style={styles.items} testID={`field-${field.name}`}>
+        {value.map((item, index) => (
+          <Pressable
+            key={item.id || `new-${index}`}
+            testID={`field-${field.name}-item-${index}`}
+            accessibilityRole="button"
+            disabled={disabled}
+            onPress={() => open(index)}
+            style={({ pressed }) => [styles.line, { borderColor: hasErrors(index) ? ERROR_COLOR : theme.backgroundSelected }, pressed && styles.pressed]}>
+            <ThemedText style={styles.lineTitle} numberOfLines={1}>
+              {titleOf(item)}
+            </ThemedText>
+            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={16} tintColor={theme.textSecondary} />
+          </Pressable>
+        ))}
+        {value.length < settings.max_items && (
+          <Pressable
+            testID={`field-${field.name}-add`}
+            accessibilityRole="button"
+            disabled={disabled}
+            onPress={() => open(null)}
+            style={({ pressed }) => [styles.add, { borderColor: theme.primary }, pressed && styles.pressed]}>
+            <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              {`+ ${settings.add_label ?? t('form.repeaterAdd')}`}
+            </ThemedText>
+          </Pressable>
+        )}
+      </View>
+      <BottomSheet
+        visible={editing !== undefined}
+        title={editing ? (editing.index === null ? settings.add_label ?? t('form.repeaterAdd') : titleOf(value[editing.index] ?? editing.draft)) : ''}
+        onClose={() => setEditing(undefined)}
+        fitContent
+        testID={`field-${field.name}-panel`}>
+        {editing && (
+          <ScrollView contentContainerStyle={styles.panel} keyboardShouldPersistTaps="handled" testID={`field-${field.name}-panel-body`}>
+            {subFields
+              .filter((sub) => sub.type !== 'hidden')
+              .map((sub) => {
+                const path = editing.index === null ? sub.name : `${field.name}.${editing.index}.${sub.name}`;
+
+                return (
+                  <FormField
+                    key={sub.name}
+                    field={{ ...sub, name: path }}
+                    value={editing.draft[sub.name] ?? ''}
+                    onChange={(next: FieldValue) => setEditing({ ...editing, draft: { ...editing.draft, [sub.name]: typeof next === 'string' ? next : String(next) } })}
+                    error={editing.index === null ? undefined : errors?.[path]?.[0]}
+                  />
+                );
+              })}
+            <Pressable
+              testID={`field-${field.name}-panel-submit`}
+              accessibilityRole="button"
+              disabled={!complete(editing.draft)}
+              onPress={submit}
+              style={({ pressed }) => [styles.submit, { backgroundColor: theme.primary }, !complete(editing.draft) && styles.disabled, pressed && styles.pressed]}>
+              <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+                {panel.submit}
+              </ThemedText>
+            </Pressable>
+            {editing.index !== null && (
+              <Pressable testID={`field-${field.name}-panel-remove`} accessibilityRole="button" onPress={remove} style={({ pressed }) => [styles.panelRemove, pressed && styles.pressed]}>
+                <ThemedText style={{ color: ERROR_COLOR }}>{panel.remove}</ThemedText>
+              </Pressable>
+            )}
+          </ScrollView>
+        )}
+      </BottomSheet>
+    </FieldShell>
+  );
+}
+
 const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },
+  lineTitle: { flex: 1 },
+  panel: { gap: Spacing.three, padding: Spacing.four },
+  submit: { alignItems: 'center', paddingVertical: Spacing.three, borderRadius: 12 },
+  disabled: { opacity: 0.5 },
+  panelRemove: { alignItems: 'center', paddingVertical: Spacing.two },
   items: { gap: Spacing.three },
   item: { marginTop: 0, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   remove: { paddingHorizontal: Spacing.two },

@@ -230,8 +230,10 @@ export function NotificationsScreen({
       <ThemedView style={styles.container}>
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
           <BackStackProvider>
-            {/* « Demandes » : ouverte depuis une carte de « Mes logements » (décision 2026-11-21-demandes-depuis-logements). */}
-            <BackHeader title={t('notifications.requests')} />
+            {/* Le titre servi (« Réservations », « Messages » depuis la page d'une offre), à gauche ; sinon « Demandes », ouverte
+                depuis une carte de « Mes logements » (décisions 2026-11-21-demandes-depuis-logements et
+                2026-12-05-titre-liste-notifications-servi). */}
+            <BackHeader title={query.data?.title ?? t('notifications.requests')} titleAlign="left" />
             <View style={styles.top} />
             {list}
           </BackStackProvider>

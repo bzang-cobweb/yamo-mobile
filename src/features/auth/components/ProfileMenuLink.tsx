@@ -50,8 +50,10 @@ export function ProfileMenuLink({ href, onBeforeOpen, label, icon = null, descri
       )}
       <View style={styles.label}>
         <ThemedText>{label}</ThemedText>
+        {/* Sur une ligne, coupée par « … », pour un lien qui ouvre (décision 2026-12-05-menu-deuxieme-ligne-coupee) ; une ligne
+            qui montre sans ouvrir (`info` : l'historique, les statistiques) garde tout son texte. */}
         {description !== null && description !== '' && (
-          <ThemedText type="small" themeColor="textSecondary" testID={`${testID}-description`}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={href !== null ? 1 : undefined} testID={`${testID}-description`}>
             {description}
           </ThemedText>
         )}

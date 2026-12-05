@@ -141,6 +141,8 @@ export type RepeaterSettings = {
   fields: FormFieldDefinition[];
   max_items: number;
   add_label: string | null;
+  /** Chaque groupe dans un panneau à la hauteur de son contenu, avec ses libellés (décision 2026-12-05-repeater-en-panneau) ; absent : une section qui s'ouvre sur place. */
+  panel?: { submit: string; remove: string } | null;
 };
 
 /** Un groupe d'une liste : sous-champ => valeur (un sous-champ `hidden` garde l'identifiant). */

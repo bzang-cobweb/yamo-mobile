@@ -136,6 +136,8 @@ export type NotificationPage = {
   next_cursor: string | null;
   /** Le nombre de cartes, rédigé (« 12 notifications »), recherche et filtres compris (décision 2026-11-22-notifications-nombre). */
   count?: string;
+  /** Le titre de l'écran (« Réservations » depuis la page d'une offre) ; absent : celui de l'app (décision 2026-12-05-titre-liste-notifications-servi). */
+  title?: string | null;
   filters?: FormFieldDefinition[];
 };
 

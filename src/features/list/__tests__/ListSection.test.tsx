@@ -43,14 +43,24 @@ jest.mock('@/features/offer/screens/OfferCalendarScreen', () => {
   };
 });
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
-  const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  // Le vrai empilement des retours, comme l'en-tête de la page : sa flèche exécute le dernier retour inscrit.
+  const { BackStackProvider, useBack } = jest.requireActual<typeof import('@/shared/navigation/BackStack')>('@/shared/navigation/BackStack');
+  function BackArrow() {
+    const back = useBack();
+
+    return <Pressable testID="shell-back" onPress={back} />;
+  }
 
   return {
     ProfileScreenShell: ({ title, children }: { title: string; children: React.ReactNode }) => (
-      <View>
-        <Text testID="shell-title">{title}</Text>
-        {children}
-      </View>
+      <BackStackProvider>
+        <View>
+          <Text testID="shell-title">{title}</Text>
+          <BackArrow />
+          {children}
+        </View>
+      </BackStackProvider>
     ),
   };
 });
@@ -120,6 +130,22 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
       await fireEvent.press(screen.getByTestId('list-section-tab-offers'));
     });
     expect(screen.getByTestId('served-list')).toBeTruthy();
+  });
+
+  it('le retour de l’en-tête d’un autre onglet revient à « Mes offres », pas à l’écran d’avant (décision 2026-12-05-retour-onglet-mes-offres)', async () => {
+    mockTabs = [OFFERS, NOTIFICATIONS];
+    await show();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
+    });
+    expect(screen.getByTestId('served-notifications')).toBeTruthy();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('shell-back'));
+    });
+    expect(screen.getByTestId('served-list')).toHaveTextContent('offer.mine');
+    expect(screen.getByTestId('list-section-tab-offers').props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('un écran que l’app ne connaît pas : son onglet n’est pas proposé (et sans second onglet, pas de barre)', async () => {

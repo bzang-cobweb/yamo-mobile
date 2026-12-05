@@ -81,6 +81,20 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.queryByTestId('profile-link-avatar-description')).toBeNull();
   });
 
+  it('la ligne grise d’un lien tient sur une ligne ; celle d’une ligne à lire garde tout son texte (décision 2026-12-05-menu-deuxieme-ligne-coupee)', async () => {
+    mockSubMenu = {
+      title: 'Informations',
+      data: [
+        { key: 'price', label: 'Prix et disponibilité', form: 'offer.offer', record: '2.4', description: 'Loyer, Charges mensuelles, Caution, Avance de loyer, Disponible dès le, Statut' },
+        { key: 'before', label: 'Description (avant)', info: true, description: 'Un long texte qui doit rester entier, sur plusieurs lignes.' },
+      ],
+    };
+    await show();
+
+    expect(screen.getByTestId('profile-link-price-description').props.numberOfLines).toBe(1);
+    expect(screen.getByTestId('profile-link-before-description').props.numberOfLines).toBeUndefined();
+  });
+
   it('pendant le chargement : un indicateur, aucun lien', async () => {
     mockSubMenu = undefined;
     await show();

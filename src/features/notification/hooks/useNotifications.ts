@@ -63,6 +63,7 @@ export function useNotifications(search = '', filters: FormValues = {}) {
       items: data.pages.flatMap((page) => page.items),
       filters: data.pages[0]?.filters ?? [],
       count: data.pages[0]?.count ?? null,
+      title: data.pages[0]?.title ?? null,
     }),
   });
 

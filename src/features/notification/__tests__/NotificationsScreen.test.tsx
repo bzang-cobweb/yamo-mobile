@@ -279,4 +279,12 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
     await fireEvent.press(screen.getByLabelText('Retour'));
     expect(router.back).toHaveBeenCalled();
   });
+
+  it('ouvert depuis la page d’une offre : le titre servi, à gauche (décision 2026-12-05-titre-liste-notifications-servi)', async () => {
+    jest.mocked(notificationService.list).mockResolvedValue({ ...PAGE, title: 'Réservations' });
+    await show(true);
+
+    await waitFor(() => expect(screen.getByTestId('back-header-title')).toHaveTextContent('Réservations'));
+    expect(screen.getByTestId('back-header-title')).toHaveStyle({ textAlign: 'left' });
+  });
 });
