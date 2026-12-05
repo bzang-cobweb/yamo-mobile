@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/features/form/components/DynamicForm';
+import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
 import { StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -16,7 +17,7 @@ import { Spacing } from '@/shared/theme/theme';
 import { menuHref, ProfileMenuLinks } from '../components/ProfileMenuLinks';
 import { useProfileSubMenu } from '../hooks/useProfileSubMenu';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
-import type { ProfileSubMenuFooter, ProfileSubMenuHeader } from '../types';
+import type { ProfileSubMenuAction, ProfileSubMenuFooter, ProfileSubMenuHeader } from '../types';
 import { backWithNotice } from '../utils/profile-notice';
 import { ProfileScreenShell } from './ProfileFormScreen';
 
@@ -36,7 +37,9 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
   );
 
   return (
-    <ProfileScreenShell title={submenu.data?.title ?? ''}>
+    <ProfileScreenShell
+      title={submenu.data?.title ?? ''}
+      right={submenu.data?.menu && submenu.data.menu.length > 0 ? <SubMenuActions actions={submenu.data.menu} title={submenu.data.title} onDone={() => void refetch()} /> : undefined}>
       {submenu.data === undefined ? (
         <ActivityIndicator testID="profile-submenu-loading" />
       ) : (
@@ -96,41 +99,18 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
 }
 
 /**
- * Le bouton servi en bas, plein, rouge s'il est destructif (« Supprimer » d'un partenaire, décision
- * 2026-12-05-page-partenaire-supprimer) : après sa confirmation, l'envoi ; `back` revient à l'écran précédent avec le
- * message, sinon le message et la page rechargée. Un envoi que l'app ne sait pas faire : pas de bouton.
+ * Lance une entrée servie d'un sous-menu (le menu ⋮, le bouton du bas) : un formulaire (`form`), un écran (`link`), ou,
+ * après sa confirmation, sa demande ; `back` revient à l'écran précédent avec le message, sinon le message et la page
+ * relue. Renvoie `null` pour une entrée que l'app ne sait pas faire.
  */
-function SubMenuFooterButton({ footer, onDone }: { footer: ProfileSubMenuFooter; onDone: () => void }) {
+function useServedEntry(onDone: () => void) {
   const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
-  const submission = profileSubmission(footer);
-  const known = submission !== null;
-  const layout = useFixedFooter();
-  const footerId = useId();
-  // La dernière version de `press` (elle lit l'état courant), pour le bouton de la barre.
-  const pressRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    pressRef.current = press;
-  });
 
-  // Avant que l'écran soit peint : le bouton dans la barre fixe du bas ; en partant, il la rend.
-  useLayoutEffect(() => {
-    if (layout === null || !known) {
-      return;
-    }
-    layout.set(footerId, <SubmitButton label={footer.label} busy={busy} submitting={busy} destructive={footer.destructive === true} onPress={() => pressRef.current()} testID="profile-submenu-footer" />);
-  }, [layout, footerId, footer.label, footer.destructive, busy, known]);
-  useLayoutEffect(() => () => layout?.set(footerId, null), [layout, footerId]);
-
-  if (submission === null) {
-    return null;
-  }
-
-  async function send() {
+  async function send(entry: ProfileSubMenuAction | ProfileSubMenuFooter) {
+    const submission = profileSubmission(entry);
     if (submission === null) {
       return;
     }
-    setBusy(true);
     try {
       await profileFormService.submit(submission, {});
       if (submission.success.action === 'back') {
@@ -142,28 +122,105 @@ function SubMenuFooterButton({ footer, onDone }: { footer: ProfileSubMenuFooter;
       onDone();
     } catch {
       showToast(t('error.unknown'), 'danger');
-    } finally {
-      setBusy(false);
     }
   }
 
-  function press() {
-    if (!footer.confirm) {
-      void send();
+  function knows(entry: ProfileSubMenuAction | ProfileSubMenuFooter): boolean {
+    return Boolean(('form' in entry && entry.form) || entry.link) || profileSubmission(entry) !== null;
+  }
+
+  function run(entry: ProfileSubMenuAction | ProfileSubMenuFooter) {
+    if ('form' in entry && entry.form) {
+      router.push({ pathname: '/profile/[form]', params: { form: entry.form, ...(entry.record ? { record: entry.record } : {}) } });
 
       return;
     }
-    Alert.alert(footer.confirm, undefined, [
+    if (entry.link) {
+      router.push(entry.link as Href);
+
+      return;
+    }
+    if (!entry.confirm) {
+      void send(entry);
+
+      return;
+    }
+    Alert.alert(entry.confirm, undefined, [
       { text: t('list.cancel'), style: 'cancel' },
-      { text: footer.label, style: footer.destructive ? 'destructive' : 'default', onPress: () => void send() },
+      { text: entry.label, style: entry.destructive ? 'destructive' : 'default', onPress: () => void send(entry) },
     ]);
   }
 
-  const button = <SubmitButton label={footer.label} busy={busy} submitting={busy} destructive={footer.destructive === true} onPress={press} testID="profile-submenu-footer" />;
+  return { knows, run };
+}
 
-  // Un bouton plein, rouge s'il est destructif, fixé en bas de l'écran comme le bouton d'envoi d'un formulaire (décision
-  // 2026-12-05-page-partenaire-supprimer) ; sans barre fixe, sous les liens.
-  return layout ? null : <View style={styles.footer}>{button}</View>;
+/**
+ * Le bouton servi en bas, plein, fixé dans la barre du bas comme le bouton d'envoi d'un formulaire (« Prolonger » d'un
+ * partenaire, décision 2026-12-05-page-partenaire-prolonger), rouge s'il est destructif ; sans barre fixe, sous les liens.
+ */
+function SubMenuFooterButton({ footer, onDone }: { footer: ProfileSubMenuFooter; onDone: () => void }) {
+  const { knows, run } = useServedEntry(onDone);
+  const known = knows(footer);
+  const layout = useFixedFooter();
+  const footerId = useId();
+  // La dernière version de l'entrée, pour le bouton de la barre.
+  const runRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    runRef.current = () => run(footer);
+  });
+
+  // Avant que l'écran soit peint : le bouton dans la barre fixe du bas ; en partant, il la rend.
+  useLayoutEffect(() => {
+    if (layout === null || !known) {
+      return;
+    }
+    layout.set(footerId, <SubmitButton label={footer.label} busy={false} submitting={false} destructive={footer.destructive === true} onPress={() => runRef.current()} testID="profile-submenu-footer" />);
+  }, [layout, footerId, footer.label, footer.destructive, known]);
+  useLayoutEffect(() => () => layout?.set(footerId, null), [layout, footerId]);
+
+  if (!known || layout) {
+    return null;
+  }
+
+  return (
+    <View style={styles.footer}>
+      <SubmitButton label={footer.label} busy={false} submitting={false} destructive={footer.destructive === true} onPress={() => run(footer)} testID="profile-submenu-footer" />
+    </View>
+  );
+}
+
+/**
+ * Le menu ⋮ servi de la barre du haut (décision 2026-12-05-page-partenaire-menu) : chaque entrée ouvre un écran
+ * (`link`), ou, après sa confirmation, envoie sa demande ; `back` revient à l'écran précédent avec le message, sinon le
+ * message et la page relue. En rouge si elle est destructive. Une entrée que l'app ne sait pas faire est ignorée.
+ */
+function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAction[]; title: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const { knows, run } = useServedEntry(onDone);
+  const known = actions.filter(knows);
+
+  if (known.length === 0) {
+    return null;
+  }
+
+  return (
+    <DropdownMenu
+      entries={known.map((action) => ({
+        key: action.key,
+        label: action.label,
+        danger: action.destructive === true,
+        onPress: () => {
+          setOpen(false);
+          run(action);
+        },
+      }))}
+      open={open}
+      onOpenChange={setOpen}
+      accessibilityLabel={`${t('list.actions')} ${title}`}
+      testID="profile-submenu-menu"
+    />
+  );
 }
 
 const styles = StyleSheet.create({

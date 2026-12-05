@@ -149,17 +149,25 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.queryByTestId('profile-submenu-header-link')).toBeNull();
   });
 
-  it('le bouton servi en bas : confirmé, envoyé, puis retour avec le message (décision 2026-12-05-page-partenaire-supprimer)', async () => {
+  it('le menu ⋮ servi : « Voir » ouvre l’écran ; « Supprimer » demande, envoie, puis revient avec le message (décision 2026-12-05-page-partenaire-menu)', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     mockSubmit.mockResolvedValue({ kind: 'done' });
     mockSubMenu = {
       title: 'Chez Awa',
-      footer: { label: 'Supprimer', confirm: 'Supprimer ce partenaire ?', method: 'DELETE', endpoint: '/v1/partners/4', destructive: true, success: { action: 'back', message: 'Partenaire supprimé.' } },
+      menu: [
+        { key: 'public', label: 'Voir la page publique', link: '/partners/4' },
+        { key: 'remove', label: 'Supprimer', confirm: 'Supprimer ce partenaire ?', method: 'DELETE', endpoint: '/v1/partners/4', destructive: true, success: { action: 'back', message: 'Partenaire supprimé.' } },
+      ],
       data: [],
     };
     await show();
 
-    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    await fireEvent.press(screen.getByTestId('profile-submenu-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('profile-submenu-menu-public'));
+    expect(router.push).toHaveBeenCalledWith('/partners/4');
+
+    await fireEvent.press(screen.getByTestId('profile-submenu-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('profile-submenu-menu-remove'));
     expect(alert).toHaveBeenCalledWith('Supprimer ce partenaire ?', undefined, expect.any(Array));
     expect(mockSubmit).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0][2] as { text: string; style: string; onPress?: () => void }[];
@@ -170,32 +178,28 @@ describe('ProfileSubMenuScreen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('sans bouton servi, ou un envoi inconnu : pas de bouton en bas', async () => {
-    mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test', success: { action: 'back', message: 'ok' } }, data: [] };
+  it('sans menu servi, ou des entrées inconnues : pas de ⋮', async () => {
+    mockSubMenu = { title: 'Page', menu: [{ key: 'x', label: 'X', method: 'GET', endpoint: 'https://example.test', success: { action: 'back', message: 'ok' } }], data: [] };
     await show();
+    expect(screen.queryByTestId('profile-submenu-menu-toggle')).toBeNull();
 
-    expect(screen.queryByTestId('profile-submenu-footer')).toBeNull();
+    mockSubMenu = { title: 'Page', data: [] };
+    await show();
+    expect(screen.queryByTestId('profile-submenu-menu-toggle')).toBeNull();
   });
 
-  it('une liste avec ses filtres, et des lignes qui montrent sans ouvrir (décision 2026-12-05-page-partenaire-membres-historique-statistiques)', async () => {
-    const filters = jest.requireActual<typeof import('@/features/list/utils/filters')>('@/features/list/utils/filters');
-    const setFilterValues = jest.spyOn(filters, 'setFilterValues');
-    mockSubMenu = {
-      title: 'Chez Awa',
-      data: [
-        { key: 'members', label: 'Membres', list: 'partner.members', filter: { partner: '4' }, description: '2 membres' },
-        { key: 'views', label: 'Vues', description: '63', info: true },
-        { key: 'unknown', label: 'Inconnu' },
-      ],
-    };
+  it('le bouton servi en bas ouvre son formulaire, ici les formules pour prolonger (décision 2026-12-05-page-partenaire-prolonger)', async () => {
+    mockSubMenu = { title: 'Meubles Akwa', footer: { label: 'Prolonger', form: 'subscription.extend', record: 'partner.10' }, data: [] };
     await show();
 
-    expect(screen.queryByTestId('profile-link-unknown')).toBeNull();
-    expect(screen.getByTestId('profile-link-views-description')).toHaveTextContent(/^63$/);
-    await fireEvent.press(screen.getByTestId('profile-link-views'));
-    expect(router.push).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('profile-link-members'));
-    expect(setFilterValues).toHaveBeenCalledWith('partner.members', { partner: '4' });
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'partner.members' } });
+    expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Prolonger');
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'subscription.extend', record: 'partner.10' } });
+  });
+
+  it('sans bouton servi, ou un bouton inconnu : rien en bas', async () => {
+    mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test' }, data: [] };
+    await show();
+    expect(screen.queryByTestId('profile-submenu-footer')).toBeNull();
   });
 });

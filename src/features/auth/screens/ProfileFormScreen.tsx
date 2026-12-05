@@ -1,4 +1,4 @@
-import { useContext, useState, type PropsWithChildren } from 'react';
+import { useContext, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -44,12 +44,13 @@ export function ProfileScreenShell({
   titleAlign = 'left',
   closable = true,
   children,
-}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; onCloseAll?: () => void; titleAlign?: TitleAlign; closable?: boolean }>) {
+  right,
+}: PropsWithChildren<{ title: string; scrolls?: boolean; onClose?: () => void; onDismiss?: () => void; onCloseAll?: () => void; titleAlign?: TitleAlign; closable?: boolean; /** À droite de la barre (le menu ⋮ d'un sous-menu servi). */ right?: ReactNode }>) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} onClose={onClose} onDismiss={onDismiss} onCloseAll={onCloseAll} titleAlign={titleAlign} closable={closable} />
+          <BackHeader title={title} right={right} onClose={onClose} onDismiss={onDismiss} onCloseAll={onCloseAll} titleAlign={titleAlign} closable={closable} />
           <View style={styles.safeArea}>
             {scrolls ? (
               // Un formulaire y place son bouton, fixé en bas ; le menu du bas est masqué

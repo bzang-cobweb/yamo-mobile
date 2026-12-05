@@ -154,13 +154,19 @@ export type ProfileSubMenuHeader = {
 };
 
 /**
- * Le bouton servi en bas d'un sous-menu, comme « Se déconnecter » dans le profil (« Supprimer » d'un partenaire, décision
- * 2026-12-05-page-partenaire-supprimer) : son libellé, sa confirmation, et l'envoi (méthode, point d'API, suite).
+ * Une entrée du menu ⋮ servi d'un sous-menu (« Voir la page publique », « Supprimer » d'un partenaire, décision
+ * 2026-12-05-page-partenaire-menu) : un écran (`link`), ou un envoi (méthode, point d'API, suite) après `confirm`.
  */
-export type ProfileSubMenuFooter = Omit<FormSubmit, 'label'> & { label: string; confirm?: string | null };
+export type ProfileSubMenuAction = Partial<Omit<FormSubmit, 'label'>> & { key: string; label: string; link?: string | null; confirm?: string | null };
 
-/** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête et son bouton du bas s'il en a, et ses liens. */
-export type ProfileSubMenu = { title: string; header?: ProfileSubMenuHeader | null; footer?: ProfileSubMenuFooter | null; data: ProfileMenuItem[] };
+/**
+ * Le bouton servi en bas d'un sous-menu (« Prolonger » d'un partenaire, décision 2026-12-05-page-partenaire-prolonger) :
+ * il ouvre un formulaire (`form`, avec `record`), un écran (`link`), ou envoie sa demande après `confirm`.
+ */
+export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & { label: string; form?: string | null; record?: string | null; link?: string | null; confirm?: string | null };
+
+/** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête, son menu ⋮ et son bouton du bas s'il en a, et ses liens. */
+export type ProfileSubMenu = { title: string; header?: ProfileSubMenuHeader | null; menu?: ProfileSubMenuAction[] | null; footer?: ProfileSubMenuFooter | null; data: ProfileMenuItem[] };
 
 export type AuthContextValue = {
   /** `true` tant que le jeton enregistré, l'utilisateur, les langues et les textes ne sont pas chargés. */
