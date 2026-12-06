@@ -1,9 +1,8 @@
-import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { openAuthSheet } from '@/features/auth/components/AuthSheet';
-import { FormSheet, formLink } from '@/features/form/components/FormSheet';
+import { FormSheet, openServedLink } from '@/features/form/components/FormSheet';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { showToast } from '@/shared/components/Toast';
 import { APP_LINK } from '@/features/notification/components/NotificationText';
@@ -32,10 +31,9 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
   function open() {
     if (user === null) {
       openAuthSheet();
-    } else if (formLink(action.link) !== null) {
-      setForm(action.link);
     } else {
-      router.push(action.link as Href);
+      // Là où le serveur le dit ; sans indication, un formulaire en panneau, comme avant (décision 2026-12-06-ouverture-servie).
+      openServedLink(action.link, action.opens_in, setForm, 'sheet');
     }
   }
 

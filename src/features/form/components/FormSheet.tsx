@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -17,6 +18,28 @@ export function formLink(link: string): { form: string; record?: string } | null
   const match = PROFILE_FORM_LINK.exec(link);
 
   return match ? { form: decodeURIComponent(match[1]), record: match[2] ? decodeURIComponent(match[2]) : undefined } : null;
+}
+
+/** Où le serveur dit d'ouvrir un lien : dans un panneau ou sur une page (décision 2026-12-06-ouverture-servie). */
+export type OpensIn = 'sheet' | 'page';
+
+/**
+ * Ouvre un lien servi là où le serveur le dit (`opens_in`) : `sheet`, un formulaire du profil, par `openSheet` ; sinon
+ * une page (un formulaire : sa page `/profile/[form]`). Sans indication : `fallback`, ce que faisait l'app avant.
+ */
+export function openServedLink(link: string, opensIn: OpensIn | null | undefined, openSheet: (link: string) => void, fallback: OpensIn = 'page'): void {
+  const form = formLink(link);
+  if ((opensIn ?? fallback) === 'sheet' && form !== null) {
+    openSheet(link);
+
+    return;
+  }
+  if (form !== null) {
+    router.push({ pathname: '/profile/[form]', params: form.record ? { form: form.form, record: form.record } : { form: form.form } });
+
+    return;
+  }
+  router.push(link as Href);
 }
 
 type Props = {

@@ -1,3 +1,4 @@
+import type { OpensIn } from '@/features/form/components/FormSheet';
 import type { ListItem, ListItemAction, ListItemDelete, ListItemFavorite } from '@/features/list/types';
 
 /**
@@ -45,7 +46,14 @@ export type OfferDetail = {
    * (séjour) ou « Demander une visite », et le formulaire à ouvrir avec l'offre ;
    * `null` (ou absent) : pas de bouton (sa propre offre).
    */
-  booking?: { type: 'stay' | 'visit'; label: string; form: string } | null;
+  booking?: {
+    type: 'stay' | 'visit';
+    label: string;
+    form: string;
+    /** Le lien du formulaire et où l'ouvrir, décidés par le serveur (décision 2026-12-06-ouverture-servie) ; absents : la page. */
+    link?: string;
+    opens_in?: OpensIn;
+  } | null;
   /** Pour son auteur, à la place de la réservation : « Modifier » et le formulaire de l'offre (décision 2026-11-19-fiche-bouton-modifier). */
   edit?: { label: string; form: string } | null;
   /** Pour son auteur, à la place du prix : « Retirer », sa confirmation et l'envoi (décision 2026-11-22-retirer-depuis-la-fiche). */
@@ -71,7 +79,7 @@ export type OfferSection = {
 };
 
 /** Le bouton d'une section : son libellé et le lien de l'app qu'il ouvre. */
-export type OfferSectionAction = { label: string; link: string };
+export type OfferSectionAction = { label: string; link: string; /** Où l'ouvrir (décision 2026-12-06-ouverture-servie) ; absent : un formulaire en panneau. */ opens_in?: OpensIn };
 
 /** Un avis : prénom de l'auteur, note de 1 à 5, commentaire, date. */
 export type OfferReview = {
@@ -97,6 +105,8 @@ export type OfferReviews = {
   mine: { rating: number; comment: string } | null;
   /** Peut-il donner un avis (connecté, offre d'un autre) ? */
   can_review: boolean;
+  /** Écrire ou modifier son avis : le formulaire et où l'ouvrir (décision 2026-12-06-ouverture-servie) ; absent : en panneau. */
+  write?: { link: string; opens_in?: OpensIn } | null;
   /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
   delete: ListItemDelete | null;
   /**

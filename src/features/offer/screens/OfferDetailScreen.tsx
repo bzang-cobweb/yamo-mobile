@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, useWindowD
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openAuthSheet } from '@/features/auth/components/AuthSheet';
-import { FormSheet } from '@/features/form/components/FormSheet';
+import { FormSheet, openServedLink } from '@/features/form/components/FormSheet';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -57,8 +57,9 @@ export function OfferDetailScreen({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const shown = useRef(false);
   const { refetch } = query;
-  // Le formulaire d'avis (donner, modifier), dans un panneau à sa hauteur (décision 2026-11-26-avis-en-panneau).
-  const [reviewing, setReviewing] = useState(false);
+  // Le formulaire ouvert en panneau, quand le serveur le dit (décision 2026-12-06-ouverture-servie) : l'avis (donner,
+  // modifier, décision 2026-11-26-avis-en-panneau), la demande de réservation ou de visite ; `null` : aucun.
+  const [sheetLink, setSheetLink] = useState<string | null>(null);
 
   // Un avis donné ou retiré : la fiche, et les listes (note, dernier avis), sont à recharger ; son
   // message dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
@@ -121,7 +122,7 @@ export function OfferDetailScreen({ id }: { id: string }) {
                     gallery={offer.gallery}
                     width={width}
                     // « Réserver » aussi dans la galerie, en bas (décision 2026-11-25-galerie-plein-ecran).
-                    action={offer.booking ? { label: offer.booking.label, price: offer.price?.value ?? null, onPress: () => openBooking(offer.id, user !== null) } : null}
+                    action={offer.booking ? { label: offer.booking.label, price: offer.price?.value ?? null, onPress: () => openBooking(offer, user !== null, setSheetLink) } : null}
                   />
                   {/* Le cœur d'un membre connecté, en haut à droite (décision 2026-11-19-contrat-vedette-favoris) ;
                       pour le propriétaire, à cette place, le statut (décision 2026-11-21-statut-a-la-place-du-coeur). */}
@@ -184,7 +185,7 @@ export function OfferDetailScreen({ id }: { id: string }) {
                       case 'reviews':
                         return offer.reviews ? (
                           <Accordion key={section.key} title={section.title} initiallyOpen={section.open} style={separated} testID={`offer-section-${section.key}`}>
-                            <OfferReviews offerId={offer.id} reviews={offer.reviews} onWrite={() => setReviewing(true)} />
+                            <OfferReviews offerId={offer.id} reviews={offer.reviews} onWrite={() => writeReview(offer, setSheetLink)} />
                           </Accordion>
                         ) : null;
                       default:
@@ -203,16 +204,16 @@ export function OfferDetailScreen({ id }: { id: string }) {
             )}
             {/* Barre fixe en bas : les boutons d'avis, le prix et le bouton de réservation
                 (décisions 2026-11-19-contrat-reservations et 2026-11-20-boutons-avis-fiche). */}
-            {offer && <BookingBar offer={offer} onReviewChanged={changed} onWrite={() => setReviewing(true)} />}
+            {offer && <BookingBar offer={offer} onReviewChanged={changed} onWrite={() => writeReview(offer, setSheetLink)} onBook={() => openBooking(offer, user !== null, setSheetLink)} />}
             {/* Envoyé : le panneau se ferme, le message s'affiche, la fiche et les listes se rechargent. */}
             <FormSheet
-              link={offer && reviewing ? reviewFormLink(offer.id) : null}
-              onClose={() => setReviewing(false)}
+              link={offer ? sheetLink : null}
+              onClose={() => setSheetLink(null)}
               onDone={(message) => {
-                setReviewing(false);
+                setSheetLink(null);
                 changed(message);
               }}
-              testID="offer-review-form"
+              testID="offer-form-sheet"
             />
           </View>
         </BackStackProvider>
@@ -230,17 +231,32 @@ export function OfferDetailScreen({ id }: { id: string }) {
  * arrière (décision 2026-11-22-retirer-depuis-la-fiche). Au-dessus, sur une ligne, les boutons d'avis que donne
  * `reviewActions` (décision 2026-11-20-boutons-avis-fiche). Rien à montrer : pas de barre.
  */
-/** « Réserver » : le formulaire de réservation, ou la connexion pour un visiteur. */
-function openBooking(id: string, signedIn: boolean) {
+/**
+ * « Réserver » : le formulaire de réservation, là où le serveur le dit (décision 2026-12-06-ouverture-servie), ou la
+ * connexion pour un visiteur. Sans lien servi (un serveur plus ancien) : sa page, comme avant.
+ */
+function openBooking(offer: OfferDetail, signedIn: boolean, openSheet: (link: string) => void) {
   if (!signedIn) {
     openAuthSheet();
 
     return;
   }
-  router.push({ pathname: '/offers/[id]/book', params: { id } });
+  const booking = offer.booking;
+  if (booking?.link) {
+    openServedLink(booking.link, booking.opens_in, openSheet);
+
+    return;
+  }
+  router.push({ pathname: '/offers/[id]/book', params: { id: offer.id } });
 }
 
-function BookingBar({ offer, onReviewChanged, onWrite }: { offer: OfferDetail; onReviewChanged: (message: string | null, failed?: boolean) => void; onWrite: () => void }) {
+/** Donner ou modifier son avis, là où le serveur le dit ; sans indication, dans un panneau, comme avant (décision 2026-11-26-avis-en-panneau). */
+function writeReview(offer: OfferDetail, openSheet: (link: string) => void) {
+  const write = offer.reviews?.write;
+  openServedLink(write?.link ?? reviewFormLink(offer.id), write?.opens_in, openSheet, 'sheet');
+}
+
+function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferDetail; onReviewChanged: (message: string | null, failed?: boolean) => void; onWrite: () => void; onBook: () => void }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { user } = useAuth();
@@ -322,7 +338,7 @@ function BookingBar({ offer, onReviewChanged, onWrite }: { offer: OfferDetail; o
           <Pressable
             testID="offer-booking"
             accessibilityRole="button"
-            onPress={() => openBooking(offer.id, user !== null)}
+            onPress={onBook}
             style={({ pressed }) => [styles.bookButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
             <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
               {booking.label}

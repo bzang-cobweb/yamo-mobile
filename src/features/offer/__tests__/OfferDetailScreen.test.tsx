@@ -337,6 +337,25 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     expect(screen.queryByTestId('offer-publisher-action-form')).toBeNull();
   });
 
+  it('« Envoyer un message » sur sa page quand le serveur le dit (décision 2026-12-06-ouverture-servie)', async () => {
+    const publisher: OfferSection = {
+      key: 'publisher',
+      type: 'rows',
+      title: 'Éditeur',
+      open: true,
+      rows: [{ label: 'Publié par', value: 'Awa' }],
+      action: { label: 'Envoyer un message', link: '/profile/offer.message?record=1', opens_in: 'page' },
+    };
+    mockState = { data: { ...OFFER, sections: [publisher] }, isPending: false, error: null };
+    mockUser = { id: 7 };
+    jest.mocked(router.push).mockClear();
+    await show();
+
+    await fireEvent.press(screen.getByTestId('offer-publisher-action'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.message', record: '1' } });
+    expect(screen.queryByTestId('offer-publisher-action-form')).toBeNull();
+  });
+
   it('sans action servie (sa propre offre), pas de bouton dans la section', async () => {
     mockState = {
       data: { ...OFFER, sections: [{ key: 'publisher', type: 'rows', title: 'Éditeur', open: true, rows: [{ label: 'Publié par', value: 'Awa' }], action: null }] },
@@ -557,7 +576,7 @@ describe('OfferDetailScreen : avis', () => {
     // Envoyé : le panneau se ferme, le message s'affiche, la fiche se recharge.
     mockRefetch.mockClear();
     await act(async () => fireEvent.press(screen.getByTestId('profile-form')));
-    expect(screen.queryByTestId('offer-review-form')).toBeNull();
+    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
     expect(currentToast()?.message).toBe('Message envoyé.');
     expect(mockRefetch).toHaveBeenCalled();
   });
@@ -587,8 +606,8 @@ describe('OfferDetailScreen : avis', () => {
     expect(within(bar).getByText('Donner mon avis')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
     expect(screen.getByTestId('profile-form')).toHaveTextContent('offer.review:7');
-    await fireEvent.press(screen.getByTestId('offer-review-form-close'));
-    expect(screen.queryByTestId('offer-review-form')).toBeNull();
+    await fireEvent.press(screen.getByTestId('offer-form-sheet-close'));
+    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
 
     mockState = { data: OFFER, isPending: false, error: null };
     await show();
@@ -654,6 +673,32 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     await show();
     await fireEvent.press(screen.getByTestId('offer-booking'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/offers/[id]/book', params: { id: OFFER.id } });
+  });
+
+  it('le serveur décide où s’ouvre le formulaire : dans un panneau, ou sur sa page (décision 2026-12-06-ouverture-servie)', async () => {
+    const booking = { type: 'stay' as const, label: 'Réserver', form: 'offer.booking', link: `/profile/offer.booking?record=${OFFER.id}` };
+    mockUser = { id: 3 };
+    mockState = { data: { ...OFFER, booking: { ...booking, opens_in: 'sheet' } }, isPending: false, error: null };
+    await show();
+    await fireEvent.press(screen.getByTestId('offer-booking'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-form')).toHaveTextContent(`offer.booking:${OFFER.id}`);
+    await fireEvent.press(screen.getByTestId('offer-form-sheet-close'));
+
+    mockState = { data: { ...OFFER, booking: { ...booking, opens_in: 'page' } }, isPending: false, error: null };
+    await show();
+    await fireEvent.press(screen.getByTestId('offer-booking'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking', record: OFFER.id } });
+    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
+  });
+
+  it('l’avis aussi : le serveur peut l’ouvrir sur sa page (décision 2026-12-06-ouverture-servie)', async () => {
+    mockUser = { id: 3 };
+    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/profile/offer.review?record=${OFFER.id}`, opens_in: 'page' } } }, isPending: false, error: null };
+    await show();
+    await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.review', record: OFFER.id } });
+    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 
   it('la galerie reprend « Réserver » en bas ; il s’ouvre une fois la galerie fermée', async () => {
