@@ -1,4 +1,4 @@
-import type { FieldOption, FieldValue, FormDefinition, FormFieldDefinition, FormValues } from '../types';
+import type { FieldOption, FieldValue, FormDefinition, FormFieldDefinition, FormStep, FormValues, VisibilityCondition } from '../types';
 
 /**
  * Un choix Oui / Non obligatoire : un interrupteur, qui envoie « yes » ou « no »
@@ -69,14 +69,22 @@ export function initialValues(definition: FormDefinition): FormValues {
   );
 }
 
-/** Le champ est-il affiché ? Non si sa condition (`visible_when`) n'est pas remplie. */
+/** Le champ est-il affiché ? Non si l'une de ses conditions (`visible_when`, `visible_when_also`) n'est pas remplie. */
 export function isVisible(field: FormFieldDefinition, values: FormValues): boolean {
-  // Une case vaut « true » ou « false » (décision 2026-11-19-charges-meuble-surface-facultative).
-  if (!field.visible_when) {
-    return true;
-  }
-  const expected = field.visible_when.values ?? [field.visible_when.value];
-  const current = values[field.visible_when.field];
+  const conditions = [...(field.visible_when ? [field.visible_when] : []), ...(field.visible_when_also ?? [])];
+
+  return conditions.every((condition) => conditionMet(condition, values));
+}
+
+/** L'étape est-elle affichée ? Non si l'une de ses conditions n'est pas remplie (décision 2026-12-06-vente-arbitrages-audit). */
+export function isStepVisible(step: FormStep, values: FormValues): boolean {
+  return (step.visible_when ?? []).every((condition) => conditionMet(condition, values));
+}
+
+/** Une condition remplie par ces valeurs ? Une case vaut « true » ou « false » (décision 2026-11-19-charges-meuble-surface-facultative). */
+export function conditionMet(condition: VisibilityCondition, values: FormValues): boolean {
+  const expected = condition.values ?? [condition.value];
+  const current = values[condition.field];
   // Une liste (des puces) : rien de choisi vaut « vide » ; sinon, chaque choix doit être attendu (décision
   // 2026-11-26-filtres-en-puces).
   if (Array.isArray(current)) {
@@ -101,7 +109,12 @@ export function dependentOptions(field: FormFieldDefinition, values: FormValues)
   // Des puces : les options de chaque valeur choisie (décision 2026-11-26-filtre-type-en-puces).
   const parents = Array.isArray(value) ? value.map(String) : [String(value ?? '')];
 
-  return field.options.filter((option) => option.parent !== undefined && option.parent !== null && parents.includes(String(option.parent)));
+  // Une option à plusieurs parents (`parents`) appartient à chacun (décision 2026-12-06-vente-arbitrages-audit).
+  return field.options.filter((option) => {
+    const own = option.parents ?? (option.parent !== undefined && option.parent !== null ? [String(option.parent)] : []);
+
+    return own.some((parent) => parents.includes(parent));
+  });
 }
 
 /**

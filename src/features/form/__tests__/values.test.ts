@@ -6,6 +6,19 @@ function field(visibleWhen: FormFieldDefinition['visible_when']): FormFieldDefin
 }
 
 describe('isVisible (champ conditionnel)', () => {
+  it('plusieurs conditions : toutes doivent être remplies (décision 2026-12-06-vente-arbitrages-audit)', () => {
+    const landTitle = {
+      name: 'land_title',
+      type: 'switch',
+      visible_when: { field: 'transaction', value: 'sale', values: ['sale'] },
+      visible_when_also: [{ field: 'property_type', value: 'land', values: ['land'] }],
+    } as unknown as FormFieldDefinition;
+
+    expect(isVisible(landTitle, { transaction: 'sale', property_type: 'land' })).toBe(true);
+    expect(isVisible(landTitle, { transaction: 'rent', property_type: 'land' })).toBe(false);
+    expect(isVisible(landTitle, { transaction: 'sale', property_type: 'house' })).toBe(false);
+  });
+
   it('une liste (des puces) : rien de choisi vaut « vide » ; sinon chaque choix doit être attendu (décision 2026-11-26-filtres-en-puces)', () => {
     const availableFrom = field({ field: 'rental_type', value: '', values: ['', 'long_term', 'shared'] });
 

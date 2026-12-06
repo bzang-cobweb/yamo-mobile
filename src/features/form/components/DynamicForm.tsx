@@ -13,7 +13,7 @@ import { Spacing } from '@/shared/theme/theme';
 
 import { formService } from '../services/FormService';
 import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormTarget, FormValues } from '../types';
-import { countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isVisible, submittedValues } from '../utils/values';
+import { conditionMet, countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isStepVisible, isVisible, submittedValues } from '../utils/values';
 import { ERROR_COLOR } from './FieldShell';
 import { FormActions } from './FormActions';
 import { FormAvatarHeader } from './FormAvatarHeader';
@@ -99,7 +99,10 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   // le formulaire deux fois (décision 2026-11-23-pas-de-double-envoi).
   const inFlight = useRef(false);
   const uploading = hasPendingUploads(values);
-  const steps = definition.steps ?? [];
+  // Les étapes dont les conditions sont remplies ; une étape cachée est sautée, l'API valide toujours l'étape par son
+  // rang dans toutes les étapes (décision 2026-12-06-vente-arbitrages-audit).
+  const allSteps = definition.steps ?? [];
+  const steps = allSteps.filter((candidate) => isStepVisible(candidate, values));
   const [step, setStep] = useState(0);
   const isLastStep = steps.length === 0 || step === steps.length - 1;
   // Une étape intermédiaire garde « Suivant » : seul l'envoi final peut être caché.
@@ -164,7 +167,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
    * valeur d'un autre champ (« FCFA / jour » si « Meublé » est coché).
    */
   function shown(field: FormFieldDefinition): FormFieldDefinition {
-    let current = field;
+    // Obligatoire sous condition : marqué obligatoire dès qu'elle est remplie (décision 2026-12-06-terrain-surface-titre-obligatoires).
+    let current = field.required_when && conditionMet(field.required_when, values) ? { ...field, required: true } : field;
 
     if (field.suffix_when) {
       const other = values[field.suffix_when.field];
@@ -274,7 +278,7 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       } else {
         // Étape intermédiaire : l'API valide ses seuls champs, puis l'étape suivante s'affiche.
         const names = new Set(namesOf(visibleFields));
-        await formService.validateStep(definition.name, step + 1, Object.fromEntries(Object.entries(all).filter(([name]) => names.has(name))), record);
+        await formService.validateStep(definition.name, allSteps.indexOf(currentStep) + 1, Object.fromEntries(Object.entries(all).filter(([name]) => names.has(name))), record);
         setStep(step + 1);
       }
     } catch (error) {

@@ -43,6 +43,8 @@ export type FieldOption = {
   hint?: string | null;
   /** Liste dépendante : valeur du champ parent à laquelle l'option appartient. */
   parent?: string | null;
+  /** Plusieurs parents : l'option appartient à chacun (décision 2026-12-06-vente-arbitrages-audit) ; absent : `parent` seul. */
+  parents?: string[];
   /** Une image devant le libellé (la photo d'un logement, décision 2026-11-27-select-images) ; absente : aucune. */
   image?: string | null;
 };
@@ -66,7 +68,11 @@ export type FormFieldDefinition = {
   locked?: boolean;
   /** Affiché (et envoyé) seulement quand le champ `field` vaut `value`. */
   /** Afficher seulement quand `field` vaut `value`, ou l'une des `values`. */
-  visible_when?: { field: string; value: string; values?: string[] } | null;
+  visible_when?: VisibilityCondition | null;
+  /** Obligatoire seulement quand cette condition est remplie (la surface d'un terrain, décision 2026-12-06-terrain-surface-titre-obligatoires). */
+  required_when?: VisibilityCondition | null;
+  /** D'autres conditions, toutes à remplir aussi (décision 2026-12-06-vente-arbitrages-audit) ; absent ou vide : aucune. */
+  visible_when_also?: VisibilityCondition[];
   /** Changer la valeur recharge le formulaire avec `?<nom>=<valeur>` (décision 2026-11-19-contrat-langue-saisie-allemand). */
   reloads?: boolean;
   /** Liste dépendante : nom du champ parent. */
@@ -254,12 +260,17 @@ export type FormSubmit = {
   success?: { action: string; message: string };
 };
 
+/** Une condition d'affichage : le champ `field` vaut l'une des valeurs `values` (à défaut, `value`). */
+export type VisibilityCondition = { field: string; value: string; values?: string[] };
+
 /** Une étape : titre facultatif et noms des champs qu'elle affiche. */
 export type FormStep = {
   title: string | null;
   /** Texte sous le titre de l'étape, ou `null`. */
   subtitle?: string | null;
   fields: string[];
+  /** Ses conditions, toutes à remplir ; une étape cachée est sautée (décision 2026-12-06-vente-arbitrages-audit). */
+  visible_when?: VisibilityCondition[];
 };
 
 export type FormResponse = { data: FormDefinition };

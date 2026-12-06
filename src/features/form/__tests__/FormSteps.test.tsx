@@ -96,6 +96,34 @@ describe('DynamicForm à étapes', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('une étape dont la condition n’est pas remplie est sautée ; l’API valide l’étape par son rang (décision 2026-12-06-vente-arbitrages-audit)', async () => {
+    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    const offer: FormDefinition = {
+      ...register,
+      fields: [
+        field({ name: 'transaction', type: 'segmented', default: 'sale', options: [{ value: 'rent', label: 'Louer' }, { value: 'sale', label: 'Vendre' }] }),
+        field({ name: 'rules', type: 'text', visible_when: { field: 'transaction', value: 'rent', values: ['rent'] } }),
+        field({ name: 'city', type: 'text' }),
+      ],
+      steps: [
+        { title: 'Présentation', fields: ['transaction'] },
+        { title: 'Règles', fields: ['rules'], visible_when: [{ field: 'transaction', value: 'rent', values: ['rent'] }] },
+        { title: 'Localisation', fields: ['city'] },
+      ],
+    };
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={offer} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('form-step-progress')).toHaveTextContent('Étape 1 sur 2');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('form-step-title')).toHaveTextContent('Localisation'));
+    expect(formService.validateStep).toHaveBeenCalledWith('auth.register', 1, { transaction: 'sale' }, undefined);
+  });
+
   it('une étape refusée reste affichée avec ses erreurs', async () => {
     jest.mocked(formService.validateStep).mockRejectedValue(new ApiError(422, 'invalide', { name: ['Ce pseudonyme est déjà pris.'] }));
     await renderForm();

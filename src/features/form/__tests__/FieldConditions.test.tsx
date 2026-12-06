@@ -65,6 +65,23 @@ describe('Champs conditionnels, sélecteur à boutons et option verrouillée', (
     expect(onSubmit.mock.calls[0][0]).toEqual({ channel: 'phone', phone: '079 123 45 67', phone_country: 'CH', password: 'secret' });
   });
 
+  it('un champ obligatoire sous condition est marqué « * » dès qu’elle est remplie (décision 2026-12-06-terrain-surface-titre-obligatoires)', async () => {
+    await renderForm({
+      name: 'offer.offer',
+      title: null,
+      subtitle: null,
+      submit: { label: 'Enregistrer' },
+      fields: [
+        field({ name: 'property_type', type: 'segmented', default: 'house', options: [{ value: 'house', label: 'Maison' }, { value: 'land', label: 'Terrain' }] }),
+        field({ name: 'surface', type: 'number', label: 'Surface', required_when: { field: 'property_type', value: 'land', values: ['land'] } }),
+      ],
+    });
+
+    expect(screen.getByText('Surface')).not.toHaveTextContent('*');
+    await fireEvent.press(screen.getByText('Terrain'));
+    await waitFor(() => expect(screen.getByText(/Surface/)).toHaveTextContent('Surface *'));
+  });
+
   it('un pays unique est choisi d’office et verrouillé, le numéro reste à saisir', async () => {
     await renderForm({ ...login, fields: [field({ name: 'phone', type: 'phone', options: switzerland, locked: true, default: { country: 'CH', number: null } })] });
 

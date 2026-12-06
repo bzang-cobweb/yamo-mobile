@@ -33,4 +33,19 @@ describe('dependentOptions (décision 2026-11-26-filtre-type-en-puces)', () => {
     expect(dependentOptions(status, { type: [] })).toEqual([]);
     expect(dependentOptions(status, {})).toEqual([]);
   });
+
+  it('une option à plusieurs parents appartient à chacun (décision 2026-12-06-vente-arbitrages-audit)', () => {
+    const rentalType: FormFieldDefinition = {
+      ...status,
+      name: 'rental_type',
+      depends_on: 'property_type',
+      options: [
+        { value: 'long_term', label: 'Longue durée', parent: 'house', parents: ['house', 'land'] },
+        { value: 'furnished', label: 'Meublée', parent: 'house', parents: ['house'] },
+      ],
+    };
+
+    expect(dependentOptions(rentalType, { property_type: 'land' }).map((option) => option.value)).toEqual(['long_term']);
+    expect(dependentOptions(rentalType, { property_type: 'house' }).map((option) => option.value)).toEqual(['long_term', 'furnished']);
+  });
 });
