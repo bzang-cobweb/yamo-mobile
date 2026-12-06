@@ -79,10 +79,11 @@ jest.mock('../hooks/useListDefinition', () => ({
   useListDefinition: () => ({ data: { title: 'Mes offres', section_tabs: mockTabs }, reload: mockReload }),
 }));
 // L'écran est considéré comme affiché : l'effet de focus s'exécute au montage.
+const mockRouterBack = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
 
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]), router: { back: () => mockRouterBack() } };
 });
 
 async function show() {
@@ -132,20 +133,19 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
     expect(screen.getByTestId('served-list')).toBeTruthy();
   });
 
-  it('le retour de l’en-tête d’un autre onglet revient à « Mes offres », pas à l’écran d’avant (décision 2026-12-05-retour-onglet-mes-offres)', async () => {
+  it('le retour de l’en-tête d’un autre onglet ferme l’écran, vers « Mon espace » (décision 2026-12-06-retour-onglets-vers-mon-espace)', async () => {
     mockTabs = [OFFERS, NOTIFICATIONS];
+    mockRouterBack.mockClear();
     await show();
 
     await act(async () => {
       await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
     });
-    expect(screen.getByTestId('served-notifications')).toBeTruthy();
-
     await act(async () => {
       await fireEvent.press(screen.getByTestId('shell-back'));
     });
-    expect(screen.getByTestId('served-list')).toHaveTextContent('offer.mine');
-    expect(screen.getByTestId('list-section-tab-offers').props.accessibilityState).toMatchObject({ selected: true });
+    expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('served-list')).toBeNull();
   });
 
   it('un écran que l’app ne connaît pas : son onglet n’est pas proposé (et sans second onglet, pas de barre)', async () => {

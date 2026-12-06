@@ -9,7 +9,6 @@ import { ProfileListScreen } from '@/features/auth/screens/ProfileListScreen';
 import { NotificationsScreen } from '@/features/notification/screens/NotificationsScreen';
 import { OfferCalendarScreen } from '@/features/offer/screens/OfferCalendarScreen';
 import { useI18n } from '@/shared/i18n/I18nContext';
-import { useBackStep } from '@/shared/navigation/BackStack';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -53,7 +52,7 @@ export function ListSection({ list }: { list: string }) {
     setCurrent(key);
     void reload();
   }
-  // L'onglet de la liste elle-même (« Mes offres ») : celui d'ouverture, et celui où ramène le retour d'un autre onglet.
+  // L'onglet de la liste elle-même (« Mes offres ») : celui d'ouverture.
   const home = tabs.find((tab) => tab.list === list) ?? tabs[0];
   const selected = tabs.find((tab) => tab.key === current) ?? home;
 
@@ -68,9 +67,8 @@ export function ListSection({ list }: { list: string }) {
           <ProfileListScreen key={selected.list} list={selected.list} />
         ) : (
           <ProfileScreenShell title={selected.label} scrolls={false}>
-            {/* Le retour de l'en-tête revient à l'onglet de la liste (« Mes offres »), pas à l'écran d'avant (décision
-                2026-12-05-retour-onglet-mes-offres). */}
-            <BackToTab onBack={() => select(home.key)} />
+            {/* Le retour de l'en-tête ferme l'écran, vers « Mon espace », depuis tout onglet (décision
+                2026-12-06-retour-onglets-vers-mon-espace). */}
             {SECTION_SCREENS[selected.screen ?? '']?.(selected, `${list}:${selected.key}`)}
           </ProfileScreenShell>
         )}
@@ -78,13 +76,6 @@ export function ListSection({ list }: { list: string }) {
       <SectionTabBar tabs={tabs} selected={selected.key} onSelect={select} />
     </View>
   );
-}
-
-/** Inscrit « revenir à l'onglet de la liste » comme retour de l'en-tête de l'onglet ouvert. */
-function BackToTab({ onBack }: { onBack: () => void }) {
-  useBackStep(true, onBack);
-
-  return null;
 }
 
 /** La barre fixe en bas : les icônes servies, l'onglet ouvert dans la couleur principale ; le libellé pour les lecteurs d'écran. */

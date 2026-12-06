@@ -84,6 +84,14 @@ describe('DynamicForm', () => {
     expect(StyleSheet.flatten(list.props.style)).toMatchObject({ maxHeight: CHECKBOX_GROUP_MAX_HEIGHT });
   });
 
+  it('une liste de radios, de même : hauteur au plus celle des cases, défilement dans son cadre (décision 2026-12-06-radios-hauteur-fixe)', async () => {
+    await render(<DynamicForm definition={everyType} onSubmit={jest.fn()} />);
+
+    const list = screen.getByTestId('field-size-list');
+    expect(StyleSheet.flatten(list.props.style)).toMatchObject({ maxHeight: CHECKBOX_GROUP_MAX_HEIGHT, borderWidth: 1 });
+    expect(screen.getByTestId('field-size-option-m')).toBeTruthy();
+  });
+
   it('le mot de passe est masqué et l’e-mail a le clavier adapté', async () => {
     await render(<DynamicForm definition={everyType} onSubmit={jest.fn()} />);
 
