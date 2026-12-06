@@ -76,10 +76,25 @@ export function FilterForm({ list, onDone }: { list: string; onDone: () => void 
     .filter((field) => isVisible(field, values))
     .map((field) => withAll({ ...field, options: dependentOptions(field, values) }, t('list.all')));
 
-  /** Changer un filtre vide ceux qui en dépendent (changer de type remet le statut à « Tous »). */
+  /**
+   * Changer un filtre vide ceux qui en dépendent (changer de type remet le statut à « Tous ») ; des puces gardent les
+   * choix encore proposés (« Vente » reste cochée quand on ajoute « Terrain », décision 2026-12-06-filtres-comme-le-formulaire).
+   */
   function change(name: string, value: FieldValue) {
-    const children = fields.filter((field) => field.depends_on === name).map((field) => field.name);
-    setValues((previous) => ({ ...previous, [name]: value, ...Object.fromEntries(children.map((child) => [child, ''])) }));
+    setValues((previous) => {
+      const next: FormValues = { ...previous, [name]: value };
+      for (const child of fields.filter((field) => field.depends_on === name)) {
+        const chosen = previous[child.name];
+        if (Array.isArray(chosen)) {
+          const allowed = new Set(dependentOptions(child, next).map((option) => option.value));
+          next[child.name] = chosen.map(String).filter((item) => allowed.has(item));
+        } else {
+          next[child.name] = '';
+        }
+      }
+
+      return next;
+    });
   }
 
   /** Un intervalle à l'envers (max sous le min) : erreur sous le champ, rien n'est appliqué. */

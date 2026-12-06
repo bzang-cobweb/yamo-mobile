@@ -106,6 +106,11 @@ export function dependentOptions(field: FormFieldDefinition, values: FormValues)
     return field.options;
   }
   const value = values[field.depends_on];
+  // Des puces sans rien de coché : toutes les options, comme le serveur, qui les accepte toutes (« Transaction » sans bien
+  // choisi, décision 2026-12-06-filtres-comme-le-formulaire).
+  if (Array.isArray(value) && value.length === 0) {
+    return field.options;
+  }
   // Des puces : les options de chaque valeur choisie (décision 2026-11-26-filtre-type-en-puces).
   const parents = Array.isArray(value) ? value.map(String) : [String(value ?? '')];
 

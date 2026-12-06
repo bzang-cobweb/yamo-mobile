@@ -279,6 +279,52 @@ describe('filtre « Statut » selon le type (décision 2026-11-24-notifications-
     expect(result.current.values).toEqual({ region: '34' });
   });
 
+  it('la transaction suit les biens cochés, tous sans bien, et garde ses choix encore permis (décision 2026-12-06-filtres-comme-le-formulaire)', async () => {
+    const all = ['apartment', 'house', 'land'];
+    const buildings = ['apartment', 'house'];
+    setFilterFields('browse', [
+      field({ name: 'property_type', type: 'chips', options: [{ value: 'house', label: 'Maison' }, { value: 'land', label: 'Terrain' }] }),
+      field({
+        name: 'rental_type',
+        type: 'chips',
+        depends_on: 'property_type',
+        options: [
+          { value: 'long_term', label: 'Location', parent: all[0], parents: all },
+          { value: 'furnished', label: 'Location meublée', parent: buildings[0], parents: buildings },
+          { value: 'sale', label: 'Vente', parent: all[0], parents: all },
+        ],
+      }),
+    ]);
+
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FilterScreen list="browse" />
+      </I18nContext.Provider>,
+    );
+
+    // Aucun bien coché : tous les choix.
+    expect(screen.getByTestId('field-rental_type-option-furnished')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('field-rental_type-option-sale'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('field-rental_type-option-furnished'));
+    });
+
+    // Terrain : plus de location meublée ; « Vente » reste cochée.
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('field-property_type-option-land'));
+    });
+    expect(screen.queryByTestId('field-rental_type-option-furnished')).toBeNull();
+    expect(screen.getByTestId('field-rental_type-option-sale').props.accessibilityState.checked).toBe(true);
+
+    // Maison en plus : la location meublée revient, décochée.
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('field-property_type-option-house'));
+    });
+    expect(screen.getByTestId('field-rental_type-option-furnished').props.accessibilityState.checked).toBe(false);
+  });
+
   it('le statut ne propose que ceux du type choisi', async () => {
     const types = [
       { value: 'booking', label: 'Réservation' },

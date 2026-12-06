@@ -29,9 +29,10 @@ describe('dependentOptions (décision 2026-11-26-filtre-type-en-puces)', () => {
     expect(dependentOptions(status, { type: ['booking', 'partner'] }).map((option) => option.value)).toEqual(['accepted', 'refused', 'partner_published']);
   });
 
-  it('rien de choisi : aucune option', () => {
-    expect(dependentOptions(status, { type: [] })).toEqual([]);
+  it('rien de choisi : aucune option ; des puces sans rien de coché : toutes (décision 2026-12-06-filtres-comme-le-formulaire)', () => {
     expect(dependentOptions(status, {})).toEqual([]);
+    expect(dependentOptions(status, { type: '' })).toEqual([]);
+    expect(dependentOptions(status, { type: [] })).toEqual(status.options);
   });
 
   it('une option à plusieurs parents appartient à chacun (décision 2026-12-06-vente-arbitrages-audit)', () => {
