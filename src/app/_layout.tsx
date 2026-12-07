@@ -119,7 +119,9 @@ function RootNavigator() {
             {/* Le calendrier de son offre, depuis « Mes logements » (décision 2026-11-19-contrat-calendrier-offre). */}
             <Stack.Screen name="offers/[id]/calendar" />
             {/* La page publique d'un membre, depuis son nom dans une notification (décision 2026-11-19-page-membre). */}
-            <Stack.Screen name="members/[id]" />
+            <Stack.Screen name="members/[id]/index" />
+            {/* Tous les biens d'un membre, depuis la flèche du carrousel de sa page (décision 2026-12-07-afficher-mes-biens). */}
+            <Stack.Screen name="members/[id]/offers" />
             {/* La page d'une notification, depuis l'onglet « Notifications ». */}
             <Stack.Screen name="notifications/[id]" />
             {/* Les notifications déjà filtrées, depuis une carte de « Mes logements », avec un retour (décision 2026-11-21-notifications-avec-retour). */}

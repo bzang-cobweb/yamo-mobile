@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/features/auth/components/Avatar';
@@ -12,13 +12,15 @@ import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
+import { OfferCarousel } from '../components/OfferCarousel';
 import { useMember } from '../hooks/useMember';
 
 /**
  * La page publique d'un membre (décision 2026-11-19-page-membre) :
  * - sa photo, son nom, « Membre depuis » ;
  * - sa présentation ;
- * - ses informations (ville, séjours).
+ * - ses informations (ville, séjours) ;
+ * - ses biens, en carrousel comme l'accueil (décision 2026-12-07-afficher-mes-biens).
  *
  * Tout est servi par l'API, jamais ses coordonnées.
  */
@@ -27,6 +29,9 @@ export function MemberScreen({ id }: { id: string }) {
   const theme = useTheme();
   const query = useMember(id);
   const member = query.data;
+  const { width } = useWindowDimensions();
+  // Deux cartes à l'écran, comme l'accueil (décision 2026-11-23-accueil-fleche-deux-cartes).
+  const cardWidth = (Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four - Spacing.two) / 2;
 
   return (
     <ThemedView style={styles.container}>
@@ -66,6 +71,12 @@ export function MemberScreen({ id }: { id: string }) {
                   </View>
                 ))}
               </View>
+              {member.offers && member.offers.items.length > 0 && (
+                // Le carrousel va jusqu'aux bords de l'écran : sa propre marge, comme l'accueil.
+                <View style={styles.offers}>
+                  <OfferCarousel title={member.offers.title} link={member.offers.link} items={member.offers.items} cardWidth={cardWidth} testID="member-offers" />
+                </View>
+              )}
             </ScrollView>
           )}
         </BackStackProvider>
@@ -83,4 +94,5 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   facts: { borderTopWidth: 1, paddingTop: Spacing.two, gap: Spacing.two },
   fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  offers: { marginHorizontal: -Spacing.four },
 });

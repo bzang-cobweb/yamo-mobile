@@ -1,9 +1,8 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { ITEM_LINK } from '@/features/list/services/ListService';
 import { chooseFilter, setFilterValues } from '@/features/list/utils/filters';
 import { PartnersStrip } from '@/features/partner/components/PartnersStrip';
 import { usePartners } from '@/features/partner/hooks/usePartners';
@@ -15,6 +14,7 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
 import { OfferCard } from '../components/OfferCard';
+import { OfferCarousel } from '../components/OfferCarousel';
 import { useHomeCarousels, useHomeFeatured } from '../hooks/useHomeCarousels';
 import { useHomeRecent } from '../hooks/useHomeRecent';
 import { BROWSE_LIST } from './BrowseScreen';
@@ -101,31 +101,7 @@ export function HomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {recent && recent.items.length > 0 && (
         // Les dernières fiches ouvertes, qui défilent de côté comme une région ; la flèche ouvre la liste entière.
-        <View style={styles.section} testID="home-recent">
-          <View style={styles.heading}>
-            <ThemedText type="smallBold">{recent.title}</ThemedText>
-            {ITEM_LINK.test(recent.link) && (
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={`${t('home.seeAll')} ${recent.title}`}
-                hitSlop={Spacing.two}
-                testID="home-recent-see-all"
-                onPress={() => router.push(recent.link as Href)}>
-                <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor={theme.text} size={20} />
-              </Pressable>
-            )}
-          </View>
-          <FlatList
-            horizontal
-            data={recent.items}
-            keyExtractor={(item) => item.id}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.row}
-            snapToInterval={cardWidth + Spacing.two}
-            decelerationRate="fast"
-            renderItem={({ item }) => <OfferCard item={item} testIDPrefix="home-recent-item" style={{ width: cardWidth }} compact />}
-          />
-        </View>
+        <OfferCarousel title={recent.title} link={recent.link} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
       )}
       {featured.length > 0 && (
         // Pas un carrousel : les cartes des villes, deux par ligne, toutes visibles (décision 2026-11-25-bloc-a-la-une).

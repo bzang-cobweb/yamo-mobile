@@ -189,6 +189,11 @@ export type MemberProfile = {
   since: string;
   description: string | null;
   facts: { label: string; value: string }[];
+  /**
+   * Ses biens, en carrousel comme l'accueil (décision 2026-12-07-afficher-mes-biens) : ses 10 plus récents ; `link`, la
+   * liste entière, s'il en a plus. `null` (ou absent) : rien à montrer.
+   */
+  offers?: { title: string; link: string | null; items: ListItem[] } | null;
 };
 
 /** Un carrousel de l'accueil : une ville et ses offres tirées au hasard (décision 2026-11-23-accueil-carrousels-par-ville). */
