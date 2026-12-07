@@ -163,7 +163,18 @@ export type ProfileSubMenuAction = Partial<Omit<FormSubmit, 'label'>> & { key: s
  * Le bouton servi en bas d'un sous-menu (« Prolonger » d'un partenaire, décision 2026-12-05-page-partenaire-prolonger) :
  * il ouvre un formulaire (`form`, avec `record`), un écran (`link`), ou envoie sa demande après `confirm`.
  */
-export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & { label: string; form?: string | null; record?: string | null; link?: string | null; confirm?: string | null };
+export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & {
+  label: string;
+  form?: string | null;
+  record?: string | null;
+  link?: string | null;
+  confirm?: string | null;
+  /**
+   * Un second bouton à côté, de la même forme (« Refuser » à côté d'« Accepter », « Annuler » à côté de « Modifier » sur la
+   * page d'une demande, décision 2026-12-07-page-demande) ; en rouge, bordé, s'il est destructif.
+   */
+  secondary?: Omit<ProfileSubMenuFooter, 'secondary'> | null;
+};
 
 /** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête, son menu ⋮ et son bouton du bas s'il en a, et ses liens. */
 export type ProfileSubMenu = { title: string; header?: ProfileSubMenuHeader | null; menu?: ProfileSubMenuAction[] | null; footer?: ProfileSubMenuFooter | null; data: ProfileMenuItem[] };

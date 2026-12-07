@@ -11,6 +11,13 @@ describe('ITEM_LINK', () => {
     expect(ITEM_LINK.test('/profile/menu/partner.12')).toBe(true);
   });
 
+  it('accepte un formulaire servi sur un enregistrement (décision 2026-12-07-calendrier-panneau-demande)', () => {
+    expect(ITEM_LINK.test('/profile/offer.booking.calendar?record=12')).toBe(true);
+    expect(ITEM_LINK.test('/profile/offer.booking.calendar')).toBe(false);
+    expect(ITEM_LINK.test('/profile/offer.booking.calendar?record=')).toBe(false);
+    expect(ITEM_LINK.test('/profile/offer.booking.calendar?record=12&x=1')).toBe(false);
+  });
+
   it('refuse le reste', () => {
     expect(ITEM_LINK.test('https://example.test/offers/12')).toBe(false);
     expect(ITEM_LINK.test('/profile/menu/')).toBe(false);

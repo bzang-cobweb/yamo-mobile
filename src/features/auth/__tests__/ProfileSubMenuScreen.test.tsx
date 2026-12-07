@@ -211,6 +211,22 @@ describe('ProfileSubMenuScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'subscription.extend', record: 'partner.10' } });
   });
 
+  it('un second bouton servi, à gauche : « Refuser » à côté d’« Accepter » (décision 2026-12-07-page-demande)', async () => {
+    mockSubMenu = {
+      title: 'Demande de séjour',
+      footer: { label: 'Accepter', form: 'offer.booking.accept', record: '12', secondary: { label: 'Refuser', form: 'offer.booking.refuse', record: '12', destructive: true } },
+      data: [],
+    };
+    await show();
+
+    expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Accepter');
+    expect(screen.getByTestId('profile-submenu-footer-secondary')).toHaveTextContent('Refuser');
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer-secondary'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.refuse', record: '12' } });
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.accept', record: '12' } });
+  });
+
   it('sans bouton servi, ou un bouton inconnu : rien en bas', async () => {
     mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test' }, data: [] };
     await show();

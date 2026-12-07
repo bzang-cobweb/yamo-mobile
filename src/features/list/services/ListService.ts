@@ -7,9 +7,12 @@ import type { ListDefinition, ListResponse } from '../types';
 /**
  * Écran de l'app qu'un item peut ouvrir : la fiche d'une entité, `/offers/12`, la page d'une
  * notification, `/notifications/<uuid>` (une réservation, décision 2026-11-21-reservation-comme-notification), ou un
- * sous-menu servi, `/profile/menu/partner.12` (la page d'un partenaire, décision 2026-12-05-page-partenaire).
+ * sous-menu servi, `/profile/menu/partner.12` (la page d'un partenaire, décision 2026-12-05-page-partenaire), ou un
+ * formulaire servi sur un enregistrement, `/profile/offer.booking.calendar?record=12`, ouvert dans un panneau (le
+ * panneau d'une demande depuis le calendrier, décision 2026-12-07-calendrier-panneau-demande).
  */
-export const ITEM_LINK = /^(?:\/[a-z-]+\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/[a-z-]+)?|\/profile\/menu\/[a-z0-9._-]+)$/;
+export const ITEM_LINK =
+  /^(?:\/[a-z-]+\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/[a-z-]+)?|\/profile\/menu\/[a-z0-9._-]+|\/profile\/[a-z0-9._-]+\?record=[A-Za-z0-9._-]+)$/;
 
 /** `filter[nom]`, crochets encodés : `filter%5Bnom%5D`. */
 function filterName(key: string): string {

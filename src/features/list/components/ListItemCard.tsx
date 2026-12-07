@@ -197,7 +197,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const pictureTag = tonedTag && hasPhoto ? tonedTag : tagOnImage ? item.tag : null;
   // Sans photo : le statut et la pastille d'un compteur sur une ligne, au-dessus du titre (décision
   // 2026-11-21-demandes-pastille-non-lues-total).
-  const plainTag = item.tag && !tagOnImage ? item.tag : null;
+  // Le statut à droite du titre, centré en hauteur, quand l'API le demande, sur une carte sans photo (décision
+  // 2026-12-07-calendrier-statut-a-droite).
+  const tagRight = item.tag?.position === 'right' && !tagOnImage && !hasPhoto && !side ? item.tag : null;
+  const plainTag = item.tag && !tagOnImage && !tagRight ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
@@ -448,8 +451,20 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* Le statut avant le titre ; à côté d'une image, sur sa propre ligne, au-dessus (décision
                 2026-12-03-statut-ligne-entiere). */}
             {!side && tagsRow}
-            {titleRow}
-            {itemSubtitle}
+            {tagRight ? (
+              <View style={styles.tagRightRow} testID={`${prefix}-tag-right-row-${item.id}`}>
+                <View style={styles.tagRightTexts}>
+                  {titleRow}
+                  {itemSubtitle}
+                </View>
+                <StatusTag tag={tagRight} testID={`${prefix}-tag-${item.id}`} />
+              </View>
+            ) : (
+              <>
+                {titleRow}
+                {itemSubtitle}
+              </>
+            )}
             {/* À côté d'une image, ses vues et ses clics sous le sous-titre (« Mes partenaires », décision
                 2026-12-05-vues-clics-sous-le-slogan). */}
             {side && viewsBeside && <View style={styles.sideStatsInline} testID={`${prefix}-side-stats-${item.id}`}>{viewsBeside}</View>}
@@ -544,6 +559,9 @@ const SOFT_GREEN_TEXT = '#2E7D4F';
 const MAX_INLINE_ACTIONS = 2;
 
 const styles = StyleSheet.create({
+  // Le titre et le sous-titre à gauche, le statut à droite, centré sur eux (décision 2026-12-07-calendrier-statut-a-droite).
+  tagRightRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  tagRightTexts: { flex: 1, gap: Spacing.half },
   error: { color: ERROR_COLOR },
   reviewMeta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   // Sans fond, une bordure (décision 2026-11-18-liste-bordure) ; les espacements de la carte de l'accueil : 8 de

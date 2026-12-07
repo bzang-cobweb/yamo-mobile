@@ -19,6 +19,11 @@ type Options = {
   onDone: () => Promise<unknown> | void;
   /** Ouvrir le panneau d'une action (`panel`, décision 2026-11-27-action-panneau) ; absent : l'action ne fait rien. */
   onPanel?: (action: ListItemAction) => void;
+  /**
+   * Ouvrir le formulaire d'une action servie `opens_in: 'sheet'` dans un panneau, par son lien
+   * (`/profile/offer.booking.accept?record=9`) ; absent : sa page (décision 2026-12-07-calendrier-boutons-en-panneau).
+   */
+  onSheet?: (link: string) => void;
 };
 
 /**
@@ -28,7 +33,7 @@ type Options = {
  * réussite ou erreur (celle de l'API, « Ces dates chevauchent… », sinon générique), va dans
  * le bandeau flottant (décision 2026-11-21-bandeau-messages).
  */
-export function useItemActions({ onDone, onPanel }: Options) {
+export function useItemActions({ onDone, onPanel, onSheet }: Options) {
   const { t } = useI18n();
   const handlers = useSuccessHandlers();
 
@@ -40,6 +45,11 @@ export function useItemActions({ onDone, onPanel }: Options) {
       return;
     }
     if (action.form) {
+      if (action.opens_in === 'sheet' && onSheet) {
+        onSheet(`/profile/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
+
+        return;
+      }
       router.push({ pathname: '/profile/[form]', params: { form: action.form.form, record: action.form.record } });
 
       return;

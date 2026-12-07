@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
+import { FormSheet } from '@/features/form/components/FormSheet';
 import { ItemActionButtons } from '@/features/list/components/ItemActionButtons';
 import { ListItemCard } from '@/features/list/components/ListItemCard';
 import type { ListItem } from '@/features/list/types';
@@ -15,6 +16,7 @@ import { ITEM_LINK } from '@/features/list/services/ListService';
 import { NetworkError } from '@/shared/api/errors';
 import { BackHeader } from '@/shared/components/BackHeader';
 import { MonthGrid } from '@/shared/components/MonthGrid';
+import { showToast } from '@/shared/components/Toast';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -79,7 +81,10 @@ export function OfferCalendarScreen({
   }
 
   // Le message d'une réponse dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
-  const { press } = useItemActions({ onDone: refresh });
+  // Un bouton servi en panneau : son formulaire par-dessus le calendrier, à sa hauteur (décision
+  // 2026-12-07-calendrier-boutons-en-panneau).
+  const [sheetLink, setSheetLink] = useState<string | null>(null);
+  const { press } = useItemActions({ onDone: refresh, onSheet: setSheetLink });
 
   // Au retour d'un autre écran, le mois et le jour se rechargent (une demande a pu changer ailleurs).
   useFocusEffect(
@@ -257,6 +262,17 @@ export function OfferCalendarScreen({
 
         </BackStackProvider>
       </SafeAreaView>
+      {/* Envoyé : le panneau se ferme, le message s'affiche, le mois et le jour se rechargent. */}
+      <FormSheet
+        link={sheetLink}
+        onClose={() => setSheetLink(null)}
+        onDone={(message) => {
+          setSheetLink(null);
+          showToast(message);
+          void refresh();
+        }}
+        testID="calendar-form-sheet"
+      />
     </ThemedView>
   );
 }

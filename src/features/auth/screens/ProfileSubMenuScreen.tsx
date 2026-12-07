@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/features/form/components/DynamicForm';
+import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
 import { StatusTag } from '@/shared/components/StatusTag';
@@ -161,30 +162,80 @@ function useServedEntry(onDone: () => void) {
 function SubMenuFooterButton({ footer, onDone }: { footer: ProfileSubMenuFooter; onDone: () => void }) {
   const { knows, run } = useServedEntry(onDone);
   const known = knows(footer);
+  // Le second bouton servi, à gauche, s'il est connu (décision 2026-12-07-page-demande).
+  const secondary = footer.secondary && knows(footer.secondary) ? footer.secondary : null;
   const layout = useFixedFooter();
   const footerId = useId();
-  // La dernière version de l'entrée, pour le bouton de la barre.
+  // La dernière version des entrées, pour les boutons de la barre.
   const runRef = useRef<() => void>(() => undefined);
+  const runSecondaryRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     runRef.current = () => run(footer);
+    runSecondaryRef.current = () => {
+      if (footer.secondary) {
+        run(footer.secondary);
+      }
+    };
   });
 
-  // Avant que l'écran soit peint : le bouton dans la barre fixe du bas ; en partant, il la rend.
+  const buttons = (
+    <FooterButtons
+      label={footer.label}
+      destructive={footer.destructive === true}
+      onPress={() => runRef.current()}
+      secondary={secondary ? { label: secondary.label, destructive: secondary.destructive === true, onPress: () => runSecondaryRef.current() } : null}
+    />
+  );
+
+  // Avant que l'écran soit peint : les boutons dans la barre fixe du bas ; en partant, il la rend.
   useLayoutEffect(() => {
     if (layout === null || !known) {
       return;
     }
-    layout.set(footerId, <SubmitButton label={footer.label} busy={false} submitting={false} destructive={footer.destructive === true} onPress={() => runRef.current()} testID="profile-submenu-footer" />);
-  }, [layout, footerId, footer.label, footer.destructive, known]);
+    layout.set(footerId, buttons);
+    // `buttons` change à chaque rendu : ses libellés et le second bouton suffisent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, footerId, footer.label, footer.destructive, known, secondary?.label, secondary?.destructive]);
   useLayoutEffect(() => () => layout?.set(footerId, null), [layout, footerId]);
 
   if (!known || layout) {
     return null;
   }
 
+  return <View style={styles.footer}>{buttons}</View>;
+}
+
+/** Le bouton du bas, et le second à sa gauche s'il y en a un : bordé, en rouge s'il est destructif. */
+function FooterButtons({
+  label,
+  destructive,
+  onPress,
+  secondary,
+}: {
+  label: string;
+  destructive: boolean;
+  onPress: () => void;
+  secondary: { label: string; destructive: boolean; onPress: () => void } | null;
+}) {
+  const theme = useTheme();
+  const primary = <SubmitButton label={label} busy={false} submitting={false} destructive={destructive} onPress={onPress} testID="profile-submenu-footer" />;
+  if (secondary === null) {
+    return primary;
+  }
+  const color = secondary.destructive ? ERROR_COLOR : theme.primary;
+
   return (
-    <View style={styles.footer}>
-      <SubmitButton label={footer.label} busy={false} submitting={false} destructive={footer.destructive === true} onPress={() => run(footer)} testID="profile-submenu-footer" />
+    <View style={styles.footerRow}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={secondary.onPress}
+        style={({ pressed }) => [styles.secondary, { borderColor: color }, pressed && styles.pressed]}
+        testID="profile-submenu-footer-secondary">
+        <ThemedText type="smallBold" style={{ color }}>
+          {secondary.label}
+        </ThemedText>
+      </Pressable>
+      <View style={styles.half}>{primary}</View>
     </View>
   );
 }
@@ -225,6 +276,11 @@ function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAct
 
 const styles = StyleSheet.create({
   footer: { marginTop: Spacing.two },
+  // Deux boutons côte à côte, de même largeur (décision 2026-12-07-page-demande).
+  footerRow: { flexDirection: 'row', gap: Spacing.three, alignItems: 'stretch' },
+  half: { flex: 1 },
+  secondary: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.three, borderRadius: 12, borderWidth: 1 },
+  pressed: { opacity: 0.6 },
   content: { gap: Spacing.three },
   header: { alignItems: 'center', gap: Spacing.one },
   image: { width: 72, height: 72, borderRadius: 36, marginBottom: Spacing.one },

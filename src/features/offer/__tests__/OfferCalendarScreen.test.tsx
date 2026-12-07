@@ -17,6 +17,20 @@ import type { OfferCalendarMonth } from '../types';
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useFocusEffect: jest.fn(), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+jest.mock('@/features/form/hooks/useFormDefinition', () => ({ useFormDefinition: () => ({ data: { title: 'Accepter la demande', fit_content: true } }) }));
+jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    profileContentStyle: {},
+    formTitle: (definition?: { title?: string }) => definition?.title ?? '',
+    ProfileForm: ({ form, record, onDone }: { form: string; record?: string; onDone: (success: { action: string; message: string }) => void }) => (
+      <Pressable testID="profile-form" onPress={() => onDone({ action: 'back', message: 'Demande acceptée.' })}>
+        <Text>{`${form}:${record}`}</Text>
+      </Pressable>
+    ),
+  };
+});
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -209,6 +223,33 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
     expect(screen.queryByText('Accepter')).toBeNull();
     await fireEvent.press(screen.getByTestId('offer-calendar-entry-9'));
     expect(router.push).toHaveBeenCalledWith('/notifications/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
+  });
+
+  it('le statut servi à droite, centré sur le nom et les dates (décision 2026-12-07-calendrier-statut-a-droite)', async () => {
+    const day = await offerService.calendarDay('7', '2026-12-03');
+    jest.spyOn(offerService, 'calendarDay').mockResolvedValue({ ...day, items: day.items.map((item) => ({ ...item, tag: { label: 'En attente', tone: 'warning', position: 'right' } })) });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('offer-calendar-day-2026-12-03'));
+    const row = await screen.findByTestId('calendar-tag-right-row-9');
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
+    expect(row).toContainElement(screen.getByTestId('calendar-tag-9'));
+    expect(row).toContainElement(screen.getByTestId('calendar-title-9'));
+    expect(screen.queryByTestId('calendar-tags-9')).toBeNull();
+  });
+
+  it('un bouton servi en panneau ouvre son formulaire par-dessus le calendrier (décision 2026-12-07-calendrier-boutons-en-panneau)', async () => {
+    const day = await offerService.calendarDay('7', '2026-12-03');
+    jest.spyOn(offerService, 'calendarDay').mockResolvedValue({ ...day, items: day.items.map((item) => ({ ...item, actions: (item.actions ?? []).map((action) => ({ ...action, opens_in: 'sheet' })) })) });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('offer-calendar-day-2026-12-03'));
+    await fireEvent.press(await screen.findByTestId('calendar-action-9-primary'));
+    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/profile/[form]' }));
+    expect(await screen.findByTestId('profile-form')).toHaveTextContent('offer.booking.accept:9');
+    // Envoyé : le panneau se ferme.
+    await fireEvent.press(screen.getByTestId('profile-form'));
+    expect(screen.queryByTestId('profile-form')).toBeNull();
   });
 
   it('le refus du serveur s’affiche', async () => {

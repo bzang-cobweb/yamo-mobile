@@ -56,6 +56,11 @@ export type ListItemAction = {
   filter?: Record<string, string>;
   /** Un panneau de l'app, par-dessus la liste, titré du libellé : son nom (`partner.statistics`) et l'enregistrement montré (décision 2026-11-27-action-panneau). */
   panel?: { name: string; record: string } | null;
+  /**
+   * Avec `form` : `sheet`, le formulaire s'ouvre dans un panneau à la hauteur qu'il sert, par-dessus l'écran (les boutons
+   * des cartes du calendrier, décision 2026-12-07-calendrier-boutons-en-panneau) ; sinon, sa page.
+   */
+  opens_in?: 'sheet' | 'page' | string | null;
 };
 
 /** Un compteur sur la carte (« 2 demandes en attente ») qui ouvre `list` (ou l'écran `link`) avec ces filtres. */
@@ -137,7 +142,11 @@ export type ListItem = {
   actions?: ListItemAction[];
   /** Pastille de couleur (un statut) ; `null` (ou absent) : aucune (décision 2026-11-19-contrat-reservations-logements-profil). */
   /** `on_image` : sur la photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur). */
-  tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean } | null;
+  /**
+   * Le statut ; `position: 'right'` : à droite du titre et du sous-titre, centré en hauteur, plutôt que sur sa ligne
+   * au-dessus du titre (les cartes du calendrier, décision 2026-12-07-calendrier-statut-a-droite).
+   */
+  tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean; position?: 'right' | string } | null;
   /** Une deuxième pastille, à côté du statut : l'affichage (décision 2026-12-05-deux-pastilles). */
   second_tag?: { label: string; tone: string } | null;
   /** Compteur de la carte ; `null` (ou absent) : aucun. */
