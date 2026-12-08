@@ -193,7 +193,7 @@ export function OfferCalendarScreen({
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={embedded ? ['left', 'right'] : ['top', 'left', 'right']}>
         <BackStackProvider>
-          {!embedded && <BackHeader title={data?.title ?? ''} titleAlign={data?.title_align ?? 'center'} />}
+          {!embedded && <BackHeader title={data?.title ?? ''} subtitle={data?.subtitle ?? null} titleAlign={data?.title_align ?? 'center'} />}
           {calendar.isPending ? (
             <View style={styles.center}>
               <ActivityIndicator testID="offer-calendar-loading" />

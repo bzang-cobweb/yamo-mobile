@@ -16,9 +16,11 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, SafeAreaProvider: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
 });
 let mockSubMenu: ProfileSubMenu | undefined;
+// Un sous-menu par nom, pour un panneau ouvert depuis la page ; sinon `mockSubMenu`.
+let mockSubMenus: Record<string, ProfileSubMenu> = {};
 const mockRefetch = jest.fn();
 jest.mock('../hooks/useProfileSubMenu', () => ({
-  useProfileSubMenu: () => ({ data: mockSubMenu, refetch: mockRefetch }),
+  useProfileSubMenu: (menu: string) => ({ data: mockSubMenus[menu] ?? mockSubMenu, refetch: mockRefetch }),
 }));
 const mockSubmit = jest.fn();
 jest.mock('../services/ProfileFormService', () => ({
@@ -27,6 +29,11 @@ jest.mock('../services/ProfileFormService', () => ({
 }));
 const mockShowToast = jest.fn();
 jest.mock('@/shared/components/Toast', () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }));
+jest.mock('@/features/form/components/FormSheet', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return { FormSheet: ({ link }: { link: string | null }) => (link === null ? null : <Text testID="form-sheet">{link}</Text>) };
+});
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
 
@@ -234,6 +241,46 @@ describe('ProfileSubMenuScreen', () => {
     await fireEvent.press(screen.getByTestId('profile-link-statistics'));
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
+  });
+
+  it('un bouton du bas servi en panneau ouvre son formulaire par-dessus la page (décision 2026-12-08-page-demande-boutons-en-panneau)', async () => {
+    mockSubMenu = { title: 'Demande de séjour', footer: { label: 'Annuler', form: 'offer.booking.cancel', record: '12', opens_in: 'sheet', destructive: true }, data: [] };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.booking.cancel?record=12');
+  });
+
+  it('un bouton du bas ouvre un sous-menu en panneau, à sa hauteur, et son bouton ouvre le formulaire (décision 2026-12-08-accepter-conflits-en-panneau)', async () => {
+    mockSubMenu = { title: 'Demande de séjour', footer: { label: 'Accepter', menu: 'booking.12.conflicts', opens_in: 'sheet' }, data: [] };
+    mockSubMenus = {
+      'booking.12.conflicts': {
+        title: '1 demande en conflit',
+        fit_content: true,
+        data: [{ key: 'conflict-13', label: 'demo.visiteur2', description: 'Séjour · du 18 au 21 déc.', link: '/profile/menu/booking.13' }],
+        footer: { label: 'Confirmer', form: 'offer.booking.accept', record: '12', opens_in: 'sheet' },
+      },
+    };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
+    expect(screen.getByTestId('profile-link-conflict-13')).toBeTruthy();
+    // « Confirmer », sous les lignes du panneau : le formulaire par-dessus.
+    await fireEvent.press(screen.getAllByText('Confirmer')[0]);
+    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/profile/offer.booking.accept?record=12');
+    mockSubMenus = {};
+  });
+
+  it('un lien servi en panneau vers un formulaire l’ouvre par-dessus la page : « Votre avis » (décision 2026-12-08-bloc-avis-toujours)', async () => {
+    mockSubMenu = { title: 'Demande de séjour', data: [{ key: 'review', label: 'Votre avis', description: 'Laisser un avis', form: 'offer.review', record: '12', opens_in: 'sheet' }] };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-link-review'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.review?record=12');
   });
 
   it('sans bouton servi, ou un bouton inconnu : rien en bas', async () => {

@@ -147,6 +147,8 @@ export type ListItem = {
    * au-dessus du titre (les cartes du calendrier, décision 2026-12-07-calendrier-statut-a-droite).
    */
   tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean; position?: 'right' | string } | null;
+  /** Un texte avant le statut, sur sa ligne, en gras (« Demande de séjour », décision 2026-12-08-cartes-type-avant-statut) ; absent : rien. */
+  tag_text?: string | null;
   /** Une deuxième pastille, à côté du statut : l'affichage (décision 2026-12-05-deux-pastilles). */
   second_tag?: { label: string; tone: string } | null;
   /** Compteur de la carte ; `null` (ou absent) : aucun. */

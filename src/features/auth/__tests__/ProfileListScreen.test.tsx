@@ -567,6 +567,18 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-counter-7')).toBeNull();
   });
 
+  it('un texte servi avant le statut, sur sa ligne, pas en pastille (décision 2026-12-08-cartes-type-avant-statut)', async () => {
+    mockList = list([item('7', { tag: { label: 'En attente', tone: 'warning' }, tag_text: 'Demande de séjour' })]);
+    await renderScreen();
+
+    const row = screen.getByTestId('profile-list-tags-7');
+    expect(within(row).getByTestId('profile-list-tag-text-7')).toHaveTextContent('Demande de séjour');
+    // Avant le statut.
+    const children = row.props.children.filter(Boolean);
+    expect(children[0].props.testID).toBe('profile-list-tag-text-7');
+    expect(within(row).getByTestId('profile-list-tag-7')).toHaveTextContent('En attente');
+  });
+
   it('une deuxième pastille servie, à côté du statut (décision 2026-12-05-deux-pastilles)', async () => {
     mockList = list([item('7', { tag: { label: 'Validé', tone: 'success' }, second_tag: { label: 'Affiché jusqu’au 4 mars 2027', tone: 'success' } })]);
     await renderScreen();

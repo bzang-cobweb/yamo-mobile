@@ -175,6 +175,16 @@ export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & {
   link?: string | null;
   confirm?: string | null;
   /**
+   * Avec `form` : `sheet`, le formulaire s'ouvre dans un panneau à la hauteur qu'il sert, par-dessus la page (les boutons
+   * de la page d'une demande, décision 2026-12-08-page-demande-boutons-en-panneau) ; sinon, sa page.
+   */
+  opens_in?: 'sheet' | 'page' | string | null;
+  /**
+   * Un sous-menu à ouvrir dans un panneau (`opens_in: 'sheet'`) : « Accepter » une demande en conflit montre d'abord les
+   * demandes qui la chevauchent (décision 2026-12-08-accepter-conflits-en-panneau).
+   */
+  menu?: string | null;
+  /**
    * Un second bouton à côté, de la même forme (« Refuser » à côté d'« Accepter », « Annuler » à côté de « Modifier » sur la
    * page d'une demande, décision 2026-12-07-page-demande) ; en rouge, bordé, s'il est destructif.
    */
@@ -182,7 +192,15 @@ export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & {
 };
 
 /** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête, son menu ⋮ et son bouton du bas s'il en a, et ses liens. */
-export type ProfileSubMenu = { title: string; header?: ProfileSubMenuHeader | null; menu?: ProfileSubMenuAction[] | null; footer?: ProfileSubMenuFooter | null; data: ProfileMenuItem[] };
+export type ProfileSubMenu = {
+  title: string;
+  header?: ProfileSubMenuHeader | null;
+  menu?: ProfileSubMenuAction[] | null;
+  footer?: ProfileSubMenuFooter | null;
+  data: ProfileMenuItem[];
+  /** Ouvert dans un panneau : à la hauteur de son contenu plutôt qu'à la hauteur maximale (décision 2026-12-08-accepter-conflits-en-panneau). */
+  fit_content?: boolean;
+};
 
 export type AuthContextValue = {
   /** `true` tant que le jeton enregistré, l'utilisateur, les langues et les textes ne sont pas chargés. */

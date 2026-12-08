@@ -128,6 +128,8 @@ export type OfferCalendarMonth = {
   title: string;
   /** Son alignement ; absent : centré. */
   title_align?: 'left' | 'center';
+  /** Sous le titre de la barre, petit et gris : le titre composé (décision 2026-12-08-calendrier-titre-compose-dans-la-barre) ; absent : rien. */
+  subtitle?: string | null;
   /** Titre du contenu : le titre saisi de l'offre (« Studio photos ») ; `null` : aucun (toutes ses offres, décision 2026-12-02-calendrier-sans-titre). */
   heading: string | null;
   /** Le titre composé (« Location meublée · Studio · Douala »), sous le titre (décision 2026-11-22-calendrier-titre-compose) ; `null` (ou absent) : aucun. */

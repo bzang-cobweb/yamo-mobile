@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/features/form/components/DynamicForm';
+import { FormSheet } from '@/features/form/components/FormSheet';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
@@ -33,6 +34,8 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
   const { refetch } = submenu;
   // Un sous-menu ouvert dans un panneau (« Statistiques », décision 2026-12-07-statistiques-en-panneau).
   const [sheetMenu, setSheetMenu] = useState<string | null>(null);
+  // Le formulaire d'un bouton du bas ouvert dans un panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
+  const [sheetForm, setSheetForm] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -49,11 +52,32 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
       ) : (
         <View style={styles.content}>
           {submenu.data.header && <SubMenuHeader header={submenu.data.header} />}
-          <ProfileMenuLinks items={submenu.data.data} onOpenSheet={setSheetMenu} />
-          {submenu.data.footer && <SubMenuFooterButton footer={submenu.data.footer} onDone={() => void refetch()} />}
+          <ProfileMenuLinks items={submenu.data.data} onOpenSheet={setSheetMenu} onOpenForm={setSheetForm} />
+          {submenu.data.footer && <SubMenuFooterButton footer={submenu.data.footer} onDone={() => void refetch()} onSheet={setSheetForm} onMenuSheet={setSheetMenu} />}
         </View>
       )}
-      {sheetMenu !== null && <SubMenuSheet menu={sheetMenu} onClose={() => setSheetMenu(null)} />}
+      {sheetMenu !== null && (
+        <SubMenuSheet
+          menu={sheetMenu}
+          onClose={() => setSheetMenu(null)}
+          onDone={(message) => {
+            setSheetMenu(null);
+            showToast(message);
+            void refetch();
+          }}
+        />
+      )}
+      {/* Envoyé : le panneau se ferme, le message s'affiche, la page se recharge. */}
+      <FormSheet
+        link={sheetForm}
+        onClose={() => setSheetForm(null)}
+        onDone={(message) => {
+          setSheetForm(null);
+          showToast(message);
+          void refetch();
+        }}
+        testID="profile-submenu-form-sheet"
+      />
     </ProfileScreenShell>
   );
 }
@@ -62,14 +86,20 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
  * Un sous-menu servi dans un panneau, à sa hauteur maximale : son titre dans la barre, ses lignes dessous, qui défilent
  * (décisions 2026-12-07-statistiques-en-panneau et 2026-12-07-statistiques-panneau-hauteur-max).
  */
-function SubMenuSheet({ menu, onClose }: { menu: string; onClose: () => void }) {
+function SubMenuSheet({ menu, onClose, onDone }: { menu: string; onClose: () => void; onDone: (message: string) => void }) {
   const submenu = useProfileSubMenu(menu);
+  // Le formulaire de son bouton du bas, par-dessus (« Confirmer » des conflits, décision 2026-12-08-accepter-conflits-en-panneau).
+  const [sheetForm, setSheetForm] = useState<string | null>(null);
+  const fit = submenu.data?.fit_content === true;
 
   return (
-    <BottomSheet visible title={submenu.data?.title ?? ''} onClose={onClose} testID="profile-submenu-sheet">
-      <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheet}>
+    <BottomSheet visible title={submenu.data?.title ?? ''} onClose={onClose} fitContent={fit} testID="profile-submenu-sheet">
+      <ScrollView style={fit ? undefined : styles.sheetScroll} contentContainerStyle={styles.sheet}>
         {submenu.data === undefined ? <ActivityIndicator testID="profile-submenu-sheet-loading" /> : <ProfileMenuLinks items={submenu.data.data} />}
+        {/* Son bouton servi, sous ses lignes (pas dans la barre fixe de la page). */}
+        {submenu.data?.footer && <SubMenuFooterButton footer={submenu.data.footer} onDone={() => undefined} onSheet={setSheetForm} inline />}
       </ScrollView>
+      <FormSheet link={sheetForm} onClose={() => setSheetForm(null)} onDone={onDone} testID="profile-submenu-sheet-form-sheet" />
     </BottomSheet>
   );
 }
@@ -124,7 +154,7 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
  * après sa confirmation, sa demande ; `back` revient à l'écran précédent avec le message, sinon le message et la page
  * relue. Renvoie `null` pour une entrée que l'app ne sait pas faire.
  */
-function useServedEntry(onDone: () => void) {
+function useServedEntry(onDone: () => void, onSheet?: (link: string) => void, onMenuSheet?: (menu: string) => void) {
   const { t } = useI18n();
 
   async function send(entry: ProfileSubMenuAction | ProfileSubMenuFooter) {
@@ -146,12 +176,30 @@ function useServedEntry(onDone: () => void) {
     }
   }
 
+  /** Un sous-menu à ouvrir en panneau, si l'écran sait le faire. */
+  function sheetMenu(entry: ProfileSubMenuAction | ProfileSubMenuFooter): string | null {
+    return 'menu' in entry && entry.menu && 'opens_in' in entry && entry.opens_in === 'sheet' && onMenuSheet ? entry.menu : null;
+  }
+
   function knows(entry: ProfileSubMenuAction | ProfileSubMenuFooter): boolean {
-    return Boolean(('form' in entry && entry.form) || entry.link) || profileSubmission(entry) !== null;
+    return Boolean(('form' in entry && entry.form) || entry.link) || sheetMenu(entry) !== null || profileSubmission(entry) !== null;
   }
 
   function run(entry: ProfileSubMenuAction | ProfileSubMenuFooter) {
+    // Un sous-menu dans un panneau (décision 2026-12-08-accepter-conflits-en-panneau).
+    const menu = sheetMenu(entry);
+    if (menu !== null && onMenuSheet) {
+      onMenuSheet(menu);
+
+      return;
+    }
     if ('form' in entry && entry.form) {
+      // Un formulaire servi en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
+      if ('opens_in' in entry && entry.opens_in === 'sheet' && onSheet) {
+        onSheet(`/profile/${encodeURIComponent(entry.form)}${entry.record ? `?record=${encodeURIComponent(entry.record)}` : ''}`);
+
+        return;
+      }
       router.push({ pathname: '/profile/[form]', params: { form: entry.form, ...(entry.record ? { record: entry.record } : {}) } });
 
       return;
@@ -179,12 +227,27 @@ function useServedEntry(onDone: () => void) {
  * Le bouton servi en bas, plein, fixé dans la barre du bas comme le bouton d'envoi d'un formulaire (« Prolonger » d'un
  * partenaire, décision 2026-12-05-page-partenaire-prolonger), rouge s'il est destructif ; sans barre fixe, sous les liens.
  */
-function SubMenuFooterButton({ footer, onDone }: { footer: ProfileSubMenuFooter; onDone: () => void }) {
-  const { knows, run } = useServedEntry(onDone);
+function SubMenuFooterButton({
+  footer,
+  onDone,
+  onSheet,
+  onMenuSheet,
+  inline = false,
+}: {
+  footer: ProfileSubMenuFooter;
+  onDone: () => void;
+  onSheet?: (link: string) => void;
+  /** Ouvrir un sous-menu servi `opens_in: 'sheet'` dans un panneau. */
+  onMenuSheet?: (menu: string) => void;
+  /** Dans un panneau : sous les lignes, jamais dans la barre fixe de la page. */
+  inline?: boolean;
+}) {
+  const { knows, run } = useServedEntry(onDone, onSheet, onMenuSheet);
   const known = knows(footer);
   // Le second bouton servi, à gauche, s'il est connu (décision 2026-12-07-page-demande).
   const secondary = footer.secondary && knows(footer.secondary) ? footer.secondary : null;
-  const layout = useFixedFooter();
+  const pageLayout = useFixedFooter();
+  const layout = inline ? null : pageLayout;
   const footerId = useId();
   // La dernière version des entrées, pour les boutons de la barre.
   const runRef = useRef<() => void>(() => undefined);

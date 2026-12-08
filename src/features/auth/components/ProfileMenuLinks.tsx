@@ -44,7 +44,26 @@ export function menuHref({ form, list, menu, page, link, record, params }: Profi
 }
 
 /** Les liens d'un menu du profil, dans l'ordre servi, chacun avec son icône (décision 2026-11-27-menu-profil-icones-sous-menus). */
-export function ProfileMenuLinks({ items, onOpenSheet }: { items: ProfileMenuItem[]; /** Ouvrir un sous-menu servi `opens_in: 'sheet'` dans un panneau. */ onOpenSheet?: (menu: string) => void }) {
+/** Le lien d'un formulaire servi `opens_in: 'sheet'`, tel que `FormSheet` l'ouvre (`/profile/<formulaire>?record=…`). */
+function sheetFormLink({ form, record }: ProfileMenuItem): string | null {
+  if (!isName(form)) {
+    return null;
+  }
+
+  return `/profile/${form}${isName(record) ? `?record=${encodeURIComponent(record)}` : ''}`;
+}
+
+export function ProfileMenuLinks({
+  items,
+  onOpenSheet,
+  onOpenForm,
+}: {
+  items: ProfileMenuItem[];
+  /** Ouvrir un sous-menu servi `opens_in: 'sheet'` dans un panneau. */
+  onOpenSheet?: (menu: string) => void;
+  /** Ouvrir un formulaire servi `opens_in: 'sheet'` dans un panneau, à la hauteur qu'il sert (décision 2026-12-08-bloc-avis-toujours). */
+  onOpenForm?: (link: string) => void;
+}) {
   return (
     <View style={styles.links}>
       {items.map((item) => {
@@ -57,6 +76,7 @@ export function ProfileMenuLinks({ items, onOpenSheet }: { items: ProfileMenuIte
         // Une liste avec ses filtres déjà choisis (les membres d'un partenaire, décision
         // 2026-12-05-page-partenaire-membres-historique-statistiques) : les filtres d'abord, puis la liste.
         const filter = isName(item.list) && item.filter ? item.filter : null;
+        const sheetForm = item.opens_in === 'sheet' && onOpenForm ? sheetFormLink(item) : null;
 
         return (
           <ProfileMenuLink
@@ -64,7 +84,13 @@ export function ProfileMenuLinks({ items, onOpenSheet }: { items: ProfileMenuIte
             href={href}
             onBeforeOpen={filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined}
             // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
-            onOpen={item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet ? () => onOpenSheet(item.menu as string) : undefined}
+            onOpen={
+              sheetForm !== null && onOpenForm
+                ? () => onOpenForm(sheetForm)
+                : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
+                  ? () => onOpenSheet(item.menu as string)
+                  : undefined
+            }
             label={item.label}
             icon={item.icon ?? null}
             description={item.description ?? null}

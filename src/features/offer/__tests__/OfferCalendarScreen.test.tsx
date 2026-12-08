@@ -44,6 +44,7 @@ const DECEMBER: OfferCalendarMonth = {
   // Le titre de l'offre dans la barre du haut, à gauche (décision 2026-12-02-calendrier-offre-titre).
   title: 'Studio photos',
   title_align: 'left',
+  subtitle: 'Location meublée · Studio',
   heading: null,
   composed_title: 'Location meublée · Studio · Douala',
   address: 'Rue Njo-Njo, Bonapriso, 00237 Douala, Cameroun',
@@ -130,6 +131,8 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
     expect(await screen.findByText('Décembre 2026')).toBeTruthy();
     expect(screen.getByTestId('back-header-title')).toHaveTextContent('Studio photos');
     expect(StyleSheet.flatten(screen.getByTestId('back-header-title').props.style)).toMatchObject({ textAlign: 'left' });
+    // Dessous, le titre composé servi, aligné comme lui (décision 2026-12-08-calendrier-titre-compose-dans-la-barre).
+    expect(screen.getByTestId('back-header-subtitle')).toHaveTextContent('Location meublée · Studio');
     expect(screen.queryByTestId('offer-calendar-heading')).toBeNull();
     // À la taille du texte, en gras (décision 2026-11-22-calendrier-titre-taille-texte).
     const size = (id: string) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as { fontSize?: number }).fontSize;
@@ -225,7 +228,7 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
     expect(router.push).toHaveBeenCalledWith('/notifications/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
   });
 
-  it('le statut servi à droite, centré sur le nom et les dates (décision 2026-12-07-calendrier-statut-a-droite)', async () => {
+  it('le statut servi à droite, sur la ligne du nom ; les dates dessous, sur toute la largeur (décision 2026-12-08-statut-flottant)', async () => {
     const day = await offerService.calendarDay('7', '2026-12-03');
     jest.spyOn(offerService, 'calendarDay').mockResolvedValue({ ...day, items: day.items.map((item) => ({ ...item, tag: { label: 'En attente', tone: 'warning', position: 'right' } })) });
     await show();
@@ -235,6 +238,7 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
     expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
     expect(row).toContainElement(screen.getByTestId('calendar-tag-9'));
     expect(row).toContainElement(screen.getByTestId('calendar-title-9'));
+    expect(row).not.toContainElement(screen.getByTestId('calendar-subtitle-9'));
     expect(screen.queryByTestId('calendar-tags-9')).toBeNull();
   });
 

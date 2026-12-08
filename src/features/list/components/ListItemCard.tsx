@@ -205,8 +205,16 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
   const secondTag = item.second_tag ?? null;
+  // Le texte servi avant le statut, sur sa ligne, en gras et noir (« Demande de séjour », décision
+  // 2026-12-08-cartes-type-avant-statut).
+  const tagText = plainTag && item.tag_text ? item.tag_text : null;
   const tagsRow = (plainTag || badge || secondTag) && (
     <View style={[styles.tags, side && styles.sideTags, side && menu && styles.besideMenu]} testID={`${prefix}-tags-${item.id}`}>
+      {tagText && (
+        <ThemedText type="smallBold" testID={`${prefix}-tag-text-${item.id}`}>
+          {tagText}
+        </ThemedText>
+      )}
       {plainTag && <StatusTag tag={plainTag} testID={`${prefix}-tag-${item.id}`} />}
       {secondTag && <StatusTag tag={secondTag} testID={`${prefix}-second-tag-${item.id}`} />}
       {badge && <StatusTag tag={badge} testID={`${prefix}-badge-${item.id}`} />}
@@ -451,14 +459,16 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* Le statut avant le titre ; à côté d'une image, sur sa propre ligne, au-dessus (décision
                 2026-12-03-statut-ligne-entiere). */}
             {!side && tagsRow}
+            {/* Le statut à droite, sur la ligne du titre ; le sous-titre dessous sur toute la largeur (décision
+                2026-12-08-statut-flottant). */}
             {tagRight ? (
-              <View style={styles.tagRightRow} testID={`${prefix}-tag-right-row-${item.id}`}>
-                <View style={styles.tagRightTexts}>
-                  {titleRow}
-                  {itemSubtitle}
+              <>
+                <View style={styles.tagRightRow} testID={`${prefix}-tag-right-row-${item.id}`}>
+                  <View style={styles.tagRightTexts}>{titleRow}</View>
+                  <StatusTag tag={tagRight} testID={`${prefix}-tag-${item.id}`} />
                 </View>
-                <StatusTag tag={tagRight} testID={`${prefix}-tag-${item.id}`} />
-              </View>
+                {itemSubtitle}
+              </>
             ) : (
               <>
                 {titleRow}
@@ -615,7 +625,7 @@ const styles = StyleSheet.create({
   messageText: { flex: 1 },
   message: { fontStyle: 'italic' },
   unreadPill: { minWidth: 24, alignItems: 'center', paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 12 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   // Le statut sur sa ligne, à la hauteur du menu ⋮ (32) qui flotte à droite.
   sideTags: { minHeight: 32, alignItems: 'center' },
   sideStatsInline: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
