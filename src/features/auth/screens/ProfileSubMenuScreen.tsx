@@ -2,10 +2,11 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SubmitButton } from '@/features/form/components/DynamicForm';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
+import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
 import { StatusTag } from '@/shared/components/StatusTag';
@@ -30,6 +31,8 @@ import { ProfileScreenShell } from './ProfileFormScreen';
 export function ProfileSubMenuScreen({ menu }: { menu: string }) {
   const submenu = useProfileSubMenu(menu);
   const { refetch } = submenu;
+  // Un sous-menu ouvert dans un panneau (« Statistiques », décision 2026-12-07-statistiques-en-panneau).
+  const [sheetMenu, setSheetMenu] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -46,11 +49,28 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
       ) : (
         <View style={styles.content}>
           {submenu.data.header && <SubMenuHeader header={submenu.data.header} />}
-          <ProfileMenuLinks items={submenu.data.data} />
+          <ProfileMenuLinks items={submenu.data.data} onOpenSheet={setSheetMenu} />
           {submenu.data.footer && <SubMenuFooterButton footer={submenu.data.footer} onDone={() => void refetch()} />}
         </View>
       )}
+      {sheetMenu !== null && <SubMenuSheet menu={sheetMenu} onClose={() => setSheetMenu(null)} />}
     </ProfileScreenShell>
+  );
+}
+
+/**
+ * Un sous-menu servi dans un panneau, à sa hauteur maximale : son titre dans la barre, ses lignes dessous, qui défilent
+ * (décisions 2026-12-07-statistiques-en-panneau et 2026-12-07-statistiques-panneau-hauteur-max).
+ */
+function SubMenuSheet({ menu, onClose }: { menu: string; onClose: () => void }) {
+  const submenu = useProfileSubMenu(menu);
+
+  return (
+    <BottomSheet visible title={submenu.data?.title ?? ''} onClose={onClose} testID="profile-submenu-sheet">
+      <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheet}>
+        {submenu.data === undefined ? <ActivityIndicator testID="profile-submenu-sheet-loading" /> : <ProfileMenuLinks items={submenu.data.data} />}
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -276,6 +296,9 @@ function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAct
 
 const styles = StyleSheet.create({
   footer: { marginTop: Spacing.two },
+  // Le contenu du panneau d'un sous-menu (décision 2026-12-07-statistiques-en-panneau).
+  sheet: { padding: Spacing.four },
+  sheetScroll: { flex: 1 },
   // Deux boutons côte à côte, de même largeur (décision 2026-12-07-page-demande).
   footerRow: { flexDirection: 'row', gap: Spacing.three, alignItems: 'stretch' },
   half: { flex: 1 },

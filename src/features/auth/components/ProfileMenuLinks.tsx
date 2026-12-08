@@ -44,7 +44,7 @@ export function menuHref({ form, list, menu, page, link, record, params }: Profi
 }
 
 /** Les liens d'un menu du profil, dans l'ordre servi, chacun avec son icône (décision 2026-11-27-menu-profil-icones-sous-menus). */
-export function ProfileMenuLinks({ items }: { items: ProfileMenuItem[] }) {
+export function ProfileMenuLinks({ items, onOpenSheet }: { items: ProfileMenuItem[]; /** Ouvrir un sous-menu servi `opens_in: 'sheet'` dans un panneau. */ onOpenSheet?: (menu: string) => void }) {
   return (
     <View style={styles.links}>
       {items.map((item) => {
@@ -63,6 +63,8 @@ export function ProfileMenuLinks({ items }: { items: ProfileMenuItem[] }) {
             key={item.key}
             href={href}
             onBeforeOpen={filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined}
+            // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
+            onOpen={item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet ? () => onOpenSheet(item.menu as string) : undefined}
             label={item.label}
             icon={item.icon ?? null}
             description={item.description ?? null}

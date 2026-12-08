@@ -11,6 +11,8 @@ type Props = {
   href: Href | null;
   /** Avant d'ouvrir `href` (les filtres d'une liste, déjà choisis). */
   onBeforeOpen?: () => void;
+  /** Ouvrir autrement qu'en poussant `href` (un sous-menu dans un panneau, décision 2026-12-07-statistiques-en-panneau). */
+  onOpen?: () => void;
   label: string;
   /** Le symbole devant le libellé (SF Symbols sur iOS, Material ailleurs), servi par l'API ; `null` : aucun. */
   icon?: { ios: string; android: string } | null;
@@ -23,7 +25,7 @@ type Props = {
  * Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord, sa ligne grise sous
  * le libellé s'il en a une (contrat 2026-11-28-panneau-et-profil, point 4).
  */
-export function ProfileMenuLink({ href, onBeforeOpen, label, icon = null, description = null, testID }: Props) {
+export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null, description = null, testID }: Props) {
   const theme = useTheme();
 
   return (
@@ -37,6 +39,11 @@ export function ProfileMenuLink({ href, onBeforeOpen, label, icon = null, descri
           return;
         }
         onBeforeOpen?.();
+        if (onOpen) {
+          onOpen();
+
+          return;
+        }
         router.push(href);
       }}
       style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement }, pressed && href !== null && styles.pressed]}>

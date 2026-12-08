@@ -227,6 +227,15 @@ describe('ProfileSubMenuScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.accept', record: '12' } });
   });
 
+  it('un sous-menu servi en panneau s’ouvre par-dessus la page, sans changer d’écran (décision 2026-12-07-statistiques-en-panneau)', async () => {
+    mockSubMenu = { title: 'Studio', data: [{ key: 'statistics', label: 'Statistiques', menu: 'offer.12.stats', opens_in: 'sheet' }] };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-link-statistics'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
+  });
+
   it('sans bouton servi, ou un bouton inconnu : rien en bas', async () => {
     mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test' }, data: [] };
     await show();
