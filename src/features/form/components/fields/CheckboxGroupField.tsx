@@ -46,7 +46,8 @@ export function CheckboxGroupField({ field, value, onChange, error, disabled }: 
               <View style={[styles.box, { borderColor: theme.text }, checked && { backgroundColor: theme.text }]}>
                 {checked && <ThemedText style={[styles.check, { color: theme.background }]}>✓</ThemedText>}
               </View>
-              <ThemedText>{option.label}</ThemedText>
+              {/* Le reste de la ligne : un libellé long passe à la ligne au lieu de sortir du cadre. */}
+              <ThemedText style={styles.label}>{option.label}</ThemedText>
             </Pressable>
           );
         })}
@@ -61,4 +62,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   check: { fontSize: 12, lineHeight: 14, fontWeight: 700 },
+  label: { flex: 1 },
 });

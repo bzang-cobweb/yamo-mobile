@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -20,7 +20,7 @@ import { Spacing } from '@/shared/theme/theme';
 import { menuHref, ProfileMenuLinks } from '../components/ProfileMenuLinks';
 import { useProfileSubMenu } from '../hooks/useProfileSubMenu';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
-import type { ProfileSubMenuAction, ProfileSubMenuFooter, ProfileSubMenuHeader } from '../types';
+import type { ProfileSubMenu, ProfileSubMenuAction, ProfileSubMenuFooter, ProfileSubMenuHeader } from '../types';
 import { backWithNotice } from '../utils/profile-notice';
 import { ProfileScreenShell } from './ProfileFormScreen';
 
@@ -46,7 +46,14 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
   return (
     <ProfileScreenShell
       title={submenu.data?.title ?? ''}
-      right={submenu.data?.menu && submenu.data.menu.length > 0 ? <SubMenuActions actions={submenu.data.menu} title={submenu.data.title} onDone={() => void refetch()} /> : undefined}>
+      right={
+        submenu.data?.bar_action || (submenu.data?.menu && submenu.data.menu.length > 0) ? (
+          <View style={styles.barRight}>
+            {submenu.data?.bar_action && <BarAction action={submenu.data.bar_action} />}
+            {submenu.data?.menu && submenu.data.menu.length > 0 && <SubMenuActions actions={submenu.data.menu} title={submenu.data.title} onDone={() => void refetch()} />}
+          </View>
+        ) : undefined
+      }>
       {submenu.data === undefined ? (
         <ActivityIndicator testID="profile-submenu-loading" />
       ) : (
@@ -328,6 +335,34 @@ function FooterButtons({
  * (`link`), ou, après sa confirmation, envoie sa demande ; `back` revient à l'écran précédent avec le message, sinon le
  * message et la page relue. En rouge si elle est destructive. Une entrée que l'app ne sait pas faire est ignorée.
  */
+/**
+ * L'icône servie dans la barre du haut (« Discussion » d'une demande, décision 2026-12-08-discussion-dans-la-barre) : une
+ * pastille ronde comme le menu ⋮, qui ouvre son lien ; ses non lues en pastille de couleur.
+ */
+function BarAction({ action }: { action: NonNullable<ProfileSubMenu['bar_action']> }) {
+  const theme = useTheme();
+  const badge = action.badge && action.badge > 0 ? action.badge : null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${action.label} (${badge})` : action.label}
+      onPress={() => router.push(action.link as Href)}
+      hitSlop={8}
+      style={({ pressed }) => [styles.barAction, { backgroundColor: theme.background, shadowColor: theme.text }, pressed && styles.pressed]}
+      testID={`profile-submenu-bar-${action.key}`}>
+      <SymbolView name={{ ios: action.icon.ios as SFSymbol, android: action.icon.android as never, web: action.icon.android as never }} size={18} tintColor={theme.text} />
+      {badge && (
+        <View style={[styles.barBadge, { backgroundColor: theme.primary }]} testID={`profile-submenu-bar-${action.key}-badge`}>
+          <ThemedText type="smallBold" style={[styles.barBadgeText, { color: theme.background }]}>
+            {badge > 99 ? '99+' : String(badge)}
+          </ThemedText>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAction[]; title: string; onDone: () => void }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -359,6 +394,21 @@ function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAct
 
 const styles = StyleSheet.create({
   footer: { marginTop: Spacing.two },
+  // L'icône de la barre et le menu ⋮, côte à côte (décision 2026-12-08-discussion-dans-la-barre).
+  barRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  barAction: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  barBadge: { position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  barBadgeText: { fontSize: 11, lineHeight: 14 },
   // Le contenu du panneau d'un sous-menu (décision 2026-12-07-statistiques-en-panneau).
   sheet: { padding: Spacing.four },
   sheetScroll: { flex: 1 },

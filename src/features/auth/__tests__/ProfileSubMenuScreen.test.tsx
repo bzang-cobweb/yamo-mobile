@@ -252,6 +252,23 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.booking.cancel?record=12');
   });
 
+  it('une icône servie dans la barre ouvre son lien, ses non lues en pastille (décision 2026-12-08-discussion-dans-la-barre)', async () => {
+    mockSubMenu = { title: 'Demande de séjour', bar_action: { key: 'discussion', label: 'Discussion', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' }, link: '/notifications/abc', badge: 2 }, data: [] };
+    await show();
+
+    expect(screen.getByTestId('profile-submenu-bar-discussion-badge')).toHaveTextContent('2');
+    await fireEvent.press(screen.getByTestId('profile-submenu-bar-discussion'));
+    expect(router.push).toHaveBeenCalledWith('/notifications/abc');
+  });
+
+  it('sans non lues : l’icône sans pastille', async () => {
+    mockSubMenu = { title: 'Demande de séjour', bar_action: { key: 'discussion', label: 'Discussion', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' }, link: '/notifications/abc', badge: null }, data: [] };
+    await show();
+
+    expect(screen.getByTestId('profile-submenu-bar-discussion')).toBeTruthy();
+    expect(screen.queryByTestId('profile-submenu-bar-discussion-badge')).toBeNull();
+  });
+
   it('un bouton du bas ouvre un sous-menu en panneau, à sa hauteur, et son bouton ouvre le formulaire (décision 2026-12-08-accepter-conflits-en-panneau)', async () => {
     mockSubMenu = { title: 'Demande de séjour', footer: { label: 'Accepter', menu: 'booking.12.conflicts', opens_in: 'sheet' }, data: [] };
     mockSubMenus = {

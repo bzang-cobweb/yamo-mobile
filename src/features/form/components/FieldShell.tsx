@@ -43,7 +43,7 @@ export function FieldShell({ field, error, children }: PropsWithChildren<{ field
       )}
       {children}
       {help !== null && (
-        <ThemedText type="small" themeColor="textSecondary" testID={`${field.name}-help`}>
+        <ThemedText type="small" themeColor="textSecondary" style={field.help_tone === 'danger' ? styles.error : undefined} testID={`${field.name}-help`}>
           {help}
         </ThemedText>
       )}

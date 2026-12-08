@@ -200,6 +200,11 @@ export type ProfileSubMenu = {
   data: ProfileMenuItem[];
   /** Ouvert dans un panneau : à la hauteur de son contenu plutôt qu'à la hauteur maximale (décision 2026-12-08-accepter-conflits-en-panneau). */
   fit_content?: boolean;
+  /**
+   * Une icône dans la barre du haut, à droite, qui ouvre `link` ; `badge` : un nombre en pastille (la discussion d'une
+   * demande et ses non lues, décision 2026-12-08-discussion-dans-la-barre).
+   */
+  bar_action?: { key: string; label: string; icon: { ios: string; android: string }; link: string; badge?: number | null } | null;
 };
 
 export type AuthContextValue = {

@@ -57,6 +57,8 @@ export type FormFieldDefinition = {
   label_hidden?: boolean;
   placeholder: string | null;
   help: string | null;
+  /** `danger` : l'aide en rouge, comme un avertissement (décision 2026-12-08-aide-en-rouge) ; absent : en gris. */
+  help_tone?: 'danger' | string | null;
   /** Une note avant le libellé : un avertissement (décision 2026-11-22-champ-note) ; absente : aucune. */
   notice?: string | null;
   /** Boutons radio en cartes, une par option (les abonnements, décision 2026-12-04-abonnements-en-cartes) ; absent : boutons simples. */
