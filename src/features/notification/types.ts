@@ -32,6 +32,8 @@ export type AppNotification = {
   /** Lue ; pour la carte d'une demande, toutes ses étapes le sont. */
   /** Du fil d'un groupe (un partenaire), lu par tous ses membres ; faux : d'un destinataire seul (décision 2026-11-27-notification-group). */
   group?: boolean;
+  /** La carte ouvre la conversation de son fil (`/conversations/{uuid}`, chantier 2026-12-08-conversations) ; absent : sa page. */
+  open_link?: string | null;
   read: boolean;
   created_at: string | null;
   /** Formatées par le serveur (décision 2026-11-25-dates-formatees-serveur) : relative pour la carte (« il y a 5 min »), complète pour le détail. */

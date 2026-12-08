@@ -19,6 +19,13 @@ export function useUnreadCount() {
   return useQuery({ queryKey: [...UNREAD_KEY, user?.id], queryFn: () => notificationService.unreadCount(), enabled: user !== null });
 }
 
+/** Ses messages non lus (la pastille de l'onglet « Messages », chantier 2026-12-08-conversations). */
+export function useConversationUnreadCount() {
+  const { user } = useAuth();
+
+  return useQuery({ queryKey: ['conversations', 'unread', user?.id], queryFn: () => notificationService.conversationUnreadCount(), enabled: user !== null });
+}
+
 /** Marquer une notification lue : tout de suite à l'écran (liste et page), puis par l'API, puis la pastille. */
 export function useMarkRead() {
   const queryClient = useQueryClient();
@@ -37,10 +44,14 @@ export function useMarkRead() {
 }
 
 /** Une notification, pour sa page. */
-export function useNotification(id: string) {
+export function useNotification(id: string, source: 'notification' | 'conversation' = 'notification') {
   const { locale } = useI18n();
 
-  return useQuery({ queryKey: [...DETAIL_KEY, id, locale], queryFn: () => notificationService.get(id) });
+  return useQuery({
+    queryKey: [...DETAIL_KEY, source, id, locale],
+    // Une conversation (chantier 2026-12-08-conversations) : la même page, lue à son ouverture par le serveur.
+    queryFn: () => (source === 'conversation' ? notificationService.conversation(id) : notificationService.get(id)),
+  });
 }
 
 /**

@@ -151,6 +151,15 @@ describe('NotificationsScreen (décision 2026-11-19-contrat-centre-notifications
     await waitFor(() => expect(screen.getByTestId('notification-a').props.accessibilityLabel).not.toMatch(/^Non lue/));
   });
 
+  it('une notification d’un fil qui a sa conversation ouvre la conversation (chantier 2026-12-08-conversations)', async () => {
+    jest.mocked(notificationService.list).mockResolvedValue({ ...PAGE, items: PAGE.items.map((item) => (item.id === 'a' ? { ...item, open_link: '/conversations/u-1' } : item)) });
+    await show();
+    await fireEvent.press(await screen.findByTestId('notification-a'));
+
+    expect(notificationService.read).toHaveBeenCalledWith('a');
+    expect(router.push).toHaveBeenCalledWith('/conversations/u-1');
+  });
+
   it('« Voir l’annonce » marque la notification lue et ouvre la fiche de l’offre', async () => {
     await show();
     await fireEvent.press(await screen.findByText('Voir l’annonce'));

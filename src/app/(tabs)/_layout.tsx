@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 
 import { clearFilters } from '@/features/list/utils/filters';
-import { useUnreadCount } from '@/features/notification/hooks/useNotifications';
+import { useConversationUnreadCount, useUnreadCount } from '@/features/notification/hooks/useNotifications';
 import { NOTIFICATIONS_FILTERS } from '@/features/notification/screens/NotificationsScreen';
 import { AppTopBar } from '@/features/welcome/components/AppTopBar';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -36,21 +36,27 @@ export default function TabsLayout() {
   const unreadQuery = useUnreadCount();
   const unread = unreadQuery.data ?? 0;
   const { refetch: refetchUnread } = unreadQuery;
+  // Ses messages non lus : la pastille de l'onglet « Messages » (chantier 2026-12-08-conversations).
+  const messagesQuery = useConversationUnreadCount();
+  const unreadMessages = messagesQuery.data ?? 0;
+  const { refetch: refetchMessages } = messagesQuery;
 
   useEffect(() => {
     void refetchUnread();
-  }, [pathname, refetchUnread]);
+    void refetchMessages();
+  }, [pathname, refetchUnread, refetchMessages]);
 
   // L'app revenue au premier plan : la pastille aussi.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void refetchUnread();
+        void refetchMessages();
       }
     });
 
     return () => subscription.remove();
-  }, [refetchUnread]);
+  }, [refetchUnread, refetchMessages]);
 
   return (
     <Tabs
@@ -109,6 +115,29 @@ export default function TabsLayout() {
               style={{ width: size, height: size }}
               contentFit="contain"
             />
+          ),
+        }}
+      />
+      {/* Messages, avant Notifications : une carte par conversation, la pastille dès qu'un message n'est pas lu (chantier
+          2026-12-08-conversations, décision 2026-12-08-onglets-messages-notifications). */}
+      <Tabs.Screen
+        name="messages"
+        options={{
+          title: t('tabs.messages'),
+          header: () => <AppTopBar title={t('tabs.messages')} />,
+          tabBarAccessibilityLabel: unreadMessages > 0 ? `${t('tabs.messages')}, ${t('notifications.unread')}` : t('tabs.messages'),
+          tabBarButtonTestID: 'tab-messages',
+          tabBarIcon: ({ color, size, focused }) => (
+            <View>
+              <SymbolView
+                name={{ ios: focused ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }}
+                tintColor={color}
+                size={size}
+              />
+              {unreadMessages > 0 && (
+                <View testID="tab-messages-dot" style={[styles.dot, { backgroundColor: theme.primary, borderColor: theme.background }]} />
+              )}
+            </View>
           ),
         }}
       />

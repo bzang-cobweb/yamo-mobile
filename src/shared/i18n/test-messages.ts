@@ -29,6 +29,7 @@ export const TEST_MESSAGES: Messages = {
   'partners.unavailable': "Ce partenaire n'est plus disponible.",
   'tabs.profile': 'Profil',
   'tabs.notifications': 'Notifications',
+  'tabs.messages': 'Messages',
   'notifications.title': 'Notifications',
   'notifications.requests': 'Demandes',
   'notifications.detail': 'Notification',

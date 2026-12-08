@@ -73,7 +73,8 @@ export function NotificationsScreen({
   }, [filtersName, filterFields]);
 
   /** Marque la notification lue et ouvre un écran : sa page, ou un passage lié de son texte. */
-  function open(notification: AppNotification, link: string = `/notifications/${notification.id}`) {
+  // Par défaut, la conversation de son fil s'il en a une (chantier 2026-12-08-conversations), sinon sa page.
+  function open(notification: AppNotification, link: string = notification.open_link ?? `/notifications/${notification.id}`) {
     if (!notification.read) {
       void markRead(notification.id);
     }

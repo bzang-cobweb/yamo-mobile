@@ -124,6 +124,8 @@ function RootNavigator() {
             <Stack.Screen name="members/[id]/offers" />
             {/* La page d'une notification, depuis l'onglet « Notifications ». */}
             <Stack.Screen name="notifications/[id]" />
+            {/* La page d'une conversation (chantier 2026-12-08-conversations). */}
+            <Stack.Screen name="conversations/[uuid]" />
             {/* Les notifications déjà filtrées, depuis une carte de « Mes logements », avec un retour (décision 2026-11-21-notifications-avec-retour). */}
             <Stack.Screen name="notifications/filtered" />
           </Stack.Protected>

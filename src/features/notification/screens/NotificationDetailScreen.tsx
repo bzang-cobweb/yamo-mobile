@@ -38,9 +38,9 @@ import { useMarkRead, useNotification } from '../hooks/useNotifications';
  *
  * Ouverte, elle est marquée lue.
  */
-export function NotificationDetailScreen({ id }: { id: string }) {
+export function NotificationDetailScreen({ id, source = 'notification' }: { id: string; /** `conversation` : `/conversations/[uuid]` (chantier 2026-12-08-conversations). */ source?: 'notification' | 'conversation' }) {
   const { t } = useI18n();
-  const query = useNotification(id);
+  const query = useNotification(id, source);
   const markRead = useMarkRead();
   const { refetch } = query;
   // Au retour sur la page (un lien suivi, décision 2026-11-21-detail-reservation-modifier),
@@ -67,10 +67,10 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   }
 
   useEffect(() => {
-    if (notification && !notification.read) {
+    if (notification && !notification.read && source === 'notification') {
       void markRead(notification.id);
     }
-  }, [notification, markRead]);
+  }, [notification, markRead, source]);
 
   function go(link: string) {
     if (APP_LINK.test(link)) {

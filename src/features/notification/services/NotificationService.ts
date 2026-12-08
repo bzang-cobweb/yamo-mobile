@@ -24,12 +24,25 @@ export class NotificationService {
     return (await this.client.get<{ data: NotificationPage }>(`/v1/notifications${query}`)).data;
   }
 
+  /**
+   * `GET /api/v1/conversations/{uuid}` — une de ses conversations, de la même forme que la page d'une notification
+   * (chantier 2026-12-08-conversations) ; l'ouvrir la lit.
+   */
+  async conversation(uuid: string): Promise<AppNotification> {
+    return (await this.client.get<{ data: AppNotification }>(`/v1/conversations/${encodeURIComponent(uuid)}`)).data;
+  }
+
   /** `GET /api/v1/notifications/{id}` — une de ses notifications, pour sa page. */
   async get(id: string): Promise<AppNotification> {
     return (await this.client.get<{ data: AppNotification }>(`/v1/notifications/${encodeURIComponent(id)}`)).data;
   }
 
   /** Le nombre de non lues : la pastille de l'onglet. */
+  /** `GET /api/v1/conversations/unread-count` — ses messages non lus, toutes conversations (l'onglet « Messages »). */
+  async conversationUnreadCount(): Promise<number> {
+    return (await this.client.get<{ data: { unread: number } }>('/v1/conversations/unread-count')).data.unread;
+  }
+
   async unreadCount(): Promise<number> {
     return (await this.client.get<{ data: { unread: number } }>('/v1/notifications/unread-count')).data.unread;
   }
