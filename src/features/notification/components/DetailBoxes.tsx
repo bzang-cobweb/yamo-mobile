@@ -54,8 +54,9 @@ export function DetailBoxes({ boxes, position = 'bottom' }: { boxes: Notificatio
           key={`${box.title}-${index}`}
           // Centré, sans bordure, sur un fond, quand le serveur le demande (décisions 2026-12-04-recapitulatif-centre-sans-bordure
           // et 2026-12-04-encadre-sur-fond). En haut, il flotte par-dessus la conversation : un fond, celui de la page à
-          // défaut, pour que les bulles ne se voient pas au travers (décision 2026-12-04-encadre-flottant).
-          style={[styles.box, { borderColor: theme.backgroundSelected }, box.bordered === false && (box.filled ? styles.noBorder : styles.borderless), position === 'top' && { backgroundColor: theme.background }, box.filled && { backgroundColor: theme.backgroundElement }, box.centered && styles.centered, box.attached && styles.attached, box.fit && styles.fit, box.fit && box.filled && styles.fitFilled]}
+          // défaut, pour que les bulles ne se voient pas au travers (décision 2026-12-04-encadre-flottant) ; servi sans fond
+          // (`filled: false`), rien : la pastille seule flotte (décision web 2026-12-09-statut-sans-fond).
+          style={[styles.box, { borderColor: theme.backgroundSelected }, box.bordered === false && (box.filled ? styles.noBorder : styles.borderless), position === 'top' && box.filled !== false && { backgroundColor: theme.background }, box.filled && { backgroundColor: theme.backgroundElement }, box.centered && styles.centered, box.attached && styles.attached, box.fit && styles.fit, box.fit && box.filled && styles.fitFilled]}
           testID={`notification-detail-box-${position === 'top' ? 'top-' : ''}${index}`}>
           {box.tag && (
             <View style={[styles.tagRow, box.centered && styles.tagCentered]}>

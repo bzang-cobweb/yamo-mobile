@@ -176,13 +176,13 @@ describe('NotificationDetailScreen', () => {
     expect(router.push).toHaveBeenLastCalledWith('/members/37');
     await fireEvent.press(screen.getByTestId('notification-history-1-actor'));
     expect(router.push).toHaveBeenLastCalledWith('/members/4');
-    // Les autres : leur photo en petit (ici leurs initiales), leur nom et la date dessous ; le lecteur : ni photo, ni nom,
-    // ni date, ses coches seules (décision 2026-12-09-fil-entete-auteur).
+    // Les autres : leur photo en petit (ici leurs initiales), leur nom et la date dessous ; le lecteur : ni photo ni nom,
+    // sa date et ses coches en bas (décisions 2026-12-09-fil-entete-auteur et 2026-12-09-fil-date-sur-les-siens).
     expect(screen.getByTestId('notification-history-0-avatar')).toHaveTextContent('ME');
     expect(screen.getByTestId('notification-history-1-avatar')).toHaveTextContent('PR');
     expect(screen.getByTestId('notification-history-0-header')).toHaveTextContent(/Membre.*Modifié/);
     expect(screen.queryByTestId('notification-history-2-actor')).toBeNull();
-    expect(screen.queryByTestId('notification-history-2-date')).toBeNull();
+    expect(screen.getByTestId('notification-history-2-date')).toHaveTextContent('20 nov. 2026 11:00');
     expect(screen.queryByText('Toi')).toBeNull();
     expect(screen.queryByText('Moi Même')).toBeNull();
     expect(screen.queryByTestId('notification-history-2-avatar')).toBeNull();
@@ -231,8 +231,9 @@ describe('NotificationDetailScreen', () => {
     // La pastille, le titre et le sous-titre centrés (décision 2026-11-27-info-entete-centre).
     expect(StyleSheet.flatten(screen.getByTestId('notification-detail-tag-row').props.style)).toMatchObject({ justifyContent: 'center' });
     expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-title').props.style)).toMatchObject({ textAlign: 'center', alignSelf: 'center' });
-    // Plus grand : la taille du nom sur la fiche d'un partenaire (décision 2026-11-27-info-titre-plus-grand).
-    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-title').props.style)).toMatchObject({ fontSize: 24 });
+    // À la taille du titre des pages, le sous-titre juste dessous (décision web 2026-12-09-info-titre-compact).
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-title').props.style)).toMatchObject({ fontSize: 14, fontWeight: 700 });
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-title-block').props.style)).toMatchObject({ gap: 2 });
     expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-subtitle').props.style)).toMatchObject({ textAlign: 'center' });
     expect(screen.getByTestId('notification-detail-info-line-total-value')).toHaveTextContent('255 000 FCFA');
     expect(screen.getAllByTestId(/^notification-detail-info-line-[a-z]+$/)).toHaveLength(8);
@@ -318,6 +319,8 @@ describe('NotificationDetailScreen', () => {
 
     const fixed = await screen.findByTestId('notification-detail-fixed-top');
     expect(StyleSheet.flatten(fixed.props.style)).toMatchObject({ position: 'absolute', top: 0 });
+    // Collé à la barre, un peu d’air au-dessus du statut (décision web 2026-12-09-statut-sans-fond).
+    expect(StyleSheet.flatten(fixed.props.style).paddingTop).toBe(8);
     await act(async () => {
       fixed.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 30 } } });
     });

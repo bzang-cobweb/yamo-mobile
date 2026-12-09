@@ -97,4 +97,15 @@ describe('DetailBoxes : les encadrés servis sous la conversation (décision 202
     expect(style).toMatchObject({ alignSelf: 'center', paddingHorizontal: 0, paddingTop: 4, paddingBottom: 4 });
     expect(style.backgroundColor).toBeTruthy();
   });
+
+  it('servi sans fond (`filled: false`) : le statut flotte seul, aucun fond en haut (décision web 2026-12-09-statut-sans-fond)', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: '', tag: { label: 'Terminée', tone: 'neutral' }, centered: true, bordered: false, attached: true, fit: true, filled: false }]} position="top" />);
+    const style = StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style);
+    expect(style.backgroundColor).toBeUndefined();
+  });
+
+  it('en haut sans `filled` servi : le fond de la page, pour que les bulles ne se voient pas au travers', async () => {
+    await render(<DetailBoxes boxes={[{ position: 'top', title: 'Séjour', centered: true, bordered: false }]} position="top" />);
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-box-top-0').props.style).backgroundColor).toBeTruthy();
+  });
 });

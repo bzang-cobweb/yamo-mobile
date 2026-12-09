@@ -74,7 +74,8 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
               <ThemedText type="small" testID={`notification-history-${index}-message`}>
                 {step.message ?? step.label}
               </ThemedText>
-              {/* Sans auteur (une étape automatique) : la date dessous ; les siens : « Modifié » et les coches. */}
+              {/* Sans auteur (une étape automatique) : la date dessous ; les siens : la date (« Modifié » devant s'il l'a été) et
+                  les coches (décision web 2026-12-09-fil-date-sur-les-siens). */}
               {!mine && !step.actor && step.stamp && (
                 <View style={styles.footer}>
                   <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-date`}>
@@ -82,11 +83,11 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
                   </ThemedText>
                 </View>
               )}
-              {mine && (step.edited || step.delivery) && (
+              {mine && (step.stamp || step.edited || step.delivery) && (
                 <View style={styles.footer}>
-                  {step.edited && (
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-edited`}>
-                      {t('notifications.edited')}
+                  {(step.stamp || step.edited) && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-date`}>
+                      {step.edited ? [t('notifications.edited'), step.stamp].filter(Boolean).join(' ') : step.stamp}
                     </ThemedText>
                   )}
                   {step.delivery && <Ticks delivery={step.delivery} color={theme.textSecondary} testID={`notification-history-${index}-delivery`} />}

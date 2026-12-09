@@ -292,21 +292,23 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                 )}
                 {/* Le titre en gras, en lien vers sa page s'il en a une (le nom du logement vers sa fiche) ; la pastille, le titre
                     et le sous-titre centrés (décision 2026-11-27-info-entete-centre). */}
+                {/* Le titre à la taille de celui des pages, le sous-titre juste dessous (décision web 2026-12-09-info-titre-compact). */}
                 {notification.heading && (
-                  <ThemedText
-                    // La taille du nom sur la fiche d'un partenaire (décision 2026-11-27-info-titre-plus-grand).
-                    type="subtitle"
-                    accessibilityRole={notification.heading.link ? 'link' : undefined}
-                    onPress={notification.heading.link ? () => notification.heading?.link && openFromInfo(notification.heading.link) : undefined}
-                    style={[styles.infoCentered, styles.linkOnly]}
-                    testID="notification-detail-info-title">
-                    {notification.heading.title}
-                  </ThemedText>
-                )}
-                {notification.heading?.subtitle && (
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.infoCentered} testID="notification-detail-info-subtitle">
-                    {notification.heading.subtitle}
-                  </ThemedText>
+                  <View style={styles.infoHeading} testID="notification-detail-info-title-block">
+                    <ThemedText
+                      type="smallBold"
+                      accessibilityRole={notification.heading.link ? 'link' : undefined}
+                      onPress={notification.heading.link ? () => notification.heading?.link && openFromInfo(notification.heading.link) : undefined}
+                      style={[styles.infoCentered, styles.linkOnly]}
+                      testID="notification-detail-info-title">
+                      {notification.heading.title}
+                    </ThemedText>
+                    {notification.heading.subtitle && (
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.infoCentered} testID="notification-detail-info-subtitle">
+                        {notification.heading.subtitle}
+                      </ThemedText>
+                    )}
+                  </View>
                 )}
                 {/* Le titre des lignes d’une demande, servi par le module du fil (« Détail demande de séjour »). */}
                 {infoLines.length > 0 && notification.lines_title && (
@@ -393,12 +395,15 @@ const styles = StyleSheet.create({
   // Le lien sur le texte seul (décision 2026-11-22-liens-sur-le-texte).
   linkOnly: { alignSelf: 'center' },
   infoCentered: { textAlign: 'center' },
+  // Le titre et son sous-titre, rapprochés.
+  infoHeading: { gap: Spacing.half },
   // La pastille du statut, en tête du panneau « Info », centrée.
   tagRow: { flexDirection: 'row', justifyContent: 'center' },
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
   // Les encadrés fixés en haut : la largeur et les marges du fil, sans marge dessous (le fil a la sienne).
   fixedTop: { width: '100%', alignSelf: 'center', paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
-  fixedTopAttached: { paddingTop: 0 },
+  // Collé à la barre, un peu d’air au-dessus du statut (décision web 2026-12-09-statut-sans-fond).
+  fixedTopAttached: { paddingTop: Spacing.two },
   // La zone de la conversation, et l'encadré du haut qui flotte par-dessus (décision 2026-12-04-encadre-flottant).
   page: { flex: 1 },
   floating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
