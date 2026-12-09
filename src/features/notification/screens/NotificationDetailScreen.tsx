@@ -25,7 +25,7 @@ import { DetailBoxes } from '../components/DetailBoxes';
 import { NotificationConversation } from '../components/NotificationConversation';
 import { APP_LINK, NotificationText } from '../components/NotificationText';
 import { SummaryLineRow } from '../components/SummaryLines';
-import { useMarkRead, useNotification } from '../hooks/useNotifications';
+import { useMarkRead, useNotification, useOlderHistory } from '../hooks/useNotifications';
 
 /**
  * La page d'une notification (`/notifications/[id]`), ouverte depuis la liste
@@ -55,6 +55,12 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
     }, [refetch]),
   );
   const notification = query.data;
+  // Une conversation longue : ses pages précédentes, au-dessus de la dernière (décision
+  // 2026-12-09-conversation-par-pages-et-mes-offres) ; une ligne déjà dans la dernière page n'est pas répétée.
+  const older = useOlderHistory(id, notification?.history_more);
+  const latest = notification?.history ?? [];
+  const latestIds = new Set(latest.map((step) => step.id));
+  const history = [...older.older.filter((step) => !latestIds.has(step.id)), ...latest];
 
   // Le fil s'ouvre sur son dernier message (décision 2026-11-27-fil-dernier-message) : en bas, à l'ouverture et à chaque
   // nouveau message ; tant que le lecteur n'a pas remonté le fil lui-même, la page suit le contenu qui grandit.
@@ -202,6 +208,8 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
                 <ScrollView
                   ref={scroll}
                   contentInsetAdjustmentBehavior="never"
+                  // Les messages précédents s'ajoutent au-dessus sans déplacer ce qu'on lit.
+                  maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
                   contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }, hasTop && { paddingTop: topHeight + Spacing.four }]}
                   onScrollBeginDrag={() => {
                     follow.current = false;
@@ -215,8 +223,22 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
                     steps.current = stepCount;
                   }}
                   testID="notification-detail-scroll">
-                  {(notification.history ?? []).length > 0 ? (
-                    <NotificationConversation steps={notification.history ?? []} onOpen={go} />
+                  {older.more && (
+                    <Pressable
+                      accessibilityRole="button"
+                      style={styles.linkOnly}
+                      disabled={older.loading}
+                      onPress={() => {
+                        // Charger plus haut ne ramène pas la page en bas.
+                        follow.current = false;
+                        void older.load();
+                      }}
+                      testID="notification-detail-older">
+                      {older.loading ? <ActivityIndicator /> : <ThemedText type="linkPrimary">{older.more.label}</ThemedText>}
+                    </Pressable>
+                  )}
+                  {history.length > 0 ? (
+                    <NotificationConversation steps={history} onOpen={go} />
                   ) : (
                     <>
                       {notification.message && <Quote text={notification.message} testID="notification-detail-message" />}

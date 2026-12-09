@@ -45,6 +45,11 @@ export type AppNotification = {
    */
   history?: NotificationStep[];
   /**
+   * Une conversation longue (décision 2026-12-09-conversation-par-pages-et-mes-offres) : `history` n'en sert que la
+   * dernière page ; ce bouton, en tête, charge la précédente ; absent : tout est là.
+   */
+  history_more?: HistoryMore | null;
+  /**
    * Sur la page d'une notification : des encadrés sous la conversation (l'avis du membre, décision
    * 2026-12-02-avis-encadre-demande) ; absent : aucun.
    */
@@ -188,3 +193,9 @@ export type NotificationBox = {
   /** À la taille de son contenu, centré, sans marge intérieure (le statut seul, décision 2026-12-04-encadre-statut-seul). */
   fit?: boolean;
 };
+
+/** Le bouton servi qui charge les messages précédents d'une conversation, et l'adresse de leur page. */
+export type HistoryMore = { label: string; link: string };
+
+/** Une page de messages précédents (`GET /api/v1/conversations/{uuid}/history?before=`). */
+export type HistoryPage = { history: NotificationStep[]; history_more: HistoryMore | null };

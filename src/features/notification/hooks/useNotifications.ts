@@ -1,12 +1,12 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { FormValues } from '@/features/form/types';
 import { useI18n } from '@/shared/i18n/I18nContext';
 
 import { notificationService } from '../services/NotificationService';
-import type { AppNotification, NotificationPage } from '../types';
+import type { AppNotification, HistoryMore, NotificationPage, NotificationStep } from '../types';
 
 const UNREAD_KEY = ['notifications', 'unread'];
 const LIST_KEY = ['notifications', 'list'];
@@ -90,4 +90,33 @@ export function useNotifications(search = '', filters: FormValues = {}) {
   }, [queryClient, refreshCount]);
 
   return { ...query, markRead, markAllRead, refreshCount };
+}
+
+/**
+ * Les messages précédents d'une conversation longue, chargés page par page au-dessus de la dernière (décision
+ * 2026-12-09-conversation-par-pages-et-mes-offres) ; `more` : le bouton servi avec la page ; remis à zéro pour une autre.
+ */
+export function useOlderHistory(id: string, more: HistoryMore | null | undefined) {
+  // Ce qui est chargé, pour quelle conversation : une autre repart de sa page ; `next` absent : le bouton de la page vaut.
+  const [loaded, setLoaded] = useState<{ id: string; older: NotificationStep[]; next: HistoryMore | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const mine = loaded?.id === id ? loaded : null;
+  const current = mine ? mine.next : (more ?? null);
+
+  const load = useCallback(async () => {
+    if (!current || loading) {
+      return;
+    }
+    setLoading(true);
+    try {
+      const page = await notificationService.olderHistory(current.link);
+      setLoaded((state) => ({ id, older: [...page.history, ...(state?.id === id ? state.older : [])], next: page.history_more ?? null }));
+    } catch {
+      // Le bouton reste : le toucher réessaie.
+    } finally {
+      setLoading(false);
+    }
+  }, [current, loading, id]);
+
+  return { older: mine?.older ?? [], more: current, loading, load };
 }

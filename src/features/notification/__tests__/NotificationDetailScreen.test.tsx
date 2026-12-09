@@ -115,6 +115,26 @@ describe('NotificationDetailScreen', () => {
     jest.restoreAllMocks();
   });
 
+  it('une conversation longue : le bouton servi charge les messages précédents au-dessus, puis disparaît (décision 2026-12-09-conversation-par-pages-et-mes-offres)', async () => {
+    const actor = { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' };
+    const step = (id: string, message: string) => ({ id, label: 'Message', actor, message, created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' });
+    jest.spyOn(notificationService, 'get').mockResolvedValue({
+      ...NOTIFICATION,
+      history: [step('51', 'Le plus récent')],
+      history_more: { label: 'Voir les messages précédents', link: '/v1/conversations/c1/history?before=51' },
+    });
+    // La page précédente répète une ligne déjà affichée : elle ne l'est qu'une fois.
+    const older = jest.spyOn(notificationService, 'olderHistory').mockResolvedValue({ history: [step('1', 'Le premier'), step('51', 'Le plus récent')], history_more: null });
+    await show();
+
+    await fireEvent.press(await screen.findByText('Voir les messages précédents'));
+
+    expect(older).toHaveBeenCalledWith('/v1/conversations/c1/history?before=51');
+    await screen.findByText('Le premier');
+    expect(screen.getAllByText('Le plus récent')).toHaveLength(1);
+    expect(screen.queryByTestId('notification-detail-older')).toBeNull();
+  });
+
   it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, « Toi » sans photo (décision 2026-11-20-suivi-conversation)', async () => {
     jest.spyOn(notificationService, 'get').mockResolvedValue({
       ...NOTIFICATION,

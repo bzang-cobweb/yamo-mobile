@@ -2,7 +2,7 @@ import type { FormValues } from '@/features/form/types';
 import { filterParams } from '@/features/list/services/ListService';
 import { apiClient, type ApiClient } from '@/shared/api/ApiClient';
 
-import type { AppNotification, NotificationPage } from '../types';
+import type { AppNotification, HistoryPage, NotificationPage } from '../types';
 
 /** Les notifications de l'app du compte connecté (`/api/v1/notifications`). */
 export class NotificationService {
@@ -38,6 +38,11 @@ export class NotificationService {
   }
 
   /** Le nombre de non lues : la pastille de l'onglet. */
+  /** La page des messages précédents d'une conversation, à l'adresse que sert son bouton (`history_more.link`). */
+  async olderHistory(link: string): Promise<HistoryPage> {
+    return (await this.client.get<{ data: HistoryPage }>(link)).data;
+  }
+
   /** `GET /api/v1/conversations/unread-count` — ses messages non lus, toutes conversations (l'onglet « Messages »). */
   async conversationUnreadCount(): Promise<number> {
     return (await this.client.get<{ data: { unread: number } }>('/v1/conversations/unread-count')).data.unread;
