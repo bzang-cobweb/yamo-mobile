@@ -628,6 +628,28 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-quote-9')).toHaveTextContent('Bonjour');
   });
 
+  it('une carte de « Messages » sans photo ni initiales : une icône d\'utilisateur (décision web 2026-12-09-icone-utilisateur)', async () => {
+    mockList = list([item('9', { image_layout: 'avatar_inline', initials: '', date_text: 'hier à 18:45' }), item('10', { image_layout: 'avatar_inline', initials: 'AN' })]);
+    await renderScreen();
+
+    expect(within(screen.getByTestId('profile-list-item-9-avatar')).getByTestId('avatar-icon')).toBeTruthy();
+    expect(within(screen.getByTestId('profile-list-item-9-avatar')).queryByTestId('avatar-initials')).toBeNull();
+    expect(within(screen.getByTestId('profile-list-item-10-avatar')).getByTestId('avatar-initials')).toHaveTextContent('AN');
+  });
+
+  it('une carte de « Messages » : la pastille des non lus flotte en haut à droite de la carte (décision web 2026-12-09-non-lus-en-haut-a-droite)', async () => {
+    mockList = list([item('9', { image_layout: 'avatar_inline', initials: 'DV', date_text: 'hier à 18:45', quote: 'Bonjour', unread_count: 3 }), item('10', { image_layout: 'avatar_inline', initials: 'DM', unread_count: 1 })]);
+    await renderScreen();
+
+    const pill = screen.getByTestId('profile-list-unread-9');
+    expect(pill).toHaveTextContent('3');
+    expect(StyleSheet.flatten(pill.parent?.props.style)).toMatchObject({ position: 'absolute' });
+    // Hors de la ligne du message, qui ne garde que le message.
+    expect(within(screen.getByTestId('profile-list-quote-9').parent?.parent as never).queryByTestId('profile-list-unread-9')).toBeNull();
+    // Sans message, la pastille flotte quand même.
+    expect(screen.getByTestId('profile-list-unread-10')).toHaveTextContent('1');
+  });
+
   it('un menu ouvert se ferme en touchant ailleurs, sans rien ouvrir, ou en faisant défiler (décision 2026-11-21-menu-fermer-ailleurs)', async () => {
     mockList = {
       ...list([

@@ -13,6 +13,9 @@ describe('police Nunito', () => {
     expect(fontFamilyFor('600')).toBe('Nunito_600SemiBold');
     expect(fontFamilyFor('bold')).toBe('Nunito_700Bold');
     expect(fontFamilyFor(900)).toBe('Nunito_800ExtraBold');
+    // En italique, le fichier italique de la même graisse.
+    expect(fontFamilyFor(500, 'italic')).toBe('Nunito_500Medium_Italic');
+    expect(fontFamilyFor(undefined, 'normal')).toBe('Nunito_400Regular');
   });
 
   it('un texte prend le fichier de sa graisse, une graisse changée par le style aussi ; le code garde sa police', async () => {

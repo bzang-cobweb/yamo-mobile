@@ -14,10 +14,10 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   // Un lien principal prend la couleur de marque, sauf couleur demandée.
   const color = theme[themeColor ?? (type === 'linkPrimary' ? 'primary' : 'text')];
 
-  // Nunito : le fichier de la graisse demandée (décision 2026-11-25-police-nunito) ; une famille donnée (le code) est
-  // gardée.
+  // Nunito : le fichier de la graisse demandée, en italique si demandé (décision 2026-11-25-police-nunito) ; une famille
+  // donnée (le code) est gardée.
   const flat: TextStyle = StyleSheet.flatten([styles[type], style]) ?? {};
-  const font = flat.fontFamily ? null : { fontFamily: fontFamilyFor(flat.fontWeight) };
+  const font = flat.fontFamily ? null : { fontFamily: fontFamilyFor(flat.fontWeight, flat.fontStyle) };
 
   return <Text style={[{ color }, styles[type], style, font]} {...rest} />;
 }

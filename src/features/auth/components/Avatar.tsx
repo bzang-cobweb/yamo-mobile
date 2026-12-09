@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -13,7 +14,10 @@ type Props = {
   size?: number;
 };
 
-/** Photo de profil ronde ; sans photo, les initiales calculées par l'API. */
+/**
+ * Photo de profil ronde ; sans photo, les initiales calculées par l'API ; sans initiales non plus, une icône d'utilisateur
+ * (un message hors d'un groupe, décision web 2026-12-09-icone-utilisateur).
+ */
 export function Avatar({ user, size = 72 }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
@@ -29,6 +33,14 @@ export function Avatar({ user, size = 72 }: Props) {
         contentFit="cover"
         transition={150}
       />
+    );
+  }
+
+  if (!user.initials) {
+    return (
+      <View testID="avatar-icon" accessibilityLabel={t('avatar.label')} style={[styles.initials, shape, { backgroundColor: theme.backgroundSelected }]}>
+        <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={size * 0.5} tintColor={theme.textSecondary} />
+      </View>
     );
   }
 

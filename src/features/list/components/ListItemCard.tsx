@@ -158,10 +158,23 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             </View>
     );
   // Le message cité et, à sa droite, le nombre de notifications non lues en pastille (décision
-  // 2026-11-22-demandes-pastille-nombre-message).
+  // 2026-11-22-demandes-pastille-nombre-message) ; sur une carte de « Messages », la pastille flotte en haut à droite de
+  // la carte (décision web 2026-12-09-non-lus-en-haut-a-droite).
   const unreadCount = item.unread_count ?? 0;
+  const unreadBadge =
+    unreadCount > 0 ? (
+      <View accessible accessibilityLabel={t('notifications.unreadCount', { count: unreadCount })} testID={`${prefix}-unread-${item.id}`}>
+        {/* Vert franc, chiffre en blanc (décision 2026-11-22-demandes-pastille-vert-franc). */}
+        <View style={[styles.unreadPill, { backgroundColor: TONE_COLORS.success }]}>
+          <ThemedText type="smallBold" style={{ color: '#ffffff' }}>
+            {unreadCount}
+          </ThemedText>
+        </View>
+      </View>
+    ) : null;
+  const unreadFloats = inlineAvatar;
   const messageRow =
-    item.quote || unreadCount > 0 ? (
+    item.quote || (unreadBadge && !unreadFloats) ? (
       <View style={styles.messageRow}>
         <View style={styles.messageText}>
           {/* Le message, simplement en italique et en gris, sur une ligne (décisions 2026-11-22-demandes-message-italique et 2026-11-22-demandes-message-gris). */}
@@ -171,16 +184,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             </ThemedText>
           )}
         </View>
-        {unreadCount > 0 && (
-          <View accessible accessibilityLabel={t('notifications.unreadCount', { count: unreadCount })} testID={`${prefix}-unread-${item.id}`}>
-            {/* Vert franc, chiffre en blanc (décision 2026-11-22-demandes-pastille-vert-franc). */}
-            <View style={[styles.unreadPill, { backgroundColor: TONE_COLORS.success }]}>
-              <ThemedText type="smallBold" style={{ color: '#ffffff' }}>
-                {unreadCount}
-              </ThemedText>
-            </View>
-          </View>
-        )}
+        {!unreadFloats && unreadBadge}
       </View>
     ) : null;
   const titleRow = inlineAvatar ? (
@@ -531,6 +535,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {countersRow}
         </View>
       )}
+      {unreadFloats && unreadBadge && <View style={styles.floatingUnread}>{unreadBadge}</View>}
       {menu ? (
         menuEntries.length > 0 && (
           // Un seul bouton, trois petits points verticaux, flottant en haut à droite de la photo sur une pastille
@@ -631,6 +636,8 @@ const styles = StyleSheet.create({
   // Le menu des actions, flottant en haut à droite de la photo (marge de la carte + du texte, puis un retrait) ;
   // ses entrées dessous, par-dessus la photo.
   menu: { position: 'absolute', top: CARD_PADDING + Spacing.two, right: CARD_PADDING + Spacing.two },
+  // La pastille des non lus d'une carte de « Messages », en haut à droite, à la hauteur du nom.
+  floatingUnread: { position: 'absolute', top: CARD_PADDING, right: CARD_PADDING },
   // La ligne des actions, sous le contenu, à droite.
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: Spacing.three },
   pressed: { opacity: 0.6 },

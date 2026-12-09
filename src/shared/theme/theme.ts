@@ -75,13 +75,25 @@ export const BRAND_FONTS = {
   800: 'Nunito_800ExtraBold',
 } as const;
 
-/** Le fichier Nunito d'une graisse (« 700 », 700, « bold ») : la plus proche, 400 par défaut. */
-export function fontFamilyFor(weight: string | number | undefined): string {
+/** Les mêmes en italique (un message cité sur une carte, décision web 2026-12-09-message-en-italique). */
+export const BRAND_ITALIC_FONTS = {
+  400: 'Nunito_400Regular_Italic',
+  500: 'Nunito_500Medium_Italic',
+  600: 'Nunito_600SemiBold_Italic',
+  700: 'Nunito_700Bold_Italic',
+  800: 'Nunito_800ExtraBold_Italic',
+} as const;
+
+/**
+ * Le fichier Nunito d'une graisse (« 700 », 700, « bold ») : la plus proche, 400 par défaut ; en italique si le style
+ * le demande (une police chargée n'a pas d'italique calculé sur iOS).
+ */
+export function fontFamilyFor(weight: string | number | undefined, fontStyle?: string): string {
   const value = weight === 'bold' ? 700 : weight === 'normal' || weight === undefined ? 400 : Number(weight);
   const known = [400, 500, 600, 700, 800] as const;
   const nearest = known.reduce((best, candidate) => (Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best), 400);
 
-  return BRAND_FONTS[Number.isNaN(value) ? 400 : nearest];
+  return (fontStyle === 'italic' ? BRAND_ITALIC_FONTS : BRAND_FONTS)[Number.isNaN(value) ? 400 : nearest];
 }
 
 export const Spacing = {

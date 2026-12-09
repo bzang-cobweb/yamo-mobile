@@ -6,6 +6,11 @@ import {
   Nunito_600SemiBold,
   Nunito_700Bold,
   Nunito_800ExtraBold,
+  Nunito_400Regular_Italic,
+  Nunito_500Medium_Italic,
+  Nunito_600SemiBold_Italic,
+  Nunito_700Bold_Italic,
+  Nunito_800ExtraBold_Italic,
   useFonts,
 } from '@expo-google-fonts/nunito';
 import * as SplashScreen from 'expo-splash-screen';
@@ -36,7 +41,18 @@ export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
   // La police de l'app, chargée avant le premier écran ; l'écran de démarrage reste affiché d'ici là (décision
   // 2026-11-25-police-nunito). Un échec de chargement n'empêche pas l'app de s'ouvrir, en police système.
-  const [fontsLoaded, fontsError] = useFonts({ Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const [fontsLoaded, fontsError] = useFonts({
+    Nunito_400Regular,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_400Regular_Italic,
+    Nunito_500Medium_Italic,
+    Nunito_600SemiBold_Italic,
+    Nunito_700Bold_Italic,
+    Nunito_800ExtraBold_Italic,
+  });
 
   if (!fontsLoaded && !fontsError) {
     return null;
