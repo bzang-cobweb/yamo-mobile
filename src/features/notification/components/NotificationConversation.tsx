@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
+import { Avatar } from '@/features/auth/components/Avatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -43,31 +44,52 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
         return (
           <View key={step.id} style={[styles.step, mine && styles.stepMine]} testID={`notification-history-${index}`}>
             <View style={[styles.bubble, { backgroundColor: theme.backgroundElement }]} testID={`notification-history-${index}-bubble`}>
-              {/* Ses propres messages, à droite, sans nom (décision 2026-12-09-fil-sans-toi). */}
+              {/* Les messages des autres : en tête, sa photo en petit (ou ses initiales), son nom et, dessous, la date ; les
+                  siens, à droite, sans rien de cela, ses coches seules (décisions 2026-12-09-fil-sans-toi et
+                  2026-12-09-fil-entete-auteur). */}
               {!mine && step.actor && (
-                <ThemedText
-                  type="smallBold"
-                  // Sans page (« Administrateur ») : un texte, pas un lien (décision 2026-12-04-acteur-sans-lien).
-                  accessibilityRole={step.actor.link ? 'link' : undefined}
-                  onPress={step.actor.link ? () => step.actor && onOpen(step.actor.link) : undefined}
-                  // Le lien sur le nom seul (décision 2026-11-22-liens-sur-le-texte).
-                  style={styles.actor}
-                  testID={`notification-history-${index}-actor`}>
-                  {step.actor.name}
-                </ThemedText>
+                <View style={styles.header} testID={`notification-history-${index}-header`}>
+                  <View testID={`notification-history-${index}-avatar`}>
+                    <Avatar user={{ initials: step.actor.initials, avatar_url: step.actor.photo }} size={AUTHOR_AVATAR} />
+                  </View>
+                  <View style={styles.headerText}>
+                    <ThemedText
+                      type="smallBold"
+                      // Sans page (« Administrateur ») : un texte, pas un lien (décision 2026-12-04-acteur-sans-lien).
+                      accessibilityRole={step.actor.link ? 'link' : undefined}
+                      onPress={step.actor.link ? () => step.actor && onOpen(step.actor.link) : undefined}
+                      // Le lien sur le nom seul (décision 2026-11-22-liens-sur-le-texte).
+                      style={styles.actor}
+                      testID={`notification-history-${index}-actor`}>
+                      {step.actor.name}
+                    </ThemedText>
+                    {step.stamp && (
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-date`}>
+                        {step.edited ? `${t('notifications.edited')} ${step.stamp}` : step.stamp}
+                      </ThemedText>
+                    )}
+                  </View>
+                </View>
               )}
               <ThemedText type="small" testID={`notification-history-${index}-message`}>
                 {step.message ?? step.label}
               </ThemedText>
-              {(step.stamp || (mine && step.delivery)) && (
+              {/* Sans auteur (une étape automatique) : la date dessous ; les siens : « Modifié » et les coches. */}
+              {!mine && !step.actor && step.stamp && (
                 <View style={styles.footer}>
-                  {/* Le moment formaté par le serveur (décision 2026-11-25-dates-formatees-serveur). */}
-                  {step.stamp && (
-                    <ThemedText type="small" themeColor="textSecondary" testID={`notification-history-${index}-date`}>
-                      {step.edited ? `${t('notifications.edited')} ${step.stamp}` : step.stamp}
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-date`}>
+                    {step.edited ? `${t('notifications.edited')} ${step.stamp}` : step.stamp}
+                  </ThemedText>
+                </View>
+              )}
+              {mine && (step.edited || step.delivery) && (
+                <View style={styles.footer}>
+                  {step.edited && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.stamp} testID={`notification-history-${index}-edited`}>
+                      {t('notifications.edited')}
                     </ThemedText>
                   )}
-                  {mine && step.delivery && <Ticks delivery={step.delivery} color={theme.textSecondary} testID={`notification-history-${index}-delivery`} />}
+                  {step.delivery && <Ticks delivery={step.delivery} color={theme.textSecondary} testID={`notification-history-${index}-delivery`} />}
                 </View>
               )}
             </View>
@@ -92,8 +114,15 @@ function Ticks({ delivery, color, testID }: { delivery: 'sent' | 'delivered' | '
   );
 }
 
+/** La photo de l'auteur d'un message, en petit (décision 2026-12-09-fil-entete-auteur). */
+const AUTHOR_AVATAR = 28;
+
 const styles = StyleSheet.create({
   actor: { alignSelf: 'flex-start' },
+  // En tête d'un message des autres : la photo, puis le nom et la date dessous.
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  headerText: { flexShrink: 1 },
+  stamp: { fontSize: 12, lineHeight: 16 },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, maxWidth: '85%', alignSelf: 'flex-start' },
   // Le lecteur à droite.
   stepMine: { alignSelf: 'flex-end' },

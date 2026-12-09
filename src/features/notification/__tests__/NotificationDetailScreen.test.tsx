@@ -143,7 +143,7 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getAllByText('Le plus récent')).toHaveLength(1);
   });
 
-  it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, sans nom ni photo (décisions 2026-11-20-suivi-conversation et 2026-12-09-fil-sans-toi)', async () => {
+  it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, sans photo, nom ni date (décisions 2026-11-20-suivi-conversation, 2026-12-09-fil-sans-toi et 2026-12-09-fil-entete-auteur)', async () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
@@ -176,10 +176,13 @@ describe('NotificationDetailScreen', () => {
     expect(router.push).toHaveBeenLastCalledWith('/members/37');
     await fireEvent.press(screen.getByTestId('notification-history-1-actor'));
     expect(router.push).toHaveBeenLastCalledWith('/members/4');
-    // Plus de photo, ni pour l'autre ni pour le lecteur (décision 2026-11-21-conversation-sans-photo).
-    expect(screen.queryByTestId('notification-history-0-avatar')).toBeNull();
-    expect(screen.queryByTestId('notification-history-1-avatar')).toBeNull();
+    // Les autres : leur photo en petit (ici leurs initiales), leur nom et la date dessous ; le lecteur : ni photo, ni nom,
+    // ni date, ses coches seules (décision 2026-12-09-fil-entete-auteur).
+    expect(screen.getByTestId('notification-history-0-avatar')).toHaveTextContent('ME');
+    expect(screen.getByTestId('notification-history-1-avatar')).toHaveTextContent('PR');
+    expect(screen.getByTestId('notification-history-0-header')).toHaveTextContent(/Membre.*Modifié/);
     expect(screen.queryByTestId('notification-history-2-actor')).toBeNull();
+    expect(screen.queryByTestId('notification-history-2-date')).toBeNull();
     expect(screen.queryByText('Toi')).toBeNull();
     expect(screen.queryByText('Moi Même')).toBeNull();
     expect(screen.queryByTestId('notification-history-2-avatar')).toBeNull();
