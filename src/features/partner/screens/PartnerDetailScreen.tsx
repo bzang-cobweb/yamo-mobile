@@ -32,7 +32,8 @@ export function PartnerDetailScreen({ id }: { id: string }) {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={partner?.name ?? t('partners.title')} />
+          {/* Titre à gauche, comme la page « Partenaires ». */}
+          <BackHeader title={partner?.name ?? t('partners.title')} titleAlign="left" />
           <PartnerDetails id={id} />
           {partner?.website && <FixedButtonBar testID="partner-cta" label={partner.cta_label ?? t('partners.visit')} onPress={() => openPartner(partner)} />}
         </BackStackProvider>

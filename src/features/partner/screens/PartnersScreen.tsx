@@ -59,7 +59,8 @@ export function PartnersScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={definition?.title ?? t('partners.title')} />
+          {/* Titre à gauche, comme les autres listes. */}
+          <BackHeader title={definition?.title ?? t('partners.title')} titleAlign="left" />
           {query.isPending || query.isError || !definition ? (
             <View style={styles.center}>
               {query.isPending ? (
