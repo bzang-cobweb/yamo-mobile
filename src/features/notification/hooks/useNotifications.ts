@@ -37,20 +37,35 @@ export function useOlderHistory(id: string, more: HistoryMore | null | undefined
   const [loading, setLoading] = useState(false);
   // Le défilement appelle `load` à chaque image : une page à la fois, même avant que l'état ne suive.
   const busy = useRef(false);
+  // Les pages déjà chargées : une image entre la fin d'un chargement et le nouveau rendu rappelle `load` avec l'ancienne
+  // adresse ; elle n'est pas rechargée (sinon ses messages en double, même clé).
+  const fetched = useRef<{ id: string; links: Set<string> }>({ id, links: new Set() });
   const mine = loaded?.id === id ? loaded : null;
   const current = mine ? mine.next : (more ?? null);
 
   const load = useCallback(async () => {
-    if (!current || busy.current) {
+    // Une autre conversation repart de zéro.
+    if (fetched.current.id !== id) {
+      fetched.current = { id, links: new Set() };
+    }
+    if (!current || busy.current || fetched.current.links.has(current.link)) {
       return;
     }
     busy.current = true;
+    fetched.current.links.add(current.link);
     setLoading(true);
     try {
       const page = await notificationService.olderHistory(current.link);
-      setLoaded((state) => ({ id, older: [...page.history, ...(state?.id === id ? state.older : [])], next: page.history_more ?? null }));
+      setLoaded((state) => {
+        const kept = state?.id === id ? state.older : [];
+        // Chaque message une fois, quoi qu'il arrive (une même clé casse la liste).
+        const ids = new Set(kept.map((step) => step.id));
+
+        return { id, older: [...page.history.filter((step) => !ids.has(step.id)), ...kept], next: page.history_more ?? null };
+      });
     } catch {
       // Le bouton reste : le toucher réessaie.
+      fetched.current.links.delete(current.link);
     } finally {
       busy.current = false;
       setLoading(false);

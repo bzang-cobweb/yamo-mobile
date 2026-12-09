@@ -7,7 +7,8 @@ import { FieldShell } from '../FieldShell';
 import { useInputStyle } from './inputStyle';
 
 /**
- * Texte sur plusieurs lignes. Avec un nombre maximal de caractères (`max_length`,
+ * Texte sur plusieurs lignes, d'une hauteur fixe : un texte long défile dans le champ (décision web
+ * 2026-12-09-textarea-hauteur-fixe). Avec un nombre maximal de caractères (`max_length`,
  * envoyé par l'API), la saisie s'arrête à la limite et un compteur « n / N » suit.
  */
 export function TextareaField({ field, value, onChange, error, disabled }: FieldProps<string>) {
@@ -25,6 +26,7 @@ export function TextareaField({ field, value, onChange, error, disabled }: Field
         placeholder={field.placeholder ?? undefined}
         maxLength={maxLength}
         multiline
+        scrollEnabled
         textAlignVertical="top"
         editable={!disabled}
       />
@@ -38,6 +40,7 @@ export function TextareaField({ field, value, onChange, error, disabled }: Field
 }
 
 const styles = StyleSheet.create({
-  textarea: { minHeight: 96 },
+  // Environ quatre lignes ; au-delà, le texte défile dans le champ.
+  textarea: { height: 120 },
   counter: { textAlign: 'right' },
 });

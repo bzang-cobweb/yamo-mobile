@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { TextareaField } from '../components/fields/TextareaField';
 import type { FormFieldDefinition } from '../types';
@@ -17,6 +18,15 @@ describe('TextareaField', () => {
 
     await fireEvent.changeText(screen.getByTestId('field-description'), 'Salut');
     expect(onChange).toHaveBeenCalledWith('Salut');
+  });
+
+  it('une hauteur fixe : un texte long défile dans le champ (décision web 2026-12-09-textarea-hauteur-fixe)', async () => {
+    await render(<TextareaField field={field()} value={'Une ligne.\n'.repeat(30)} onChange={jest.fn()} />);
+
+    const input = screen.getByTestId('field-description');
+    expect(StyleSheet.flatten(input.props.style)).toMatchObject({ height: 120 });
+    expect(StyleSheet.flatten(input.props.style).minHeight).toBeUndefined();
+    expect(input.props.scrollEnabled).toBe(true);
   });
 
   it('sans limite, ni maxLength ni compteur', async () => {
