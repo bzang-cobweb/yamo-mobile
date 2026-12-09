@@ -122,7 +122,8 @@ const styles = StyleSheet.create({
   // En tête d'un message des autres : la photo, puis le nom et la date dessous.
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   headerText: { flexShrink: 1 },
-  stamp: { fontSize: 12, lineHeight: 16 },
+  // Plus petite que le nom (11, le minimum lisible sur iOS ; décision web 2026-12-09-fil-entete-auteur).
+  stamp: { fontSize: 11, lineHeight: 14 },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, maxWidth: '85%', alignSelf: 'flex-start' },
   // Le lecteur à droite.
   stepMine: { alignSelf: 'flex-end' },
