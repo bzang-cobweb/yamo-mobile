@@ -127,7 +127,11 @@ export type ListItem = {
   image_fit?: 'contain' | null;
   /** L'image en petit à gauche du texte (`side`, « Mes partenaires », décision 2026-11-24-mes-partenaires-comme-partenaires) ; sinon au-dessus. */
   /** `avatar` : une personne, sa photo ronde à gauche, sinon ses `initials` (décision 2026-12-05-membres-initiales). */
-  image_layout?: 'side' | 'avatar' | null;
+  /**
+   * `avatar_inline` : une personne en petit, sa photo ronde (ou ses initiales) devant son nom, la date sous son nom, le
+   * reste dessous (une carte de « Messages », décision 2026-12-09-cartes-messages-avatar).
+   */
+  image_layout?: 'side' | 'avatar' | 'avatar_inline' | null;
   initials?: string | null;
   /**
    * `review` : disposé comme un avis de la fiche d'une offre (décision 2026-11-25-liste-avis-generique) : le titre, puis

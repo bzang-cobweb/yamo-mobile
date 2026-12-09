@@ -12,23 +12,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-// La liste, l'écran des notifications et le cadre de page sont testés à part : ici, la barre qui les enchaîne.
+// La liste, le calendrier et le cadre de page sont testés à part : ici, la barre qui les enchaîne.
 jest.mock('@/features/auth/screens/ProfileListScreen', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return { ProfileListScreen: ({ list }: { list: string }) => <Text testID="served-list">{list}</Text> };
-});
-const mockNotifications = jest.fn();
-jest.mock('@/features/notification/screens/NotificationsScreen', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-
-  return {
-    NotificationsScreen: (props: { filtersName?: string; fixedFilter?: Record<string, string> }) => {
-      mockNotifications(props);
-
-      return <Text testID="served-notifications">notifications</Text>;
-    },
-  };
 });
 const mockCalendar = jest.fn();
 jest.mock('@/features/offer/screens/OfferCalendarScreen', () => {
@@ -66,12 +54,13 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
 });
 
 const OFFERS: ListSectionTab = { key: 'offers', label: 'Mes offres', icon: { ios: 'building.2', android: 'apartment' }, list: 'offer.mine', filter: {} };
-const NOTIFICATIONS: ListSectionTab = {
-  key: 'notifications',
-  label: 'Notifications',
-  icon: { ios: 'bell', android: 'notifications' },
-  screen: 'notifications',
-  filter: { my_offers: '1' },
+// « Messages » : les conversations de ses offres (décision 2026-12-09-contrat-sans-notifications).
+const MESSAGES: ListSectionTab = {
+  key: 'messages',
+  label: 'Messages',
+  icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
+  list: 'offer.messages',
+  filter: {},
 };
 let mockTabs: ListSectionTab[] | undefined;
 const mockReload = jest.fn().mockResolvedValue(undefined);
@@ -96,7 +85,6 @@ async function show() {
 
 describe('ListSection : la barre du bas servie par une liste (décision 2026-12-02-barre-mes-offres)', () => {
   beforeEach(() => {
-    mockNotifications.mockClear();
     mockReload.mockClear();
   });
 
@@ -108,38 +96,34 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
     expect(screen.queryByTestId('list-section-bar')).toBeNull();
   });
 
-  it('avec la barre : la liste d’abord, l’onglet ouvert marqué ; l’autre onglet montre les notifications, filtre imposé, sur place', async () => {
-    mockTabs = [OFFERS, NOTIFICATIONS];
+  it('avec la barre : la liste d’abord, l’onglet ouvert marqué ; l’autre onglet montre ses messages, sur place', async () => {
+    mockTabs = [OFFERS, MESSAGES];
     await show();
 
     expect(screen.getByTestId('served-list')).toHaveTextContent('offer.mine');
     expect(screen.getByTestId('list-section-tab-offers').props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByTestId('list-section-tab-notifications').props.accessibilityLabel).toBe('Notifications');
+    expect(screen.getByTestId('list-section-tab-messages').props.accessibilityLabel).toBe('Messages');
 
     await act(async () => {
-      await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
+      await fireEvent.press(screen.getByTestId('list-section-tab-messages'));
     });
 
-    expect(screen.queryByTestId('served-list')).toBeNull();
-    expect(screen.getByTestId('served-notifications')).toBeTruthy();
-    expect(screen.getByTestId('shell-title')).toHaveTextContent('Notifications');
-    // Ses propres filtres, pas ceux de l'onglet Notifications ; `my_offers` toujours appliqué.
-    expect(mockNotifications).toHaveBeenLastCalledWith(expect.objectContaining({ filtersName: 'offer.mine:notifications', fixedFilter: { my_offers: '1' } }));
-    expect(screen.getByTestId('list-section-tab-notifications').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('served-list')).toHaveTextContent('offer.messages');
+    expect(screen.getByTestId('list-section-tab-messages').props.accessibilityState).toMatchObject({ selected: true });
 
     await act(async () => {
       await fireEvent.press(screen.getByTestId('list-section-tab-offers'));
     });
-    expect(screen.getByTestId('served-list')).toBeTruthy();
+    expect(screen.getByTestId('served-list')).toHaveTextContent('offer.mine');
   });
 
   it('le retour de l’en-tête d’un autre onglet ferme l’écran, vers « Mon espace » (décision 2026-12-06-retour-onglets-vers-mon-espace)', async () => {
-    mockTabs = [OFFERS, NOTIFICATIONS];
+    mockTabs = [OFFERS, { key: 'calendar', label: 'Calendrier', icon: { ios: 'calendar', android: 'event' }, screen: 'calendar', endpoint: '/v1/my-offers/calendar', filter: {} }];
     mockRouterBack.mockClear();
     await show();
 
     await act(async () => {
-      await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
+      await fireEvent.press(screen.getByTestId('list-section-tab-calendar'));
     });
     await act(async () => {
       await fireEvent.press(screen.getByTestId('shell-back'));
@@ -149,7 +133,7 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
   });
 
   it('un écran que l’app ne connaît pas : son onglet n’est pas proposé (et sans second onglet, pas de barre)', async () => {
-    mockTabs = [OFFERS, { ...NOTIFICATIONS, key: 'agenda', screen: 'agenda' }];
+    mockTabs = [OFFERS, { ...MESSAGES, key: 'agenda', list: undefined, screen: 'agenda' }];
     await show();
 
     expect(screen.queryByTestId('list-section-bar')).toBeNull();
@@ -157,22 +141,22 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
   });
 
   it('un point sur l’icône quand le serveur annonce du non lu ; la barre se recharge à l’affichage et à chaque changement d’onglet (décision 2026-12-02-pastille-barre-mes-offres)', async () => {
-    mockTabs = [OFFERS, { ...NOTIFICATIONS, dot: true }];
+    mockTabs = [OFFERS, { ...MESSAGES, dot: true }];
     await show();
 
-    expect(screen.getByTestId('list-section-tab-notifications-dot')).toBeTruthy();
+    expect(screen.getByTestId('list-section-tab-messages-dot')).toBeTruthy();
     expect(screen.queryByTestId('list-section-tab-offers-dot')).toBeNull();
-    expect(screen.getByTestId('list-section-tab-notifications').props.accessibilityLabel).toBe('Notifications, Non lue');
+    expect(screen.getByTestId('list-section-tab-messages').props.accessibilityLabel).toBe('Messages, Non lue');
     expect(mockReload).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      await fireEvent.press(screen.getByTestId('list-section-tab-notifications'));
+      await fireEvent.press(screen.getByTestId('list-section-tab-messages'));
     });
     expect(mockReload).toHaveBeenCalledTimes(2);
   });
 
   it('l’onglet « Calendrier » montre le calendrier de toutes ses offres, à l’adresse servie (décision 2026-12-02-calendrier-mes-offres)', async () => {
-    mockTabs = [OFFERS, { key: 'calendar', label: 'Calendrier', icon: { ios: 'calendar', android: 'event' }, screen: 'calendar', endpoint: '/v1/my-offers/calendar', filter: {} }, NOTIFICATIONS];
+    mockTabs = [OFFERS, { key: 'calendar', label: 'Calendrier', icon: { ios: 'calendar', android: 'event' }, screen: 'calendar', endpoint: '/v1/my-offers/calendar', filter: {} }, MESSAGES];
     await show();
 
     await act(async () => {

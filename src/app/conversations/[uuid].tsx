@@ -7,5 +7,5 @@ import { NotificationDetailScreen } from '@/features/notification/screens/Notifi
 export default function ConversationRoute() {
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
 
-  return <NotificationDetailScreen id={String(uuid)} source="conversation" />;
+  return <NotificationDetailScreen id={String(uuid)} />;
 }

@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileScreenShell } from '@/features/auth/screens/ProfileFormScreen';
 import { ProfileListScreen } from '@/features/auth/screens/ProfileListScreen';
-import { NotificationsScreen } from '@/features/notification/screens/NotificationsScreen';
 import { OfferCalendarScreen } from '@/features/offer/screens/OfferCalendarScreen';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedView } from '@/shared/theme/components/themed-view';
@@ -23,14 +22,13 @@ import { useListFilters } from '../utils/filters';
  * proposé.
  */
 const SECTION_SCREENS: Record<string, (tab: ListSectionTab, filtersName: string) => ReactElement> = {
-  notifications: (tab, filtersName) => <NotificationsScreen filtersName={filtersName} fixedFilter={tab.filter} />,
   // Le calendrier de toutes ses offres, à l'adresse servie (décision 2026-12-02-calendrier-mes-offres).
   calendar: (tab) => (tab.endpoint ? <OfferCalendarScreen endpoint={tab.endpoint} embedded /> : <></>),
 };
 
 /**
- * Une liste servie et, si elle en sert une (`section_tabs`), sa barre fixe en bas (« Mes offres » et les notifications
- * de ses offres, décision 2026-12-02-barre-mes-offres) : chaque onglet montre, sur place, une liste servie ou un écran
+ * Une liste servie et, si elle en sert une (`section_tabs`), sa barre fixe en bas (« Mes offres », son calendrier et les
+ * messages de ses offres, décisions 2026-12-02-barre-mes-offres et 2026-12-09-contrat-sans-notifications) : chaque onglet montre, sur place, une liste servie ou un écran
  * de l'app nommé, avec ses filtres déjà choisis. Sans barre servie : la liste seule, comme avant.
  */
 export function ListSection({ list }: { list: string }) {

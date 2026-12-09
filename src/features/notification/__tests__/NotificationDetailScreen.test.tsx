@@ -104,9 +104,7 @@ describe('NotificationDetailScreen', () => {
   beforeEach(() => {
     mockMemberForm = null;
     jest.clearAllMocks();
-    jest.spyOn(notificationService, 'get').mockResolvedValue(NOTIFICATION);
-    jest.spyOn(notificationService, 'read').mockResolvedValue(undefined);
-    jest.spyOn(notificationService, 'unreadCount').mockResolvedValue(0);
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue(NOTIFICATION);
   });
   afterEach(async () => {
     await client?.cancelQueries();
@@ -115,10 +113,10 @@ describe('NotificationDetailScreen', () => {
     jest.restoreAllMocks();
   });
 
-  it('une conversation longue : le bouton servi charge les messages précédents au-dessus, puis disparaît (décision 2026-12-09-conversation-par-pages-et-mes-offres)', async () => {
+  it('une conversation longue : remonter près du haut charge les messages précédents au-dessus, une fois par page (décision 2026-12-09-conversation-par-pages-et-mes-offres)', async () => {
     const actor = { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' };
     const step = (id: string, message: string) => ({ id, label: 'Message', actor, message, created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' });
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [step('51', 'Le plus récent')],
       history_more: { label: 'Voir les messages précédents', link: '/v1/conversations/c1/history?before=51' },
@@ -126,17 +124,27 @@ describe('NotificationDetailScreen', () => {
     // La page précédente répète une ligne déjà affichée : elle ne l'est qu'une fois.
     const older = jest.spyOn(notificationService, 'olderHistory').mockResolvedValue({ history: [step('1', 'Le premier'), step('51', 'Le plus récent')], history_more: null });
     await show();
+    const scroll = await screen.findByTestId('notification-detail-scroll');
 
-    await fireEvent.press(await screen.findByText('Voir les messages précédents'));
+    // Rien avant que le lecteur ait remonté lui-même ; pas de bouton.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 0 } } });
+    expect(older).not.toHaveBeenCalled();
+    expect(screen.queryByText('Voir les messages précédents')).toBeNull();
 
+    await fireEvent(scroll, 'scrollBeginDrag');
+    await act(async () => {
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 10 } } });
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 5 } } });
+    });
+
+    expect(older).toHaveBeenCalledTimes(1);
     expect(older).toHaveBeenCalledWith('/v1/conversations/c1/history?before=51');
     await screen.findByText('Le premier');
     expect(screen.getAllByText('Le plus récent')).toHaveLength(1);
-    expect(screen.queryByTestId('notification-detail-older')).toBeNull();
   });
 
   it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, « Toi » sans photo (décision 2026-11-20-suivi-conversation)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
         { id: 's1', label: 'Demande envoyée', actor: { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00', edited: true },
@@ -196,8 +204,7 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getByText('Tournage d’un clip.').props.numberOfLines).toBeUndefined();
     expect(StyleSheet.flatten(screen.getByTestId('notification-detail-date').props.style)).toMatchObject({ textAlign: 'right' });
     expect(screen.queryByTestId('notification-history')).toBeNull();
-    expect(notificationService.get).toHaveBeenCalledWith('n1');
-    await waitFor(() => expect(notificationService.read).toHaveBeenCalledWith('n1'));
+    expect(notificationService.conversation).toHaveBeenCalledWith('n1');
   });
 
   it('le menu ⋮ de la barre du haut : « Info » ouvre un panneau titré « Info », l’en-tête et toutes les lignes (décision 2026-11-27-notification-menu-info)', async () => {
@@ -249,7 +256,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('le menu ⋮ servi par le serveur : un lien ouvre son écran, une entrée inconnue est ignorée ; sans entrée, pas de menu (décision 2026-11-27-menu-notification-serveur)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       menu: [
         { key: 'info', label: 'Détails', link: null },
@@ -270,7 +277,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('les encadrés du haut sont fixés au-dessus des messages, hors du défilement ; ceux du bas sous la conversation (décision 2026-12-03-encadre-fixe-en-haut)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       boxes: [
         { position: 'top', tag: { label: 'En ligne', tone: 'success' }, title: '84 vues · 0 clic', text: 'Affiché jusqu’au 23 février 2027' },
@@ -287,7 +294,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('le statut servi, fixé en tête du contenu au-dessus des messages, pas dans la barre (décision 2026-12-03-statut-fixe-en-tete)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Meubles Akwa', subtitle: null, link: '/partners/10', tag: { label: 'En ligne, expire dans 5 jours', tone: 'success' } },
     });
@@ -302,7 +309,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('l’encadré du haut flotte par-dessus la conversation, qui laisse sa hauteur au début (décision 2026-12-04-encadre-flottant)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, boxes: [{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, attached: true, fit: true }] });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, boxes: [{ position: 'top', title: '', tag: { label: 'Acceptée', tone: 'success' }, attached: true, fit: true }] });
     await show();
 
     const fixed = await screen.findByTestId('notification-detail-fixed-top');
@@ -321,7 +328,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('sans menu servi : pas de bouton ⋮', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, menu: [] });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, menu: [] });
     await show();
 
     await screen.findByTestId('notification-detail-scroll');
@@ -329,7 +336,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('sans en-tête ni demande : dans « Info », le texte, sans le nom de qui agit, et ses liens', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, heading: null, booking: undefined });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, heading: null, booking: undefined });
     await show();
     // Sans en-tête, le titre de la notification dans la barre du haut.
     await waitFor(() => expect(screen.getByTestId('back-header-title')).toHaveTextContent('Demande de logement'));
@@ -345,7 +352,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('un partenaire : « Dernières modifications » du menu ouvre ses lignes dans un panneau titré de l’entrée, pas dans « Info » (décision 2026-11-27-menu-dernieres-modifications)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Déménagement Express', subtitle: 'En une journée.', link: '/partners/18' },
       booking: undefined,
@@ -379,7 +386,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('un partenaire : « Info » ouvre sa fiche, la même que sa page, dans un panneau titré « Info » (décision 2026-11-27-info-partenaire-en-panneau)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Déménagement Express', subtitle: null, link: '/partners/18' },
       booking: undefined,
@@ -407,7 +414,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('un partenaire : « Membres » ouvre le nombre de ses comptes et chacun, l’administrateur en vert ; un membre ouvre son panneau : photo, nom, téléphone, e-mail (décisions 2026-11-27-partenaire-membres et 2026-11-27-partenaire-membre-panneau)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Déménagement Express', subtitle: null, link: '/partners/18' },
       booking: undefined,
@@ -449,7 +456,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('le panneau d’un membre est servi : envoyé (un membre retiré), il se ferme, dit le message et relit le partenaire (décision 2026-12-05-membre-formulaire-servi)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
     const awa = { id: '7', name: 'Awa', initials: 'A', photo: null, online: true, link: '/members/7', email: null, phone: null, is_admin: true, can_change_admin: false, can_remove: false, tag: { label: 'Administrateur', tone: 'success' } };
     const bruno = { id: '9', name: 'Bruno', initials: 'B', photo: null, online: false, link: '/members/9', email: null, phone: null, is_admin: false, can_change_admin: true, can_remove: true, tag: null };
     const base = { id: '18', name: 'Déménagement Express', url: null, description: null, website: null, cta_label: null, logo: null };
@@ -471,7 +478,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('« Membres » sans compte : le panneau dit « Aucun membre » (décision 2026-11-27-menu-entrees-vides)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, menu: [{ key: 'members', label: 'Membres', link: null, record: '18' }] });
     jest.spyOn(partnerService, 'get').mockResolvedValue({ id: '18', name: 'Déménagement Express', url: null, description: null, website: null, cta_label: null, logo: null, members_label: 'Aucun membre', members: [] });
     await show();
 
@@ -481,7 +488,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('« Dernières modifications » sans lignes : montrée quand même, son panneau dit le texte vide servi (décision 2026-11-27-menu-entrees-vides)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       lines: null,
       menu: [
@@ -498,7 +505,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('un en-tête sans lien ni sous-titre, sans demande : le titre seul, pas de texte ni de lignes (décision 2026-11-26-booking-summary)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, heading: { title: 'Agence du port', subtitle: null, link: null }, booking: undefined });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, heading: { title: 'Agence du port', subtitle: null, link: null }, booking: undefined });
     await show();
 
     await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
@@ -511,7 +518,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('un en-tête et le texte demandé par le serveur : le texte sous le titre (décision 2026-12-04-info-texte-abonnement)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Studio meublé à Akwa', subtitle: null, link: '/offers/3' },
       booking: undefined,
@@ -529,7 +536,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('sans demande, les lignes servies pour « Info » (décision 2026-12-04-info-lignes-message)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Studio meublé à Akwa', subtitle: 'Location meublée · Studio · Douala', link: '/offers/3' },
       booking: undefined,
@@ -547,7 +554,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('les lignes servies avant le texte (décision 2026-12-04-info-reference-abonnement)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       heading: { title: 'Studio meublé à Akwa', subtitle: null, link: '/offers/3' },
       booking: undefined,
@@ -574,7 +581,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('le membre, demande en attente : « Modifier » et « Annuler » ouvrent leur formulaire dans un panneau ; envoyé, il se ferme et la demande est relue (décision 2026-11-26-formulaires-en-panneau)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       link: '/profile/offer.booking.edit?record=9',
       link_label: 'Modifier',
@@ -594,7 +601,7 @@ describe('NotificationDetailScreen', () => {
     await act(async () => fireEvent.press(screen.getByTestId('profile-form')));
     expect(screen.queryByTestId('notification-detail-form')).toBeNull();
     expect(currentToast()?.message).toBe('Demande modifiée.');
-    expect(notificationService.get).toHaveBeenCalledTimes(2);
+    expect(notificationService.conversation).toHaveBeenCalledTimes(2);
 
     // « Annuler », à gauche (décision 2026-11-21-annuler-depuis-le-detail) : son formulaire ; la croix le ferme sans envoyer.
     expect(screen.getByTestId('notification-detail-open-secondary')).toHaveTextContent('Annuler');
@@ -602,11 +609,11 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getByTestId('profile-form')).toHaveTextContent('offer.booking.cancel:9');
     await fireEvent.press(screen.getByTestId('notification-detail-form-close'));
     expect(screen.queryByTestId('notification-detail-form')).toBeNull();
-    expect(notificationService.get).toHaveBeenCalledTimes(2);
+    expect(notificationService.conversation).toHaveBeenCalledTimes(2);
   });
 
   it('un bouton vers un autre écran que le profil (« Laisser un avis ») l’ouvre ; au retour, la demande est relue (décision 2026-11-21-detail-reservation-modifier)', async () => {
-    jest.spyOn(notificationService, 'get').mockResolvedValue({ ...NOTIFICATION, link: '/offers/5/review', link_label: 'Laisser un avis' });
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, link: '/offers/5/review', link_label: 'Laisser un avis' });
     await show();
 
     await fireEvent.press(await screen.findByTestId('notification-detail-open-button'));
@@ -616,9 +623,9 @@ describe('NotificationDetailScreen', () => {
     // La première mise au premier plan ne relit rien ; la suivante (retour de l'écran), si.
     const focus = useFocusEffect.mock.calls.at(-1)?.[0] as () => void;
     focus();
-    expect(notificationService.get).toHaveBeenCalledTimes(1);
+    expect(notificationService.conversation).toHaveBeenCalledTimes(1);
     await act(async () => focus());
-    expect(notificationService.get).toHaveBeenCalledTimes(2);
+    expect(notificationService.conversation).toHaveBeenCalledTimes(2);
   });
 });
 

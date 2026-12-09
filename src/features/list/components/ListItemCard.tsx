@@ -24,6 +24,8 @@ import { ItemReviews } from './ItemReviews';
 
 /** Le côté d'une image à gauche du texte, en points : celui d'un logo de la page « Partenaires ». */
 const SIDE_IMAGE = 72;
+/** Une personne en petit, devant son nom (une carte de « Messages »). */
+const INLINE_AVATAR = 32;
 
 type Props = {
   item: ListItem;
@@ -77,9 +79,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Sans image, sa place reste réservée, vide : les textes restent alignés (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // Une personne (« avatar ») se place comme une image à gauche, ronde (décision 2026-12-05-membres-initiales).
   const avatar = item.image_layout === 'avatar';
+  // Une personne en petit, devant son nom, la date au bout de la ligne (une carte de « Messages », décision
+  // 2026-12-09-cartes-messages-avatar) : son image n'est pas une photo de carte.
+  const inlineAvatar = item.image_layout === 'avatar_inline';
   const side = item.image_layout === 'side' || avatar;
   // La photo en haut, ou sa place réservée dans une grille : la carte se dispose comme avec une photo.
-  const hasPhoto = Boolean(item.image) || (grid && !side);
+  const hasPhoto = !inlineAvatar && (Boolean(item.image) || (grid && !side));
   // Dans une grille, le texte compact de l'accueil (décision 2026-12-01-cartes-en-colonnes-alignees).
   const compactText = grid ? CARD_COMPACT_TEXT : undefined;
   const tagOnImage = Boolean(item.tag?.on_image && hasPhoto && !side);
@@ -178,9 +183,27 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         )}
       </View>
     ) : null;
-  const titleRow = itemTitle;
-  // La date de la dernière notification, après le message, alignée à droite (décision 2026-11-22-demandes-date-apres-message).
-  const dateRow = dateText ? (
+  const titleRow = inlineAvatar ? (
+    <View style={styles.inlineHeader} testID={`${prefix}-item-${item.id}-inline-header`}>
+      <View testID={`${prefix}-item-${item.id}-avatar`}>
+        <Avatar user={{ initials: item.initials ?? '', avatar_url: item.image ?? null }} size={INLINE_AVATAR} />
+      </View>
+      {/* La date sous le nom, à côté de la photo (décision 2026-12-09-cartes-messages-avatar). */}
+      <View style={styles.inlineTitle}>
+        {itemTitle}
+        {dateText && (
+          <ThemedText type="small" themeColor="textSecondary" testID={`${prefix}-date-${item.id}`}>
+            {dateText}
+          </ThemedText>
+        )}
+      </View>
+    </View>
+  ) : (
+    itemTitle
+  );
+  // La date de la dernière notification, après le message, alignée à droite (décision 2026-11-22-demandes-date-apres-message) ;
+  // avec une personne en petit, sous son nom.
+  const dateRow = dateText && !inlineAvatar ? (
     <ThemedText type="small" themeColor="textSecondary" style={styles.dateRow} testID={`${prefix}-date-${item.id}`}>
       {dateText}
     </ThemedText>
@@ -431,7 +454,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
               une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-          {avatar ? (
+          {inlineAvatar ? null : avatar ? (
             // Sa photo ronde, sinon ses initiales dans un cercle, comme le profil.
             <View testID={`${prefix}-item-${item.id}-avatar`}>
               <Avatar user={{ initials: item.initials ?? '', avatar_url: item.image ?? null }} size={SIDE_IMAGE} />
@@ -622,6 +645,8 @@ const styles = StyleSheet.create({
   // Le message et, à droite, la pastille des non lues.
   messageRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dateRow: { textAlign: 'right' },
+  inlineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  inlineTitle: { flex: 1 },
   messageText: { flex: 1 },
   message: { fontStyle: 'italic' },
   unreadPill: { minWidth: 24, alignItems: 'center', paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 12 },

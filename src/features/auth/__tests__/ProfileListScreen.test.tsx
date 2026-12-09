@@ -616,6 +616,18 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-item-7-side-empty')).toBeNull();
   });
 
+  it('une carte de « Messages » : la personne en petit devant son nom, la date sous son nom, sans photo de carte (décision 2026-12-09-cartes-messages-avatar)', async () => {
+    mockList = list([item('9', { image: 'http://api.test/jm.jpg', image_layout: 'avatar_inline', initials: 'JM', date_text: 'hier à 18:45', quote: 'Bonjour' })]);
+    await renderScreen();
+
+    const header = screen.getByTestId('profile-list-item-9-inline-header');
+    expect(within(header).getByTestId('avatar-image')).toBeTruthy();
+    expect(within(header).getByTestId('profile-list-title-9')).toBeTruthy();
+    expect(within(header).getByTestId('profile-list-date-9')).toHaveTextContent('hier à 18:45');
+    expect(screen.getAllByTestId('profile-list-date-9')).toHaveLength(1);
+    expect(screen.getByTestId('profile-list-quote-9')).toHaveTextContent('Bonjour');
+  });
+
   it('un menu ouvert se ferme en touchant ailleurs, sans rien ouvrir, ou en faisant défiler (décision 2026-11-21-menu-fermer-ailleurs)', async () => {
     mockList = {
       ...list([

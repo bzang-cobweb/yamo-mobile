@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import NotificationsTab from '@/app/(tabs)/notifications';
+import MessagesTab from '@/app/(tabs)/messages';
 import ProfileTab from '@/app/(tabs)/profile/index';
 import { closeAuthSheet, isAuthSheetOpen } from '@/features/auth/components/AuthSheet';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
 // Le menu du bas pour un visiteur (décisions 2026-11-27-visiteur-onglets et 2026-11-27-onglets-visiteur-invitation) :
-// Notifications et Profil y montrent une invitation à se connecter, le même composant (décision
+// Messages et Profil y montrent une invitation (plus d'onglet Notifications, décision 2026-12-09-contrat-sans-notifications) à se connecter, le même composant (décision
 // 2026-11-28-app-connexion-panneau) : titre, sous-titre, message, bouton qui ouvre le panneau de connexion.
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 let mockUser: { id: number } | null = null;
@@ -25,10 +25,10 @@ jest.mock('@/features/welcome/components/LocaleSwitcher', () => {
 
   return { LocaleSwitcher: () => <View testID="locale-switcher" /> };
 });
-jest.mock('@/features/notification/screens/NotificationsScreen', () => {
+jest.mock('@/features/auth/screens/ProfileListScreen', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
-  return { NotificationsScreen: () => <View testID="notifications-screen" /> };
+  return { ProfileListScreen: () => <View testID="messages-screen" /> };
 });
 jest.mock('@/features/auth/screens/ProfileScreen', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -45,21 +45,21 @@ describe('les onglets d’un visiteur (décision 2026-11-27-onglets-visiteur-inv
 
   it('visiteur : le titre de l’onglet, son sous-titre (aucun pour Profil), une invitation, « Se connecter ou s’inscrire » qui ouvre le panneau, la langue', async () => {
     mockUser = null;
-    for (const [Tab, id, title, hasSubtitle] of [
-      [NotificationsTab, 'guest-notifications', 'tabs.notifications', true],
-      [ProfileTab, 'guest-profile', 'tabs.profile', false],
+    for (const [Tab, id, title, guest, hasSubtitle] of [
+      [MessagesTab, 'guest-messages', 'tabs.messages', 'notifications', true],
+      [ProfileTab, 'guest-profile', 'tabs.profile', 'profile', false],
     ] as const) {
       await show(<Tab />);
       expect(screen.getByTestId(`${id}-title`)).toHaveTextContent(title);
       if (hasSubtitle) {
-        expect(screen.getByTestId(`${id}-subtitle`)).toHaveTextContent(`auth.guest.${title.split('.')[1]}Subtitle`);
+        expect(screen.getByTestId(`${id}-subtitle`)).toHaveTextContent(`auth.guest.${guest}Subtitle`);
       } else {
         expect(screen.queryByTestId(`${id}-subtitle`)).toBeNull();
       }
-      expect(screen.getByTestId(`${id}-message`)).toHaveTextContent(`auth.guest.${title.split('.')[1]}`);
+      expect(screen.getByTestId(`${id}-message`)).toHaveTextContent(`auth.guest.${guest}`);
       expect(screen.getByTestId(`${id}-sign-in`)).toHaveTextContent('auth.signInOrUp');
       expect(screen.getByTestId('locale-switcher')).toBeTruthy();
-      expect(screen.queryByTestId('notifications-screen')).toBeNull();
+      expect(screen.queryByTestId('messages-screen')).toBeNull();
       expect(screen.queryByTestId('profile-screen')).toBeNull();
       expect(isAuthSheetOpen()).toBe(false);
       await fireEvent.press(screen.getByTestId(`${id}-sign-in`));
@@ -68,10 +68,10 @@ describe('les onglets d’un visiteur (décision 2026-11-27-onglets-visiteur-inv
     }
   });
 
-  it('membre : ses notifications et son profil', async () => {
+  it('membre : ses messages et son profil', async () => {
     mockUser = { id: 1 };
-    await show(<NotificationsTab />);
-    expect(screen.getByTestId('notifications-screen')).toBeTruthy();
+    await show(<MessagesTab />);
+    expect(screen.getByTestId('messages-screen')).toBeTruthy();
     await show(<ProfileTab />);
     expect(screen.getByTestId('profile-screen')).toBeTruthy();
     expect(screen.queryByTestId('guest-profile')).toBeNull();

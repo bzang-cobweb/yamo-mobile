@@ -21,6 +21,10 @@ import type { NotificationStep } from '../types';
  * Le nom de l'autre ouvre sa page (`onOpen`). Après la date d'une étape
  * du lecteur, des coches (décision 2026-11-20-coches-lecture) : une grise, l'autre ne
  * s'est pas connecté depuis ; deux grises, connecté sans l'avoir lue ; deux vertes, lue.
+ *
+ * Chaque étape est un enfant direct du défilement qui la contient (sans enveloppe ; son écart vient du conteneur) : en
+ * remontant, les messages précédents s'ajoutent au-dessus sans déplacer celui qu'on lit
+ * (`maintainVisibleContentPosition`, décision 2026-12-09-conversation-par-pages-et-mes-offres).
  */
 export function NotificationConversation({ steps, onOpen }: { steps: NotificationStep[]; onOpen: (link: string) => void }) {
   const { t } = useI18n();
@@ -32,7 +36,7 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
   }
 
   return (
-    <View style={styles.block} testID="notification-history">
+    <>
       {steps.map((step, index) => {
         const mine = user !== null && step.actor !== null && step.actor.id === String(user.id);
 
@@ -73,7 +77,7 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
           </View>
         );
       })}
-    </View>
+    </>
   );
 }
 
@@ -93,7 +97,6 @@ function Ticks({ delivery, color, testID }: { delivery: 'sent' | 'delivered' | '
 
 const styles = StyleSheet.create({
   actor: { alignSelf: 'flex-start' },
-  block: { gap: Spacing.three },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, maxWidth: '85%', alignSelf: 'flex-start' },
   // Le lecteur à droite.
   stepMine: { alignSelf: 'flex-end' },

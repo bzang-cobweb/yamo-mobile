@@ -1,12 +1,7 @@
 /**
- * L'aperçu d'un texte de notification sur sa carte (décision 2026-11-26-cartes-notifications-tronquees) : quel que soit le
- * type de la notification, le texte et le message sont tronqués à `NOTIFICATION_CARD_MAX` caractères visibles. La page
- * de la notification, elle, montre tout.
+ * L'aperçu d'un texte (décision 2026-11-26-cartes-notifications-tronquees) : sans balises, tronqué à un nombre de
+ * caractères visibles.
  */
-// 80 caractères, environ deux lignes sur un téléphone ; à 120 (trois lignes), la coupe ne se voyait pas (décision
-// 2026-11-26-carte-expediteur-avant-texte).
-export const NOTIFICATION_CARD_MAX = 80;
-
 /** Le signe qui termine un texte tronqué. */
 const ELLIPSIS = '…';
 
@@ -16,17 +11,6 @@ const ELLIPSIS = '…';
  */
 export function plainText(text: string): string {
   return text.replace(/<\/?[A-Za-z][^<>]*>/g, '').replace(/\s+/g, ' ').trim();
-}
-
-/**
- * `text` tronqué à `max` caractères : coupé à la fin d'un mot quand c'est possible, suivi de « … » ; tel quel s'il tient.
- */
-export function truncate(text: string, max: number): string {
-  if (text.length <= max) {
-    return text;
-  }
-
-  return `${cut(text, max)}${ELLIPSIS}`;
 }
 
 /** Un passage du texte d'une notification : lié à un écran (`link`), ou non (`null`). */

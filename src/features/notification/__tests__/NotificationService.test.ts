@@ -2,23 +2,23 @@ import type { ApiClient } from '@/shared/api/ApiClient';
 
 import { NotificationService } from '../services/NotificationService';
 
-
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 
 describe('NotificationService', () => {
-  it('liste, compte, marque lue, tout marque lu', async () => {
+  it('une conversation, ses messages précédents, ses non lus (décision 2026-12-09-contrat-sans-notifications)', async () => {
     const client = {
-      get: jest.fn().mockResolvedValueOnce({ data: { items: [], next_cursor: null } }).mockResolvedValueOnce({ data: { unread: 3 } }),
-      request: jest.fn().mockResolvedValue(undefined),
+      get: jest
+        .fn()
+        .mockResolvedValueOnce({ data: { id: 'c 1' } })
+        .mockResolvedValueOnce({ data: { history: [], history_more: null } })
+        .mockResolvedValueOnce({ data: { unread: 3 } }),
     };
     const service = new NotificationService(client as unknown as ApiClient);
 
-    await service.list('abc=');
-    expect(client.get).toHaveBeenCalledWith('/v1/notifications?cursor=abc%3D');
-    expect(await service.unreadCount()).toBe(3);
-    await service.read('a-1');
-    expect(client.request).toHaveBeenCalledWith('/v1/notifications/a-1/read', { method: 'POST' });
-    await service.readAll();
-    expect(client.request).toHaveBeenLastCalledWith('/v1/notifications/read', { method: 'POST' });
+    await service.conversation('c 1');
+    expect(client.get).toHaveBeenCalledWith('/v1/conversations/c%201');
+    await service.olderHistory('/v1/conversations/c1/history?before=5');
+    expect(client.get).toHaveBeenCalledWith('/v1/conversations/c1/history?before=5');
+    expect(await service.conversationUnreadCount()).toBe(3);
   });
 });

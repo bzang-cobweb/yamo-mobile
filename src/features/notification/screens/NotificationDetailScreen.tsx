@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -25,10 +25,11 @@ import { DetailBoxes } from '../components/DetailBoxes';
 import { NotificationConversation } from '../components/NotificationConversation';
 import { APP_LINK, NotificationText } from '../components/NotificationText';
 import { SummaryLineRow } from '../components/SummaryLines';
-import { useMarkRead, useNotification, useOlderHistory } from '../hooks/useNotifications';
+import { useNotification, useOlderHistory } from '../hooks/useNotifications';
 
 /**
- * La page d'une notification (`/notifications/[id]`), ouverte depuis la liste
+ * La page d'une conversation (`/conversations/[uuid]`, chantier 2026-12-08-conversations ; plus de page de
+ * notification, décision 2026-12-09-contrat-sans-notifications), de la forme de l'ancienne page d'une notification
  * (décision 2026-11-20-suivi-conversation) :
  * - dans la barre du haut, le type de la notification (« Demande de logement ») ;
  * - dans le menu « ⋮ », « Info » : la pastille, l'en-tête (ou le texte) et les lignes (décision 2026-11-27-detail-sans-zone-fixe) ;
@@ -36,12 +37,11 @@ import { useMarkRead, useNotification, useOlderHistory } from '../hooks/useNotif
  *   de l'autre partie à gauche, celles du lecteur à droite (« Toi ») ; sans demande, le message joint et la date ;
  * - dans la barre fixe du bas, un bouton vers l'écran qu'elle désigne (« Traiter la demande »).
  *
- * Ouverte, elle est marquée lue.
+ * Ouverte, le serveur la marque lue.
  */
-export function NotificationDetailScreen({ id, source = 'notification' }: { id: string; /** `conversation` : `/conversations/[uuid]` (chantier 2026-12-08-conversations). */ source?: 'notification' | 'conversation' }) {
+export function NotificationDetailScreen({ id }: { id: string }) {
   const { t } = useI18n();
-  const query = useNotification(id, source);
-  const markRead = useMarkRead();
+  const query = useNotification(id);
   const { refetch } = query;
   // Au retour sur la page (un lien suivi, décision 2026-11-21-detail-reservation-modifier),
   // la demande est relue : ses dates, son total. Pas à la première ouverture, déjà chargée.
@@ -66,17 +66,16 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
   // nouveau message ; tant que le lecteur n'a pas remonté le fil lui-même, la page suit le contenu qui grandit.
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const follow = useRef(true);
+  // Remonter près du haut charge les messages précédents (décision 2026-12-09-conversation-par-pages-et-mes-offres) ; ils
+  // s'ajoutent au-dessus sans déplacer le message lu (`maintainVisibleContentPosition`, chaque message étant un enfant
+  // direct du défilement) ; une roue en haut de l'écran pendant le chargement, hors du défilement.
+  // Pas de chargement avant que le lecteur ait remonté lui-même : à l'ouverture, la page part du haut avant d'aller en bas.
+  const dragged = useRef(false);
   const steps = useRef(-1);
   const stepCount = (notification?.history ?? []).length;
   if (stepCount !== steps.current) {
     follow.current = true;
   }
-
-  useEffect(() => {
-    if (notification && !notification.read && source === 'notification') {
-      void markRead(notification.id);
-    }
-  }, [notification, markRead, source]);
 
   function go(link: string) {
     if (APP_LINK.test(link)) {
@@ -208,11 +207,18 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
                 <ScrollView
                   ref={scroll}
                   contentInsetAdjustmentBehavior="never"
-                  // Les messages précédents s'ajoutent au-dessus sans déplacer ce qu'on lit.
                   maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+                  scrollEventThrottle={16}
+                  onScroll={(event) => {
+                    // Près du haut, après que le lecteur a remonté lui-même : la page précédente, sans bouton.
+                    if (dragged.current && event.nativeEvent.contentOffset.y < OLDER_THRESHOLD && older.more) {
+                      void older.load();
+                    }
+                  }}
                   contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }, hasTop && { paddingTop: topHeight + Spacing.four }]}
                   onScrollBeginDrag={() => {
                     follow.current = false;
+                    dragged.current = true;
                   }}
                   onContentSizeChange={() => {
                     if (!follow.current) {
@@ -223,20 +229,6 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
                     steps.current = stepCount;
                   }}
                   testID="notification-detail-scroll">
-                  {older.more && (
-                    <Pressable
-                      accessibilityRole="button"
-                      style={styles.linkOnly}
-                      disabled={older.loading}
-                      onPress={() => {
-                        // Charger plus haut ne ramène pas la page en bas.
-                        follow.current = false;
-                        void older.load();
-                      }}
-                      testID="notification-detail-older">
-                      {older.loading ? <ActivityIndicator /> : <ThemedText type="linkPrimary">{older.more.label}</ThemedText>}
-                    </Pressable>
-                  )}
                   {history.length > 0 ? (
                     <NotificationConversation steps={history} onOpen={go} />
                   ) : (
@@ -253,6 +245,7 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
                   {/* Sous la conversation, les encadrés servis (son avis, décision 2026-12-02-avis-encadre-demande). */}
                   <DetailBoxes boxes={notification.boxes ?? []} />
                 </ScrollView>
+                {older.loading && <ActivityIndicator style={styles.olderLoading} testID="notification-detail-older" />}
                 {/* Par-dessus la conversation, pas dans une bande à lui : les bulles passent dessous et restent visibles de
                     chaque côté (décision 2026-12-04-encadre-flottant) ; le début de la conversation laisse sa hauteur. */}
                 {hasTop && (
@@ -390,6 +383,9 @@ export function NotificationDetailScreen({ id, source = 'notification' }: { id: 
   );
 }
 
+/** À combien de points du haut les messages précédents se chargent. */
+const OLDER_THRESHOLD = 300;
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
@@ -406,6 +402,8 @@ const styles = StyleSheet.create({
   // La zone de la conversation, et l'encadré du haut qui flotte par-dessus (décision 2026-12-04-encadre-flottant).
   page: { flex: 1 },
   floating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
+  // La roue des messages précédents, en haut de la conversation, par-dessus.
+  olderLoading: { position: 'absolute', top: Spacing.three, alignSelf: 'center', zIndex: 3 },
   // La pastille à sa largeur, centrée (décision 2026-12-03-statut-fixe-en-tete).
   headingTag: { flexDirection: 'row', justifyContent: 'center' },
   date: { textAlign: 'right' },
