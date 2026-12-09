@@ -143,13 +143,13 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getAllByText('Le plus récent')).toHaveLength(1);
   });
 
-  it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, « Toi » sans photo (décision 2026-11-20-suivi-conversation)', async () => {
+  it('le suivi comme une conversation : l’autre à gauche, le lecteur à droite, sans nom ni photo (décisions 2026-11-20-suivi-conversation et 2026-12-09-fil-sans-toi)', async () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
         { id: 's1', label: 'Demande envoyée', actor: { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00', edited: true },
         { id: 's2', label: 'Demande acceptée', actor: { id: '4', name: 'Propriétaire', initials: 'PR', photo: null, online: false, link: '/members/4' }, message: null, created_at: '2026-11-20T10:00:00Z', stamp: '20 nov. 2026 10:00' },
-        // Le lecteur (compte 1) : « Toi », sans photo.
+        // Le lecteur (compte 1) : sans nom ni photo.
         { id: 's3', label: 'Demande annulée', actor: { id: '1', name: 'Moi Même', initials: 'MM', photo: null, online: false, link: '/members/1' }, message: null, created_at: '2026-11-20T11:00:00Z', stamp: '20 nov. 2026 11:00', delivery: 'delivered' },
       ],
     });
@@ -179,7 +179,8 @@ describe('NotificationDetailScreen', () => {
     // Plus de photo, ni pour l'autre ni pour le lecteur (décision 2026-11-21-conversation-sans-photo).
     expect(screen.queryByTestId('notification-history-0-avatar')).toBeNull();
     expect(screen.queryByTestId('notification-history-1-avatar')).toBeNull();
-    expect(screen.getByTestId('notification-history-2-actor')).toHaveTextContent('Toi');
+    expect(screen.queryByTestId('notification-history-2-actor')).toBeNull();
+    expect(screen.queryByText('Toi')).toBeNull();
     expect(screen.queryByText('Moi Même')).toBeNull();
     expect(screen.queryByTestId('notification-history-2-avatar')).toBeNull();
     // Le message et la date de la notification ouverte sont dans la conversation.

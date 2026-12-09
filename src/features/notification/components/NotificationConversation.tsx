@@ -13,8 +13,8 @@ import type { NotificationStep } from '../types';
 /**
  * Le suivi d'une demande comme une conversation, sur la page d'une notification
  * (décisions 2026-11-20-suivi-demande et 2026-11-20-suivi-conversation) : ses
- * étapes, de la plus ancienne à la plus récente. Celles du lecteur à droite, nommées
- * « Toi » ; celles de l'autre partie à gauche, avec son nom, sans photo (décision
+ * étapes, de la plus ancienne à la plus récente. Celles du lecteur à droite, sans nom (décision
+ * 2026-12-09-fil-sans-toi) ; celles de l'autre partie à gauche, avec son nom, sans photo (décision
  * 2026-11-21-conversation-sans-photo). Dessous, le message (à défaut le libellé de l'étape,
  * « Demande acceptée »), puis la date, alignée à droite (l'heure seule le jour même), précédée de
  * « Modifié » pour une étape modifiée (décision 2026-11-21-etape-modifiee-date).
@@ -43,11 +43,8 @@ export function NotificationConversation({ steps, onOpen }: { steps: Notificatio
         return (
           <View key={step.id} style={[styles.step, mine && styles.stepMine]} testID={`notification-history-${index}`}>
             <View style={[styles.bubble, { backgroundColor: theme.backgroundElement }]} testID={`notification-history-${index}-bubble`}>
-              {mine ? (
-                <ThemedText type="smallBold" testID={`notification-history-${index}-actor`}>
-                  {t('notifications.you')}
-                </ThemedText>
-              ) : step.actor && (
+              {/* Ses propres messages, à droite, sans nom (décision 2026-12-09-fil-sans-toi). */}
+              {!mine && step.actor && (
                 <ThemedText
                   type="smallBold"
                   // Sans page (« Administrateur ») : un texte, pas un lien (décision 2026-12-04-acteur-sans-lien).

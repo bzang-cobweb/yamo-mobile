@@ -192,7 +192,8 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       <View style={styles.inlineTitle}>
         {itemTitle}
         {dateText && (
-          <ThemedText type="small" themeColor="textSecondary" testID={`${prefix}-date-${item.id}`}>
+          // Plus petite que le nom (décision 2026-12-09-cartes-messages-expediteur).
+          <ThemedText type="small" themeColor="textSecondary" style={styles.inlineDate} testID={`${prefix}-date-${item.id}`}>
             {dateText}
           </ThemedText>
         )}
@@ -647,6 +648,7 @@ const styles = StyleSheet.create({
   dateRow: { textAlign: 'right' },
   inlineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   inlineTitle: { flex: 1 },
+  inlineDate: { fontSize: 12, lineHeight: 16 },
   messageText: { flex: 1 },
   message: { fontStyle: 'italic' },
   unreadPill: { minWidth: 24, alignItems: 'center', paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 12 },
