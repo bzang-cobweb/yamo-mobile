@@ -105,6 +105,8 @@ export type FormFieldDefinition = {
   all_option?: boolean;
   /** Un filtre propre au pays (région, ville…), remis à zéro quand on change de pays (décision 2026-11-25-region-en-tete-recherche). */
   country_scoped?: boolean;
+  /** `top` : un filtre de liste dessiné en boutons au-dessus de la recherche, hors du panneau « Filtres » (décision web 2026-12-10-avis-filtre-en-haut) ; absent : dans le panneau. */
+  placement?: 'top';
   /** Unité affichée après la valeur (« m² »), ou `null` (décision 2026-11-18-fiche-offre). */
   suffix?: string | null;
   /**

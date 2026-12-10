@@ -16,16 +16,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/features/auth/screens/ProfileListScreen', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-
-  return {
-    ProfileListScreen: ({ list, top }: { list: string; top?: React.ReactElement | null }) => (
-      <View>
-        {top}
-        <Text testID="served-list">{list}</Text>
-      </View>
-    ),
-  };
+  return { ProfileListScreen: ({ list }: { list: string }) => <Text testID="served-list">{list}</Text> };
 });
 const mockCalendar = jest.fn();
 jest.mock('@/features/offer/screens/OfferCalendarScreen', () => {
@@ -72,10 +63,9 @@ const MESSAGES: ListSectionTab = {
   filter: {},
 };
 let mockTabs: ListSectionTab[] | undefined;
-let mockPosition: 'top' | undefined;
 const mockReload = jest.fn().mockResolvedValue(undefined);
 jest.mock('../hooks/useListDefinition', () => ({
-  useListDefinition: () => ({ data: { title: 'Mes offres', section_tabs: mockTabs, section_tabs_position: mockPosition }, reload: mockReload }),
+  useListDefinition: () => ({ data: { title: 'Mes offres', section_tabs: mockTabs }, reload: mockReload }),
 }));
 const mockSetFilterValues = jest.fn();
 jest.mock('../utils/filters', () => ({ ...jest.requireActual('../utils/filters'), setFilterValues: (...args: unknown[]) => mockSetFilterValues(...args) }));
@@ -179,28 +169,11 @@ describe('ListSection : la barre du bas servie par une liste (décision 2026-12-
     expect(mockCalendar).toHaveBeenLastCalledWith({ endpoint: '/v1/my-offers/calendar', embedded: true });
   });
 
-  it('servis en haut : des boutons libellés au-dessus de la liste, sans barre en bas ; un onglet pose ses filtres servis', async () => {
-    const role = { role: 'advertiser' };
-    mockPosition = 'top';
-    mockTabs = [
-      { key: 'to_give', label: 'À donner', icon: { ios: 'star', android: 'star' }, list: 'offer.reviews.to_give', filter: role, dot: true },
-      { key: 'given', label: 'Donnés', icon: { ios: 'square.and.pencil', android: 'rate_review' }, list: 'offer.reviews.given', filter: role },
-      { key: 'received', label: 'Reçus', icon: { ios: 'tray.and.arrow.down', android: 'inbox' }, list: 'offer.reviews.received', filter: role },
-    ];
-    await render(
-      <I18nContext.Provider value={TEST_I18N}>
-        <ListSection list="offer.reviews.to_give" />
-      </I18nContext.Provider>,
-    );
+  it('un onglet de la barre pose ses filtres servis avant d’ouvrir sa liste', async () => {
+    mockTabs = [OFFERS, { ...MESSAGES, filter: { offer: '7' } }];
+    await show();
 
-    expect(screen.getByTestId('list-section-row')).toBeTruthy();
-    expect(screen.queryByTestId('list-section-bar')).toBeNull();
-    expect(screen.getByText('Donnés')).toBeTruthy();
-    expect(screen.getByTestId('list-section-tab-to_give-dot')).toBeTruthy();
-
-    await act(async () => fireEvent.press(screen.getByTestId('list-section-tab-given')));
-    expect(mockSetFilterValues).toHaveBeenCalledWith('offer.reviews.given', role);
-    expect(screen.getByTestId('served-list').props.children).toBe('offer.reviews.given');
-    mockPosition = undefined;
+    await act(async () => fireEvent.press(screen.getByTestId('list-section-tab-messages')));
+    expect(mockSetFilterValues).toHaveBeenCalledWith('offer.messages', { offer: '7' });
   });
 });

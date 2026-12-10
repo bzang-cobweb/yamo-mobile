@@ -122,7 +122,9 @@ export function activeValues(fields: FormFieldDefinition[], values: FormValues):
  * 2026-11-21-demandes-filtre-logement-cache).
  */
 export function isFixedFilter(field: FormFieldDefinition): boolean {
-  return field.type === 'hidden';
+  // Un filtre en boutons au-dessus de la recherche aussi : choisi sur place, il n'est ni dans le panneau ni dans le
+  // badge, et reste après « Réinitialiser » (décision web 2026-12-10-avis-filtre-en-haut).
+  return field.type === 'hidden' || field.placement === 'top';
 }
 
 /**

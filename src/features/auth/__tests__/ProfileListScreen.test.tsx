@@ -4,6 +4,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { Alert, type AlertButton } from 'react-native';
 
+import type { FormFieldDefinition } from '@/features/form/types';
 import type { ListDefinition, ListItem } from '@/features/list/types';
 import * as filterStore from '@/features/list/utils/filters';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -493,10 +494,10 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
     expect(screen.getByTestId('profile-list-heading-title')).toHaveTextContent('Studio meublé à Akwa');
     expect(screen.getByTestId('profile-list-heading-subtitle')).toHaveTextContent('Location meublée · Studio · Douala');
-    // Centrés (décision 2026-11-25-nombre-centre).
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading').props.style)).toMatchObject({ alignItems: 'center' });
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-title').props.style)).toMatchObject({ textAlign: 'center' });
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-subtitle').props.style)).toMatchObject({ textAlign: 'center' });
+    // À gauche, par défaut (demande du 2026-12-10, remplace la décision 2026-11-25-nombre-centre).
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading').props.style)).toMatchObject({ alignItems: 'flex-start' });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-title').props.style)).toMatchObject({ textAlign: 'left' });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-subtitle').props.style)).toMatchObject({ textAlign: 'left' });
   });
 
   it('un intitulé sans titre : son sous-titre seul (décision 2026-11-21-demandes-titre-logement-barre)', async () => {
@@ -1356,6 +1357,34 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       mockList = list([item('1')], { heading: { title: '4,7', subtitle: '3 avis' } });
       await renderScreen({ headingType: 'subtitle' });
       expect(size()).toBeGreaterThan(small);
+    });
+
+    it('un filtre servi en haut : des boutons au-dessus de la recherche, hors du lien « Filtres » ; un toucher le choisit (décision web 2026-12-10-avis-filtre-en-haut)', async () => {
+      const view = {
+        name: 'view',
+        type: 'segmented',
+        label: 'Afficher',
+        placeholder: null,
+        help: null,
+        required: true,
+        default: 'pending',
+        placement: 'top',
+        options: [
+          { value: 'pending', label: 'Avis en attente' },
+          { value: 'given', label: 'Vos avis' },
+          { value: 'received', label: 'Avis sur vous' },
+        ],
+      } as FormFieldDefinition;
+      mockList = list([item('1')], { search: 'Rechercher…', filters: [view] });
+      await renderScreen();
+
+      expect(screen.queryByText('Filtres')).toBeNull();
+      // Une ligne qui défile de côté si les boutons ne tiennent pas.
+      expect(screen.getByTestId('list-filter-buttons-view').props.horizontal).toBe(true);
+      expect(screen.getByTestId('list-filter-button-view-pending').props.accessibilityState).toMatchObject({ selected: true });
+      await act(async () => fireEvent.press(screen.getByTestId('list-filter-button-view-received')));
+      expect(screen.getByTestId('list-filter-button-view-received').props.accessibilityState).toMatchObject({ selected: true });
+      expect(screen.getByTestId('list-filter-button-view-pending').props.accessibilityState).toMatchObject({ selected: false });
     });
 
     it('seulement des filtres cachés (l’offre des avis) : pas de lien « Filtres » (décision 2026-11-25-liste-avis-generique)', async () => {

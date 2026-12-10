@@ -191,8 +191,6 @@ export type ListDefinition = {
   menu?: boolean;
   /** La barre fixe en bas : ses onglets ; absente : aucune (décision 2026-12-02-barre-mes-offres). */
   section_tabs?: ListSectionTab[];
-  /** `top` : les onglets en boutons libellés au-dessus de la recherche (« Mes avis », décision web 2026-12-10-avis-onglets-en-haut) ; absent : la barre du bas. */
-  section_tabs_position?: 'top';
   /** Dans un panneau : vrai, à la hauteur de ses cartes ; faux ou absent, à la hauteur maximale (décision 2026-12-01-panneau-hauteur-servie). */
   fit_content?: boolean;
   /** La croix du panneau ; `false` : aucune (décision 2026-12-01-sans-croix-servi). Absent : la croix. */

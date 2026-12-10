@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +12,8 @@ import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
 import { ITEM_LINK } from '@/features/list/services/ListService';
 import type { ListFooter, ListItem, ListItemAction } from '@/features/list/types';
-import { activeFilterCount, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
+import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
+import { FilterButtons } from '@/features/list/components/FilterButtons';
 import { openListFooter } from '@/features/list/utils/openListFooter';
 import { NetworkError } from '@/shared/api/errors';
 import { ListItemCard } from '@/features/list/components/ListItemCard';
@@ -72,11 +73,8 @@ export function ProfileListScreen({
   bare = false,
   onOpenForm,
   fit = false,
-  top = null,
 }: {
   list: string;
-  /** Au-dessus de la recherche : les onglets d'une section servis en haut (« Mes avis », décision web 2026-12-10-avis-onglets-en-haut). */
-  top?: ReactElement | null;
   headingType?: 'smallBold' | 'subtitle';
   /**
    * Ouvrir sur place le formulaire du bouton de création ou du pied de page (« Créer une liste » dans le panneau, décision
@@ -336,6 +334,7 @@ export function ProfileListScreen({
 
   // Un lien servi sous la recherche, s'il mène à un écran connu de l'app (décision 2026-12-05-lien-sous-la-recherche).
   const topLink = definition.top_link && ITEM_LINK.test(definition.top_link.link) ? definition.top_link : null;
+  const topFilter = (definition.filters ?? []).find((field) => field.placement === 'top' && (field.options ?? []).length > 1) ?? null;
 
   const body = (
     <>
@@ -361,7 +360,16 @@ export function ProfileListScreen({
         refreshing={refreshing}
         onRefresh={() => void refresh()}
         empty={activeFilterCount(definition.filters ?? [], filters.values) > 0 ? t('list.noFilterResults') : search ? t('list.noResults') : definition.empty}
-        top={top}
+        top={
+          // Un filtre servi en boutons au-dessus de la recherche (décision web 2026-12-10-avis-filtre-en-haut).
+          topFilter ? (
+            <FilterButtons
+              field={topFilter}
+              value={typeof filters.values[topFilter.name] === 'string' ? (filters.values[topFilter.name] as string) : null}
+              onChoose={(value) => chooseFilter(list, topFilter.name, value)}
+            />
+          ) : null
+        }
         search={definition.search ? { value: searchText, onChange: setSearchText, placeholder: definition.search, onFocus: () => setOpenMenu(null) } : null}
         filter={
           // Pas de lien « Filtres » quand tous sont cachés (l'offre des avis, décision 2026-11-25-liste-avis-generique).
@@ -381,18 +389,18 @@ export function ProfileListScreen({
           definition.heading ? (
             <View style={styles.heading} testID="profile-list-heading">
               {definition.heading.title && (
-                <ThemedText type={headingType} style={styles.centered} testID="profile-list-heading-title">
+                <ThemedText type={headingType} style={styles.headingText} testID="profile-list-heading-title">
                   {definition.heading.title}
                 </ThemedText>
               )}
               {definition.heading.subtitle && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="profile-list-heading-subtitle">
+                <ThemedText type="small" themeColor="textSecondary" style={styles.headingText} testID="profile-list-heading-subtitle">
                   {definition.heading.subtitle}
                 </ThemedText>
               )}
               {/* Sa note, dans la couleur de celle d'un formulaire (décision 2026-12-04-note-en-tete-liste). */}
               {definition.heading.note && (
-                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.centered]} testID="profile-list-heading-note">
+                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.headingText]} testID="profile-list-heading-note">
                   {definition.heading.note}
                 </ThemedText>
               )}
@@ -521,9 +529,9 @@ function FitShell({ children }: PropsWithChildren<{ title: string; scrolls?: boo
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   error: { color: ERROR_COLOR },
-  // Centré, comme partout : le nombre d'éléments trouvés (décision 2026-11-25-nombre-centre).
-  heading: { gap: Spacing.half, alignItems: 'center' },
-  centered: { textAlign: 'center' },
+  // À gauche, par défaut : le nombre d'éléments trouvés (demande du 2026-12-10, remplace la décision 2026-11-25-nombre-centre).
+  heading: { gap: Spacing.half, alignItems: 'flex-start' },
+  headingText: { textAlign: 'left' },
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
 });
