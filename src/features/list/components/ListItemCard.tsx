@@ -60,7 +60,7 @@ type Props = {
  * chacun seulement s'il est servi.
  */
 export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, onRemove, fullWidthActions = false, grid = false, testID: prefix = 'profile-list' }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const close = () => onCloseMenu?.() ?? false;
 
@@ -128,35 +128,6 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       {item.title}
     </ThemedText>
   );
-  // Un avis, disposé comme sur la fiche : le prénom, « ★★★★☆ · 18 nov. 2026 », le commentaire (décision
-  // 2026-11-25-liste-avis-generique).
-  const reviewBody =
-    item.layout !== 'review' ? null : (
-            <View style={styles.body} testID={`${prefix}-body-${item.id}`}>
-              {itemTitle}
-              <View style={styles.reviewMeta}>
-                {item.rating && (
-                  <View
-                    accessible
-                    accessibilityLabel={t('form.ratingValue', { value: String(item.rating.average) })}
-                    testID={`${prefix}-item-${item.id}-rating`}>
-                    <Stars value={item.rating.average} emptyColor={`${theme.textSecondary}66`} />
-                  </View>
-                )}
-                {/* La date formatée par le serveur, la même que sur la fiche (décision 2026-11-25-dates-formatees-serveur). */}
-                {item.detail && (
-                  <ThemedText type="small" themeColor="textSecondary" testID={`${prefix}-detail-${item.id}`}>
-                    {item.rating ? `· ${item.detail}` : item.detail}
-                  </ThemedText>
-                )}
-              </View>
-              {item.subtitle && (
-                <ThemedText type="small" testID={`${prefix}-subtitle-${item.id}`}>
-                  {item.subtitle}
-                </ThemedText>
-              )}
-            </View>
-    );
   // Le message cité et, à sa droite, le nombre de notifications non lues en pastille (décision
   // 2026-11-22-demandes-pastille-nombre-message) ; sur une carte de « Messages », la pastille flotte en haut à droite de
   // la carte (décision web 2026-12-09-non-lus-en-haut-a-droite).
@@ -206,6 +177,59 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   ) : (
     itemTitle
   );
+  // Un avis, disposé comme sur la fiche : le prénom, « ★★★★☆ · 18 nov. 2026 », le commentaire (décision
+  // 2026-11-25-liste-avis-generique).
+  const reviewBody =
+    item.layout !== 'review' ? null : (
+            <View style={styles.body} testID={`${prefix}-body-${item.id}`}>
+              {/* L'auteur comme sur « Messages » : sa photo ou l'icône, son nom, la date dessous (« Avis sur vous », décision
+                  web 2026-12-10-avis-auteur-comme-messages) ; sinon le titre seul. */}
+              {titleRow}
+              {/* Sous le titre, la ligne mise en avant : « Séjour du … au … » (« Vos avis », décision web
+                  2026-12-10-vos-avis-carte). */}
+              {item.highlight && (
+                <ThemedText type="smallBold" testID={`${prefix}-highlight-${item.id}`}>
+                  {item.highlight}
+                </ThemedText>
+              )}
+              <View style={styles.reviewMeta}>
+                {item.rating && (
+                  <View
+                    accessible
+                    accessibilityLabel={t('form.ratingValue', { value: String(item.rating.average) })}
+                    testID={`${prefix}-item-${item.id}-rating`}>
+                    <Stars value={item.rating.average} emptyColor={`${theme.textSecondary}66`} />
+                  </View>
+                )}
+                {/* La note en chiffre après les étoiles, « (4,5) », dans une carte d'avis (« Vos avis », « Avis sur vous »,
+                    décision web 2026-12-10-avis-note-chiffre) ; pas sur la fiche d'une offre. */}
+                {item.rating && item.framed === true && (
+                  <ThemedText type="small" testID={`${prefix}-item-${item.id}-rating-value`}>
+                    ({item.rating.average.toLocaleString(locale, { maximumFractionDigits: 1 })})
+                  </ThemedText>
+                )}
+                {/* La date formatée par le serveur, la même que sur la fiche (décision 2026-11-25-dates-formatees-serveur). */}
+                {item.detail && (
+                  // Dans la largeur de la carte : la ligne passe dessous au besoin, sans déborder (« Avis sur vous »).
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.reviewDetail} testID={`${prefix}-detail-${item.id}`}>
+                    {item.rating ? `· ${item.detail}` : item.detail}
+                  </ThemedText>
+                )}
+              </View>
+              {item.subtitle && (
+                <ThemedText type="small" testID={`${prefix}-subtitle-${item.id}`}>
+                  {item.subtitle}
+                </ThemedText>
+              )}
+              {/* Le texte servi en citation, en italique et en gris comme un message, mais en entier (« Vos avis », « Avis sur
+                  vous », décision web 2026-12-10-avis-italique). */}
+              {item.quote && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.message} testID={`${prefix}-quote-${item.id}`}>
+                  {item.quote}
+                </ThemedText>
+              )}
+            </View>
+    );
   // La date de la dernière notification, après le message, alignée à droite (décision 2026-11-22-demandes-date-apres-message) ;
   // avec une personne en petit, sous son nom.
   const dateRow = dateText && !inlineAvatar ? (
@@ -404,7 +428,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
 
   return (
     <View
-      style={[styles.row, stacked && styles.stacked, grid && styles.gridRow, item.layout === 'review' && styles.reviewRow, { borderColor: theme.backgroundSelected }]}
+      style={[styles.row, stacked && styles.stacked, grid && styles.gridRow, item.layout === 'review' && item.framed !== true && styles.reviewRow, { borderColor: theme.backgroundSelected }]}
       testID={`${prefix}-row-${item.id}`}>
       {removeIcon ? (
         // Le texte, et la corbeille à sa droite (décision 2026-11-21-corbeille-a-droite).
@@ -603,6 +627,7 @@ const styles = StyleSheet.create({
   tagRightTexts: { flex: 1, gap: Spacing.half },
   error: { color: ERROR_COLOR },
   reviewMeta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  reviewDetail: { flexShrink: 1 },
   // Sans fond, une bordure (décision 2026-11-18-liste-bordure) ; les espacements de la carte de l'accueil : 8 de
   // marge intérieure, 4 entre les lignes (décision 2026-11-22-cartes-espacements-accueil).
   row: {

@@ -138,6 +138,8 @@ export type ListItem = {
    * les étoiles et la ligne à part séparées par un point, puis le sous-titre.
    */
   layout?: 'review' | null;
+  /** Un avis dans une carte, avec son cadre (« Vos avis », « Avis sur vous », décision web 2026-12-10-avis-en-cartes) ; absent : un trait entre les avis. */
+  framed?: boolean;
   /** Le sous-titre coupé à ce nombre de lignes, la suite en « … » (décision 2026-11-24-mes-partenaires-cartes) ; absent : entier. */
   subtitle_lines?: number | null;
   /** Toucher l'item ouvre ce formulaire, lié à l'enregistrement `record`. */

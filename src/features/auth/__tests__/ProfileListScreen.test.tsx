@@ -1346,6 +1346,39 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style)).toMatchObject({ borderWidth: 0, borderTopWidth: 1, padding: 0 });
       // Pas les étoiles des autres cartes, en bas à droite.
       expect(screen.queryByTestId('profile-list-item-1-reviews')).toBeNull();
+      // Sur la fiche d'une offre, pas de chiffre après les étoiles.
+      expect(screen.queryByTestId('profile-list-item-1-rating-value')).toBeNull();
+    });
+
+    it('un avis avec son auteur comme sur « Messages » : l’en-tête photo, nom, date (décision web 2026-12-10-avis-auteur-comme-messages)', async () => {
+      mockList = list([
+        item('1', { title: 'demo.visiteur1', subtitle: null, quote: 'Parfait.', detail: 'Studio', rating: { average: 5, count: 1 }, layout: 'review', framed: true, image_layout: 'avatar_inline', initials: '', date_text: 'hier' }),
+      ]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-item-1-inline-header')).toBeTruthy();
+      // Le texte en citation, en italique comme un message, en entier (décision web 2026-12-10-avis-italique).
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-quote-1').props.style)).toMatchObject({ fontStyle: 'italic' });
+      expect(screen.getByTestId('profile-list-quote-1').props.numberOfLines).toBeUndefined();
+      expect(screen.getByTestId('profile-list-date-1').props.children).toBe('hier');
+      expect(screen.getByTestId('profile-list-item-1-rating')).toBeTruthy();
+    });
+
+    it('un avis avec sa ligne mise en avant : sous le titre, avant la note (décision web 2026-12-10-vos-avis-carte)', async () => {
+      mockList = list([item('1', { title: 'Studio', subtitle: null, highlight: 'Séjour du 10 oct. au 13 oct.', detail: '10 déc. 2026', quote: 'Parfait.', rating: { average: 5, count: 1 }, layout: 'review', framed: true })]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-highlight-1').props.children).toBe('Séjour du 10 oct. au 13 oct.');
+      expect(screen.getByTestId('profile-list-detail-1').props.children).toBe('· 10 déc. 2026');
+      // La note en chiffre après les étoiles (décision web 2026-12-10-avis-note-chiffre).
+      expect(screen.getByTestId('profile-list-item-1-rating-value')).toHaveTextContent('(5)');
+    });
+
+    it('un avis servi `framed` : dans une carte, avec son cadre (décision web 2026-12-10-avis-en-cartes)', async () => {
+      mockList = list([item('1', { title: 'Studio', subtitle: 'Parfait.', rating: { average: 5, count: 1 }, layout: 'review', framed: true })]);
+      await renderScreen();
+
+      expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style)).toMatchObject({ borderWidth: 1 });
     });
 
     it('la note en tête de la liste des avis au style du titre de la fiche (décision 2026-11-25-liste-avis-note-style-titre-fiche)', async () => {
