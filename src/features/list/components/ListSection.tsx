@@ -8,13 +8,14 @@ import { ProfileScreenShell } from '@/features/auth/screens/ProfileFormScreen';
 import { ProfileListScreen } from '@/features/auth/screens/ProfileListScreen';
 import { OfferCalendarScreen } from '@/features/offer/screens/OfferCalendarScreen';
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
 import { useListDefinition } from '../hooks/useListDefinition';
 import type { ListSectionTab } from '../types';
-import { useListFilters } from '../utils/filters';
+import { setFilterValues, useListFilters } from '../utils/filters';
 
 /**
  * Les écrans de l'app qu'un onglet de la barre de section peut montrer, par leur nom servi (`screen`) : chacun reçoit
@@ -47,6 +48,11 @@ export function ListSection({ list }: { list: string }) {
   );
 
   function select(key: string) {
+    // Les filtres servis de l'onglet (le rôle de « Mes avis ») avant d'ouvrir sa liste.
+    const tab = tabs.find((candidate) => candidate.key === key);
+    if (tab?.list && Object.keys(tab.filter ?? {}).length > 0) {
+      setFilterValues(tab.list, tab.filter);
+    }
     setCurrent(key);
     void reload();
   }
@@ -56,6 +62,16 @@ export function ListSection({ list }: { list: string }) {
 
   if (tabs.length < 2 || selected === undefined || home === undefined) {
     return <ProfileListScreen list={list} />;
+  }
+
+  // En haut, au-dessus de la recherche, des boutons libellés (« À donner », « Donnés », « Reçus ») : la liste de
+  // l'onglet ouvert, sans barre en bas (décision web 2026-12-10-avis-onglets-en-haut).
+  if (definition.data?.section_tabs_position === 'top' && selected.list) {
+    return (
+      <View style={styles.fill} testID={`list-section-${selected.key}`}>
+        <ProfileListScreen key={selected.list} list={selected.list} top={<SectionTabsRow tabs={tabs} selected={selected.key} onSelect={select} />} />
+      </View>
+    );
   }
 
   return (
@@ -72,6 +88,41 @@ export function ListSection({ list }: { list: string }) {
         )}
       </View>
       <SectionTabBar tabs={tabs} selected={selected.key} onSelect={select} />
+    </View>
+  );
+}
+
+/** Les onglets en boutons libellés, sur une ligne au-dessus de la recherche ; l'ouvert plein, dans la couleur principale ; un point s'il y a du nouveau. */
+function SectionTabsRow({ tabs, selected, onSelect }: { tabs: ListSectionTab[]; selected: string; onSelect: (key: string) => void }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const unreadLabel = t('notifications.unread');
+
+  return (
+    <View style={styles.row} accessibilityRole="tablist" testID="list-section-row">
+      {tabs.map((tab) => {
+        const active = tab.key === selected;
+
+        return (
+          <Pressable
+            key={tab.key}
+            testID={`list-section-tab-${tab.key}`}
+            accessibilityRole="tab"
+            accessibilityLabel={tab.dot ? `${tab.label}, ${unreadLabel}` : tab.label}
+            accessibilityState={{ selected: active }}
+            onPress={() => onSelect(tab.key)}
+            style={({ pressed }) => [
+              styles.pill,
+              active ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.backgroundSelected },
+              pressed && styles.pressed,
+            ]}>
+            <ThemedText type="small" style={active ? { color: theme.background } : undefined}>
+              {tab.label}
+            </ThemedText>
+            {tab.dot && <View testID={`list-section-tab-${tab.key}-dot`} style={[styles.pillDot, { backgroundColor: active ? theme.background : theme.primary }]} />}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -120,6 +171,10 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.one },
   pressed: { opacity: 0.6 },
+  // Plus près de la barre du haut, plus d'air avant la recherche (demande du 2026-12-10).
+  row: { flexDirection: 'row', gap: Spacing.two, marginTop: -Spacing.two, marginBottom: Spacing.two },
+  pill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, borderWidth: 1, borderRadius: 999, paddingVertical: Spacing.two },
+  pillDot: { width: 8, height: 8, borderRadius: 4 },
   // Un point de 10, bordé du fond pour se détacher de l'icône, comme celui de l'onglet Notifications.
   dot: { position: 'absolute', top: 0, right: 0, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
 });

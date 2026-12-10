@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode, type ReactElement } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -72,8 +72,11 @@ export function ProfileListScreen({
   bare = false,
   onOpenForm,
   fit = false,
+  top = null,
 }: {
   list: string;
+  /** Au-dessus de la recherche : les onglets d'une section servis en haut (« Mes avis », décision web 2026-12-10-avis-onglets-en-haut). */
+  top?: ReactElement | null;
   headingType?: 'smallBold' | 'subtitle';
   /**
    * Ouvrir sur place le formulaire du bouton de création ou du pied de page (« Créer une liste » dans le panneau, décision
@@ -358,6 +361,7 @@ export function ProfileListScreen({
         refreshing={refreshing}
         onRefresh={() => void refresh()}
         empty={activeFilterCount(definition.filters ?? [], filters.values) > 0 ? t('list.noFilterResults') : search ? t('list.noResults') : definition.empty}
+        top={top}
         search={definition.search ? { value: searchText, onChange: setSearchText, placeholder: definition.search, onFocus: () => setOpenMenu(null) } : null}
         filter={
           // Pas de lien « Filtres » quand tous sont cachés (l'offre des avis, décision 2026-11-25-liste-avis-generique).
