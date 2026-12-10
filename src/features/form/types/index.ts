@@ -209,7 +209,11 @@ export type FormTarget = { name: string; params: Record<string, string | number 
  * contenu courant (`form`), ou ouvre une page web (`url`).
  */
 /** `subtitle` : une ligne sous le nom, « Membre depuis décembre 2026 » (décision 2026-12-05-avatar-sous-titre). */
-export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null };
+/**
+ * Une personne, ou une chose, en tête d'un formulaire servi ; `shape` `rounded` : une photo en rectangle aux coins
+ * arrondis (la photo d'une offre, décision 2026-12-10-avis-photo-et-regle), ronde sinon.
+ */
+export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null; shape?: 'round' | 'rounded' };
 
 export type FormAction = {
   type: 'link' | 'button';

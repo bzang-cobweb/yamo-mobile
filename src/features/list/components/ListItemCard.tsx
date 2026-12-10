@@ -221,10 +221,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                   {item.subtitle}
                 </ThemedText>
               )}
-              {/* Le texte servi en citation, en italique et en gris comme un message, mais en entier (« Vos avis », « Avis sur
-                  vous », décision web 2026-12-10-avis-italique). */}
+              {/* Le texte servi en citation, en italique et en gris, sur une ligne comme un message (« Vos avis », « Avis sur
+                  vous », décisions web 2026-12-10-avis-italique et 2026-12-10-avis-une-ligne) ; la carte ouvre la réservation. */}
               {item.quote && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.message} testID={`${prefix}-quote-${item.id}`}>
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} ellipsizeMode="tail" style={styles.message} testID={`${prefix}-quote-${item.id}`}>
                   {item.quote}
                 </ThemedText>
               )}

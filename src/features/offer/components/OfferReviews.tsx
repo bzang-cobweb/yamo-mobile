@@ -26,8 +26,8 @@ export type ReviewAction = 'write' | 'edit' | 'delete';
 
 /**
  * Les boutons d'avis de la fiche (décision 2026-11-20-boutons-avis-fiche) :
- * - aucun avis : « Donner mon avis » dans la section ;
- * - un seul avis, le sien : « Modifier mon avis » dans la section ;
+ * - aucun avis : « Donner votre avis » dans la section ;
+ * - un seul avis, le sien : « Modifier votre avis » dans la section ;
  * - des avis, aucun du membre : « Voir tous les avis » dans la section, « Donner mon
  *   avis » dans la barre fixe du bas ;
  * - plusieurs avis dont le sien : « Voir tous les avis » dans la section, « Modifier »
@@ -96,7 +96,7 @@ export function useReviewRemoval(reviews: Reviews, onChanged: (message: string |
 /**
  * Section « Avis » de la fiche (décision 2026-11-19-contrat-avis-offres) : la
  * moyenne dans le titre de la section, servi par l'API ; les derniers avis servis, puis le
- * bouton que donne `reviewActions` (« Donner mon avis », « Modifier mon avis » ou
+ * bouton que donne `reviewActions` (« Donner votre avis », « Modifier votre avis » ou
  * « Voir tous les avis »). Un visiteur lit « Connectez-vous pour donner votre avis ».
  */
 export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; reviews: Reviews; onWrite: () => void }) {

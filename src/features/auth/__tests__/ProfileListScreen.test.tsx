@@ -1357,9 +1357,10 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await renderScreen();
 
       expect(screen.getByTestId('profile-list-item-1-inline-header')).toBeTruthy();
-      // Le texte en citation, en italique comme un message, en entier (décision web 2026-12-10-avis-italique).
+      // Le texte en citation, en italique et sur une ligne comme un message (décisions web 2026-12-10-avis-italique et
+      // 2026-12-10-avis-une-ligne).
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-quote-1').props.style)).toMatchObject({ fontStyle: 'italic' });
-      expect(screen.getByTestId('profile-list-quote-1').props.numberOfLines).toBeUndefined();
+      expect(screen.getByTestId('profile-list-quote-1').props.numberOfLines).toBe(1);
       expect(screen.getByTestId('profile-list-date-1').props.children).toBe('hier');
       expect(screen.getByTestId('profile-list-item-1-rating')).toBeTruthy();
     });

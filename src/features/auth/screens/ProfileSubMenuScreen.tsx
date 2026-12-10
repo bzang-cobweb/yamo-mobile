@@ -118,15 +118,16 @@ function SubMenuSheet({ menu, onClose, onDone }: { menu: string; onClose: () => 
 function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
   const theme = useTheme();
   const href = header.link ? menuHref(header.link) : null;
+  const rounded = header.image_shape === 'rounded';
 
   return (
     <View style={styles.header} testID="profile-submenu-header">
       {header.image ? (
-        <Image source={{ uri: header.image }} contentFit="contain" style={[styles.image, { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
+        <Image source={{ uri: header.image }} contentFit={rounded ? 'cover' : 'contain'} style={[rounded ? styles.roundedImage : styles.image, { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
       ) : (
         // Sans image, sa place avec l'icône d'image manquante, comme une carte sans logo (décision 2026-12-05-page-partenaire-logo).
         header.image_placeholder && (
-          <View style={[styles.image, styles.emptyImage, { borderColor: theme.backgroundSelected }]} testID="profile-submenu-header-image-empty">
+          <View style={[rounded ? styles.roundedImage : styles.image, styles.emptyImage, { borderColor: theme.backgroundSelected }]} testID="profile-submenu-header-image-empty">
             <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} size={28} tintColor={theme.textSecondary} />
           </View>
         )
@@ -137,7 +138,8 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
           <ThemedText type="linkPrimary">{header.link.label}</ThemedText>
         </Pressable>
       )}
-      <ThemedText type="smallBold" style={styles.centered} testID="profile-submenu-header-title">
+      {/* Au style du titre des formulaires (18, gras), comme celui des panneaux d'avis (décision 2026-12-10-avis-photo-et-regle). */}
+      <ThemedText style={[styles.title, styles.centered]} testID="profile-submenu-header-title">
         {header.title}
       </ThemedText>
       {header.subtitle && (
@@ -420,6 +422,8 @@ const styles = StyleSheet.create({
   content: { gap: Spacing.three },
   header: { alignItems: 'center', gap: Spacing.one },
   image: { width: 72, height: 72, borderRadius: 36, marginBottom: Spacing.one },
+  roundedImage: { width: 160, height: 107, borderRadius: 8, marginBottom: Spacing.one },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   emptyImage: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.one, marginTop: Spacing.one },

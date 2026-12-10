@@ -149,6 +149,8 @@ export type ProfileSubMenuHeader = {
   image?: string | null;
   /** Sans `image`, sa place avec l'icône d'image manquante (décision 2026-12-05-page-partenaire-logo). */
   image_placeholder?: boolean;
+  /** `rounded` : l'image en rectangle aux coins arrondis, comme la photo des panneaux d'avis ; ronde sinon (décision 2026-12-10-avis-photo-et-regle). */
+  image_shape?: 'round' | 'rounded' | null;
   /** Le lien sous l'image (« Modifier le logo »), comme un lien du menu (décision 2026-12-05-page-partenaire-logo). */
   link?: ProfileMenuItem | null;
   title: string;

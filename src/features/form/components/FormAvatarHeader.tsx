@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/features/auth/components/Avatar';
@@ -23,14 +24,25 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
 
   return (
     <View style={styles.header} testID="form-avatar">
-      <View
-        style={[styles.ring, { width: outer, height: outer, borderRadius: outer / 2, borderColor: avatar.online ? TONE_COLORS.success : theme.backgroundSelected }]}
-        testID="form-avatar-photo">
-        <Avatar user={{ initials: avatar.initials, avatar_url: avatar.photo }} size={SIZE} />
-      </View>
-      <ThemedText type="subtitle" style={styles.name} testID="form-avatar-name">
-        {avatar.name}
-      </ThemedText>
+      {avatar.shape === 'rounded' ? (
+        // Une photo en rectangle aux coins arrondis, comme les cartes (décision 2026-12-10-avis-photo-et-regle).
+        <View style={[styles.rounded, { backgroundColor: theme.backgroundSelected }]} testID="form-avatar-photo">
+          {avatar.photo ? <Image source={{ uri: avatar.photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+        </View>
+      ) : (
+        <View
+          style={[styles.ring, { width: outer, height: outer, borderRadius: outer / 2, borderColor: avatar.online ? TONE_COLORS.success : theme.backgroundSelected }]}
+          testID="form-avatar-photo">
+          <Avatar user={{ initials: avatar.initials, avatar_url: avatar.photo }} size={SIZE} />
+        </View>
+      )}
+      {/* Sans nom (la photo d'une offre, le titre étant celui du formulaire, décision 2026-12-10-avis-photo-et-regle) : rien. */}
+      {avatar.name ? (
+        // Au style du titre des pages et des formulaires, 18 en gras (demande de l'humain du 2026-12-10).
+        <ThemedText style={[styles.title, styles.name]} testID="form-avatar-name">
+          {avatar.name}
+        </ThemedText>
+      ) : null}
       {avatar.subtitle ? (
         <ThemedText themeColor="textSecondary" style={styles.name} testID="form-avatar-subtitle">
           {avatar.subtitle}
@@ -43,5 +55,7 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: Spacing.two },
   ring: { borderWidth: BORDER, alignItems: 'center', justifyContent: 'center' },
+  rounded: { width: 160, height: 107, borderRadius: 8, overflow: 'hidden' },
   name: { textAlign: 'center' },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
 });
