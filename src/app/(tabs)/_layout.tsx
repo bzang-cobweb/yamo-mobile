@@ -5,6 +5,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 
+import { useProfileAttention } from '@/features/auth/hooks/useProfileAttention';
 import { useConversationUnreadCount } from '@/features/notification/hooks/useNotifications';
 import { AppTopBar } from '@/features/welcome/components/AppTopBar';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -35,21 +36,28 @@ export default function TabsLayout() {
   const messagesQuery = useConversationUnreadCount();
   const unreadMessages = messagesQuery.data ?? 0;
   const { refetch: refetchMessages } = messagesQuery;
+  // Ce qui l'attend dans le menu de son espace (« Avis à donner ») : un point sur l'onglet à l'icône du logo, où sont ces
+  // liens, redemandé comme celui des messages (décision web 2026-12-09-avis-sans-conversation).
+  const attentionQuery = useProfileAttention();
+  const spaceAttention = attentionQuery.data ?? 0;
+  const { refetch: refetchAttention } = attentionQuery;
 
   useEffect(() => {
     void refetchMessages();
-  }, [pathname, refetchMessages]);
+    void refetchAttention();
+  }, [pathname, refetchMessages, refetchAttention]);
 
   // L'app revenue au premier plan : la pastille aussi.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void refetchMessages();
+        void refetchAttention();
       }
     });
 
     return () => subscription.remove();
-  }, [refetchMessages]);
+  }, [refetchMessages, refetchAttention]);
 
   return (
     <Tabs
@@ -98,16 +106,22 @@ export default function TabsLayout() {
           title: t('tabs.space'),
           // Le titre de la page, sans logo ni pays (décision 2026-12-01-barre-du-haut-par-onglet).
           header: () => <AppTopBar title={t('tabs.space')} />,
-          tabBarAccessibilityLabel: t('tabs.space'),
+          tabBarAccessibilityLabel: spaceAttention > 0 ? `${t('tabs.space')}, ${t('notifications.unread')}` : t('tabs.space'),
           tabBarButtonTestID: 'tab-space',
           tabBarIcon: ({ color, size, focused }) => (
-            <Image
-              testID="tab-space-icon"
-              source={focused ? SPACE_ICON_FOCUSED : SPACE_ICON}
-              tintColor={String(color)}
-              style={{ width: size, height: size }}
-              contentFit="contain"
-            />
+            <View>
+              <Image
+                testID="tab-space-icon"
+                source={focused ? SPACE_ICON_FOCUSED : SPACE_ICON}
+                tintColor={String(color)}
+                style={{ width: size, height: size }}
+                contentFit="contain"
+              />
+              {/* Ce qui l'y attend (« Avis à donner ») : un point, comme celui des messages. */}
+              {spaceAttention > 0 && (
+                <View testID="tab-space-dot" style={[styles.dot, { backgroundColor: theme.primary, borderColor: theme.background }]} />
+              )}
+            </View>
           ),
         }}
       />

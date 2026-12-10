@@ -198,6 +198,8 @@ export type ProfileSubMenu = {
   menu?: ProfileSubMenuAction[] | null;
   footer?: ProfileSubMenuFooter | null;
   data: ProfileMenuItem[];
+  /** Un titre au-dessus de chaque groupe de liens (« Mon espace », décision web 2026-12-10-mon-espace-groupes). */
+  grouped?: boolean;
   /** Ouvert dans un panneau : à la hauteur de son contenu plutôt qu'à la hauteur maximale (décision 2026-12-08-accepter-conflits-en-panneau). */
   fit_content?: boolean;
   /**

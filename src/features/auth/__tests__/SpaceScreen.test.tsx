@@ -69,4 +69,25 @@ describe('SpaceScreen', () => {
 
     expect(screen.getByTestId('space-loading')).toBeTruthy();
   });
+
+  it('servi `grouped` : un titre au-dessus de chaque groupe, une fois ; sans, aucun titre', async () => {
+    const traveler = { key: 'traveler', label: 'Voyageur' };
+    mockMenu = {
+      title: 'Mon espace',
+      grouped: true,
+      data: [
+        { key: 'bookings', label: 'Mes réservations', list: 'offer.bookings', group: traveler },
+        { key: 'favorites', label: 'Mes favoris', list: 'offer.wishlists', group: traveler },
+        { key: 'offers', label: 'Mes offres', list: 'offer.mine', group: { key: 'host', label: 'Hôte' } },
+        { key: 'partners', label: 'Mes partenaires', list: 'partner.mine', group: { key: 'partner', label: 'Partenaires' } },
+      ],
+    };
+    await show();
+
+    expect(screen.getAllByTestId(/^profile-group-/).map((title) => title.props.children)).toEqual(['Voyageur', 'Hôte', 'Partenaires']);
+
+    mockMenu = { ...mockMenu, grouped: false };
+    await show();
+    expect(screen.queryAllByTestId(/^profile-group-/)).toHaveLength(0);
+  });
 });

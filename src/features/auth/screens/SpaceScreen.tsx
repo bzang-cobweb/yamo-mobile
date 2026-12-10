@@ -35,7 +35,7 @@ export function SpaceScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <ScrollView contentContainerStyle={styles.content} testID="space-screen">
-          {menu.data === undefined ? <ActivityIndicator testID="space-loading" /> : <ProfileMenuLinks items={menu.data.data} />}
+          {menu.data === undefined ? <ActivityIndicator testID="space-loading" /> : <ProfileMenuLinks items={menu.data.data} grouped={menu.data.grouped === true} />}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

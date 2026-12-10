@@ -1,7 +1,9 @@
 import type { Href } from 'expo-router';
+import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { setFilterValues } from '@/features/list/utils/filters';
+import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
 import type { ProfileMenuItem } from '../types';
@@ -53,17 +55,28 @@ function sheetFormLink({ form, record }: ProfileMenuItem): string | null {
   return `/profile/${form}${isName(record) ? `?record=${encodeURIComponent(record)}` : ''}`;
 }
 
+/** Les clés des liens qui ouvrent un groupe, dans l'ordre servi. */
+function firstOfGroups(items: ProfileMenuItem[]): Set<string> {
+  return new Set(items.filter((item, index) => item.group !== undefined && item.group.key !== items[index - 1]?.group?.key).map((item) => item.key));
+}
+
 export function ProfileMenuLinks({
   items,
   onOpenSheet,
   onOpenForm,
+  grouped = false,
 }: {
   items: ProfileMenuItem[];
+  /** Un titre au-dessus de chaque groupe servi (« Voyageur », « Hôte », « Partenaires ») : « Mon espace » (décision web 2026-12-10-mon-espace-groupes). */
+  grouped?: boolean;
   /** Ouvrir un sous-menu servi `opens_in: 'sheet'` dans un panneau. */
   onOpenSheet?: (menu: string) => void;
   /** Ouvrir un formulaire servi `opens_in: 'sheet'` dans un panneau, à la hauteur qu'il sert (décision 2026-12-08-bloc-avis-toujours). */
   onOpenForm?: (link: string) => void;
 }) {
+  // Les liens montrés qui ouvrent un groupe : un titre au-dessus quand le groupe change.
+  const groupStarts = grouped ? firstOfGroups(items.filter((item) => menuHref(item) !== null || item.info === true)) : new Set<string>();
+
   return (
     <View style={styles.links}>
       {items.map((item) => {
@@ -73,12 +86,13 @@ export function ProfileMenuLinks({
         if (href === null && item.info !== true) {
           return null;
         }
+        const group = groupStarts.has(item.key) && item.group ? item.group : null;
         // Une liste avec ses filtres déjà choisis (les membres d'un partenaire, décision
         // 2026-12-05-page-partenaire-membres-historique-statistiques) : les filtres d'abord, puis la liste.
         const filter = isName(item.list) && item.filter ? item.filter : null;
         const sheetForm = item.opens_in === 'sheet' && onOpenForm ? sheetFormLink(item) : null;
 
-        return (
+        const link = (
           <ProfileMenuLink
             key={item.key}
             href={href}
@@ -97,6 +111,17 @@ export function ProfileMenuLinks({
             testID={`profile-link-${item.key}`}
           />
         );
+
+        return group === null ? (
+          link
+        ) : (
+          <Fragment key={item.key}>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupTitle} testID={`profile-group-${group.key}`}>
+              {group.label}
+            </ThemedText>
+            {link}
+          </Fragment>
+        );
       })}
     </View>
   );
@@ -104,4 +129,6 @@ export function ProfileMenuLinks({
 
 const styles = StyleSheet.create({
   links: { gap: Spacing.two },
+  // Un peu plus d'air au-dessus d'un titre de groupe que entre deux liens.
+  groupTitle: { marginTop: Spacing.two },
 });

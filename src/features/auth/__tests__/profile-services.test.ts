@@ -60,6 +60,13 @@ describe('services du profil (une méthode par appel)', () => {
     await expect(new ProfileMenuService(client as unknown as ApiClient).list()).resolves.toBe(items);
     expect(client.get).toHaveBeenCalledWith('/v1/auth/me/menu');
   });
+
+  it('ProfileMenuService.attention : GET /v1/auth/me/attention, renvoie le nombre (le point de l’onglet de l’espace)', async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: { count: 2 } }) };
+
+    await expect(new ProfileMenuService(client as unknown as ApiClient).attention()).resolves.toBe(2);
+    expect(client.get).toHaveBeenCalledWith('/v1/auth/me/attention');
+  });
 });
 
 describe('ProfileService.updateLocale', () => {

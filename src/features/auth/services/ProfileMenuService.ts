@@ -15,6 +15,14 @@ export class ProfileMenuService {
   }
 
   /**
+   * `GET /api/v1/auth/me/attention` — ce qui attend le compte dans le menu de son espace (« Avis à donner ») : un point
+   * sur l'onglet à l'icône du logo tant qu'il n'est pas nul (décision web 2026-12-09-avis-sans-conversation).
+   */
+  async attention(): Promise<number> {
+    return (await this.client.get<{ data: { count: number } }>('/v1/auth/me/attention')).data.count;
+  }
+
+  /**
    * `GET /api/v1/auth/me/menu/{menu}` — un sous-menu (« Informations personnelles », « Confidentialité ») : son
    * titre et ses liens (décision 2026-11-27-menu-profil-icones-sous-menus).
    */
