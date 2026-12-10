@@ -18,6 +18,7 @@ import { ERROR_COLOR } from './FieldShell';
 import { FormActions } from './FormActions';
 import { FormAvatarHeader } from './FormAvatarHeader';
 import { FormField } from './FormField';
+import { FormReview } from './FormReview';
 import { CODE_LENGTH } from './fields/CodeField';
 
 type DynamicFormProps = {
@@ -359,6 +360,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           {definition.description}
         </ThemedText>
       ) : null}
+      {/* Un avis à lire, comme une carte (décision web 2026-12-10-avis-lecture-carte). */}
+      {definition.review ? <FormReview review={definition.review} /> : null}
 
       {currentStep && (
         <View style={styles.header}>

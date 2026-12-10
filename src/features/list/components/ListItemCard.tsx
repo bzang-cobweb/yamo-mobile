@@ -177,6 +177,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   ) : (
     itemTitle
   );
+  const offerLine = item.line ? (
+    <ThemedText type="small" themeColor="textSecondary" testID={`${prefix}-line-${item.id}`}>
+      {item.line}
+    </ThemedText>
+  ) : null;
   // Un avis, disposé comme sur la fiche : le prénom, « ★★★★☆ · 18 nov. 2026 », le commentaire (décision
   // 2026-11-25-liste-avis-generique).
   const reviewBody =
@@ -185,6 +190,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               {/* L'auteur comme sur « Messages » : sa photo ou l'icône, son nom, la date dessous (« Avis sur vous », décision
                   web 2026-12-10-avis-auteur-comme-messages) ; sinon le titre seul. */}
               {titleRow}
+              {/* Sous le titre de l'offre, en gris, le titre saisi (décision web 2026-12-10-avis-titre-compose) : sous le
+                  titre ; sous la ligne en gras quand le titre est l'auteur. */}
+              {!inlineAvatar && offerLine}
               {/* Sous le titre, la ligne mise en avant : « Séjour du … au … » (« Vos avis », décision web
                   2026-12-10-vos-avis-carte). */}
               {item.highlight && (
@@ -192,6 +200,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                   {item.highlight}
                 </ThemedText>
               )}
+              {inlineAvatar && offerLine}
               <View style={styles.reviewMeta}>
                 {item.rating && (
                   <View

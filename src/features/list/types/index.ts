@@ -108,6 +108,8 @@ export type ListItem = {
   rating: { average: number; count: number; show_count?: boolean; single_star?: boolean } | null;
   /** Phrase mise en avant, en gras sur sa ligne ; `null` : aucune. */
   highlight: string | null;
+  /** Dans une carte d'avis, une ligne grise sous le titre de l'offre : le titre saisi sous le titre composé (décision web 2026-12-10-avis-titre-compose). */
+  line?: string | null;
   /** Message cité sous le sous-titre (celui d'un membre avec sa demande) ; `null` (ou absent) : aucun. */
   quote?: string | null;
   /**

@@ -181,6 +181,8 @@ export type FormDefinition = {
   closable?: boolean;
   /** Une personne en tête : sa photo ronde ou ses initiales, bordée de vert en ligne, son nom (décision 2026-12-05-membre-formulaire-servi). */
   avatar?: FormAvatar | null;
+  /** Un avis à lire sous l'en-tête, comme une carte d'avis ; absent : aucun (décision web 2026-12-10-avis-lecture-carte). */
+  review?: FormReview | null;
   fields: FormFieldDefinition[];
   /** Étapes, dans l'ordre ; vide (ou absent) pour un formulaire d'un seul tenant. */
   steps?: FormStep[];
@@ -214,6 +216,9 @@ export type FormTarget = { name: string; params: Record<string, string | number 
  * arrondis (la photo d'une offre, décision 2026-12-10-avis-photo-et-regle), ronde sinon.
  */
 export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null; shape?: 'round' | 'rounded' };
+
+/** Un avis à lire : la note (sur 5), la date formatée par le serveur, le texte. */
+export type FormReview = { rating: number; date?: string | null; text?: string | null };
 
 export type FormAction = {
   type: 'link' | 'button';
