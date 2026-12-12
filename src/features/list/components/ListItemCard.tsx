@@ -143,9 +143,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         </View>
       </View>
     ) : null;
-  const unreadFloats = inlineAvatar;
+  // Une photo en tête : ses coins du haut portent le statut, le cœur ou le menu ; le rond va en bas à droite de la photo.
+  const unreadOnPhoto = hasPhoto && !side;
   const messageRow =
-    item.quote || (unreadBadge && !unreadFloats) ? (
+    item.quote ? (
       <View style={styles.messageRow}>
         <View style={styles.messageText}>
           {/* Le message, simplement en italique et en gris, sur une ligne (décisions 2026-11-22-demandes-message-italique et 2026-11-22-demandes-message-gris). */}
@@ -155,7 +156,6 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             </ThemedText>
           )}
         </View>
-        {!unreadFloats && unreadBadge}
       </View>
     ) : null;
   const titleRow = inlineAvatar ? (
@@ -364,6 +364,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     if (fullWidthActions && (item.actions?.length ?? 0) > 0) {
       return true;
     }
+    // La photo à côté du nom (une réservation reçue, un message) : ses boutons sur leur propre ligne, dessous (décision
+    // web 2026-12-12-boutons-sous-les-cartes-avatar).
+    if (inlineAvatar && (item.actions?.length ?? 0) > 0) {
+      return true;
+    }
     // Plus de deux boutons : à côté du texte, ils lui prendraient toute la place ; ils passent dessous (décision
     // 2026-11-29-cartes-boutons-sous-le-texte).
     if ((item.actions?.length ?? 0) > MAX_INLINE_ACTIONS) {
@@ -452,7 +457,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
                 une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} testID={`${prefix}-item-${item.id}`} />
             {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
             {reviewBody ?? (
             <View style={hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
@@ -512,7 +517,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               testID={`${prefix}-item-${item.id}-side-photo`}
             />
           ) : (
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} testID={`${prefix}-item-${item.id}`} />
           )}
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
@@ -568,7 +573,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {countersRow}
         </View>
       )}
-      {unreadFloats && unreadBadge && <View style={styles.floatingUnread}>{unreadBadge}</View>}
+      {/* Le rond vert flotte, plus sur la ligne du message : en haut à droite de la carte ; sur une photo, en bas à droite
+          de la photo (décision web 2026-12-12-non-lus-flottant-partout). */}
+      {unreadBadge && !unreadOnPhoto && <View style={styles.floatingUnread}>{unreadBadge}</View>}
       {menu ? (
         menuEntries.length > 0 && (
           // Un seul bouton, trois petits points verticaux, flottant en haut à droite de la photo sur une pastille

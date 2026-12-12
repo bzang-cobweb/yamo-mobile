@@ -629,6 +629,20 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-quote-9')).toHaveTextContent('Bonjour');
   });
 
+  it('une carte à la photo à côté du nom : son bouton sur sa propre ligne, dessous (décision web 2026-12-12-boutons-sous-les-cartes-avatar)', async () => {
+    const button = (label: string) => ({ label, style: 'primary', confirm: null, submission: null, form: null, link: null });
+    mockList = list([
+      item('9', { edit: null, delete: null, image_layout: 'avatar_inline', initials: '', date_text: 'hier à 18:45', actions: [button('Laisser votre avis')] }),
+      item('10', { edit: null, delete: null, image_layout: 'avatar_inline', initials: '', date_text: 'hier à 18:45' }),
+    ]);
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-9').props.style).flexDirection).toBe('column');
+    expect(screen.getByText('Laisser votre avis')).toBeTruthy();
+    // Sans bouton : rien ne change.
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-10').props.style).flexDirection).toBe('row');
+  });
+
   it('une carte de « Messages » sans photo ni initiales : une icône d\'utilisateur (décision web 2026-12-09-icone-utilisateur)', async () => {
     mockList = list([item('9', { image_layout: 'avatar_inline', initials: '', date_text: 'hier à 18:45' }), item('10', { image_layout: 'avatar_inline', initials: 'AN' })]);
     await renderScreen();
@@ -746,7 +760,17 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(order).toEqual(['Awa Ndiaye', 'Séjour · du 2 au 6 déc.', 'Arrivée vers 18 h.']);
   });
 
-  it('le nombre de notifications non lues en pastille à droite du message (décision 2026-11-22-demandes-pastille-nombre-message)', async () => {
+  it('sur une carte à photo, le rond vert flotte en bas à droite de la photo, hors des coins du statut et du cœur (décision web 2026-12-12-non-lus-flottant-partout)', async () => {
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', tag: { label: 'Terminée', tone: 'neutral', on_image: true }, unread_count: 2 })]);
+    await renderScreen();
+
+    const pill = screen.getByTestId('profile-list-unread-7');
+    expect(pill).toHaveTextContent('2');
+    expect(StyleSheet.flatten(pill.parent?.props.style)).toMatchObject({ position: 'absolute', bottom: expect.any(Number), right: expect.any(Number) });
+    expect(screen.getByTestId('profile-list-item-7-status')).toBeTruthy();
+  });
+
+  it('le nombre de non lus en rond vert, flottant en haut à droite de toute carte (décision web 2026-12-12-non-lus-flottant-partout)', async () => {
     mockList = list([item('7', { title: 'Awa Ndiaye', quote: 'Arrivée vers 18 h.', unread_count: 2 }), item('8', { title: 'Paul Mbia', quote: 'Bonjour' })]);
     await renderScreen();
 
@@ -755,8 +779,9 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(pill.props.accessibilityLabel).toBe('Notifications non lues : 2');
     // Vert franc, chiffre en blanc (décision 2026-11-22-demandes-pastille-vert-franc).
     expect(StyleSheet.flatten(within(pill).getByText('2').props.style).color).toBe('#ffffff');
-    // Sur la ligne du message, à sa droite.
-    expect(StyleSheet.flatten(pill.parent?.props.style)).toMatchObject({ flexDirection: 'row' });
+    // Flottant, hors de la ligne du message, même sur une carte sans photo à côté du nom.
+    expect(StyleSheet.flatten(pill.parent?.props.style)).toMatchObject({ position: 'absolute' });
+    expect(within(screen.getByTestId('profile-list-quote-7').parent?.parent as never).queryByTestId('profile-list-unread-7')).toBeNull();
     expect(screen.queryByTestId('profile-list-unread-8')).toBeNull();
   });
 

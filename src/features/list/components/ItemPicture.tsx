@@ -1,4 +1,5 @@
 import { SymbolView } from 'expo-symbols';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ItemPhoto } from '@/shared/components/ItemPhoto';
@@ -21,6 +22,7 @@ export function ItemPicture({
   tagLeft = false,
   placeholder = false,
   onRemove,
+  badge = null,
   testID,
 }: {
   item: Pick<ListItem, 'image' | 'favorite' | 'image_fit'> & Partial<Pick<ListItem, 'delete'>>;
@@ -30,12 +32,15 @@ export function ItemPicture({
   /** La pastille en haut à gauche (le haut à droite porte le menu de la carte, décision 2026-11-21-menu-en-haut-a-droite). */
   tagLeft?: boolean;
   placeholder?: boolean;
+  /** Le rond vert des non lus, flottant en bas à droite de la photo, le seul coin toujours libre (décision web
+   * 2026-12-12-non-lus-flottant-partout). */
+  badge?: ReactNode;
   testID: string;
 }) {
   // Une croix en haut à droite, à la place du cœur, qui retire l'item aussitôt.
   const cross = item.delete?.on_image && onRemove ? item.delete : null;
 
-  if (!item.favorite && !tag && !cross) {
+  if (!item.favorite && !tag && !cross && !badge) {
     return <ItemPhoto uri={item.image} placeholder={placeholder} contain={item.image_fit === 'contain'} testID={`${testID}-photo`} />;
   }
 
@@ -55,12 +60,14 @@ export function ItemPicture({
         </Pressable>
       )}
       {tag && <StatusTag tag={tag} style={tagLeft || item.favorite ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
+      {badge && <View style={styles.badge}>{badge}</View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { position: 'relative' },
+  badge: { position: 'absolute', bottom: Spacing.two, right: Spacing.two },
   // Une pastille blanche ronde, lisible sur n'importe quelle photo, à la place du cœur.
   cross: {
     position: 'absolute',
