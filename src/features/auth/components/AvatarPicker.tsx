@@ -80,7 +80,9 @@ export function AvatarPicker({ service = profileService, pick = pickAvatar }: Pr
         accessibilityState={{ busy, disabled: busy }}
         disabled={busy}
         onPress={openMenu}>
-        <Avatar user={user} size={SIZE} />
+        {/* Sans photo, l'icône d'utilisateur, plus les initiales, comme la page d'un membre (décision web
+            2026-12-12-profil-icone-utilisateur). */}
+        <Avatar user={{ initials: '', avatar_url: user.avatar_url }} size={SIZE} />
         {busy && (
           <View style={styles.overlay}>
             <ActivityIndicator color="#fff" />

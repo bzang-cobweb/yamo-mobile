@@ -79,10 +79,11 @@ function button(buttons: AlertButton[], text: string): AlertButton {
 }
 
 describe('AvatarPicker', () => {
-  it('affiche les initiales sans photo, et propose seulement de choisir', async () => {
+  it("affiche l'icône d'utilisateur sans photo, et propose seulement de choisir (décision web 2026-12-12-profil-icone-utilisateur)", async () => {
     await renderPicker(jeanne);
 
-    expect(screen.getByTestId('avatar-initials')).toHaveTextContent('JD');
+    expect(screen.getByTestId('avatar-icon')).toBeTruthy();
+    expect(screen.queryByTestId('avatar-initials')).toBeNull();
     const buttons = await openMenu();
     expect(buttons.map((candidate) => candidate.text)).toEqual(['Choisir une photo', 'Annuler']);
   });
