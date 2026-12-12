@@ -770,6 +770,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-item-7-status')).toBeTruthy();
   });
 
+  it('un menu sans entrée ne prend pas le haut à droite de la photo : le rond vert y va (décision web 2026-12-12-mes-offres-non-lus-en-rond)', async () => {
+    mockList = { ...list([item('7', { image: 'https://api.test/storage/7.jpg', edit: null, delete: null, tag: { label: 'Publiée', tone: 'success', on_image: true }, unread_count: 3 })]), menu: true };
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-item-7-status').props.style)).toMatchObject({ left: expect.any(Number) });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-unread-7').parent?.props.style)).toMatchObject({ position: 'absolute', top: expect.any(Number), right: expect.any(Number) });
+  });
+
   it('le statut servi à gauche de la photo : le rond vert prend le haut à droite (décision web 2026-12-12-statut-a-gauche-non-lus-a-droite)', async () => {
     mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', tag: { label: 'Terminée', tone: 'neutral', on_image: true, position: 'left' }, unread_count: 1 })]);
     await renderScreen();

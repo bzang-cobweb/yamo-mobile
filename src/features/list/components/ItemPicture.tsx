@@ -23,6 +23,7 @@ export function ItemPicture({
   placeholder = false,
   onRemove,
   badge = null,
+  menuTopRight = tagLeft,
   testID,
 }: {
   item: Pick<ListItem, 'image' | 'favorite' | 'image_fit'> & Partial<Pick<ListItem, 'delete'>>;
@@ -35,13 +36,16 @@ export function ItemPicture({
   /** Le rond vert des non lus, flottant en haut à droite de la photo si ce coin est libre, sinon en bas à droite (décisions
    * web 2026-12-12-non-lus-flottant-partout et 2026-12-12-statut-a-gauche-non-lus-a-droite). */
   badge?: ReactNode;
+  /** Le menu de la carte occupe le haut à droite ; par défaut, avec `tagLeft` (une carte à menu sans entrée ne l'occupe pas). */
+  menuTopRight?: boolean;
   testID: string;
 }) {
   // Une croix en haut à droite, à la place du cœur, qui retire l'item aussitôt.
   const cross = item.delete?.on_image && onRemove ? item.delete : null;
 
-  // Le haut à droite : le cœur, la croix, le menu de la carte (`tagLeft`) ou le statut (sauf servi à gauche).
-  const topRightFree = !item.favorite && !cross && !tagLeft && (!tag || tag.position === 'left');
+  // Le haut à droite : le cœur, la croix, le menu de la carte ou le statut (sauf à gauche).
+  const tagOnLeft = tagLeft || Boolean(item.favorite) || tag?.position === 'left';
+  const topRightFree = !item.favorite && !cross && !menuTopRight && (!tag || tagOnLeft);
 
   if (!item.favorite && !tag && !cross && !badge) {
     return <ItemPhoto uri={item.image} placeholder={placeholder} contain={item.image_fit === 'contain'} testID={`${testID}-photo`} />;
@@ -62,7 +66,7 @@ export function ItemPicture({
           <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} tintColor="#000000" />
         </Pressable>
       )}
-      {tag && <StatusTag tag={tag} style={tagLeft || item.favorite || tag.position === 'left' ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
+      {tag && <StatusTag tag={tag} style={tagOnLeft ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
       {/* Le rond vert en haut à droite quand ce coin est libre (ni cœur, ni croix, ni menu, ni statut) ; sinon en bas à
           droite (décision web 2026-12-12-statut-a-gauche-non-lus-a-droite). */}
       {badge && <View style={topRightFree ? styles.badgeTop : styles.badge}>{badge}</View>}

@@ -457,7 +457,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
                 une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
             {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
             {reviewBody ?? (
             <View style={hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
@@ -517,7 +517,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               testID={`${prefix}-item-${item.id}-side-photo`}
             />
           ) : (
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
           )}
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
