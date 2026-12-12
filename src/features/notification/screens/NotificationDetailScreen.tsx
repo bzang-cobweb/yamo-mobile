@@ -20,6 +20,7 @@ import { BackStackProvider } from '@/shared/navigation/BackStack';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
+import { MemberSheet, memberIdOf } from '@/features/offer/components/MemberSheet';
 
 import { DetailBoxes } from '../components/DetailBoxes';
 import { NotificationConversation } from '../components/NotificationConversation';
@@ -77,8 +78,15 @@ export function NotificationDetailScreen({ id }: { id: string }) {
     follow.current = true;
   }
 
+  // La page d'un membre (un nom dans le fil, le client ou l'hôte d'« Info ») : dans un panneau, sans ses biens (décision
+  // web 2026-12-12-profil-en-panneau-fil).
+  const [memberSheet, setMemberSheet] = useState<{ id: string } | null>(null);
+
   function go(link: string) {
-    if (APP_LINK.test(link)) {
+    const member = memberIdOf(link);
+    if (member !== null) {
+      setMemberSheet({ id: member });
+    } else if (APP_LINK.test(link)) {
       router.push(link as Href);
     }
   }
@@ -367,6 +375,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
             </BottomSheet>
           )}
           {/* Envoyé : le panneau se ferme, le message s'affiche, la demande est relue (ses dates, son statut). */}
+          <MemberSheet member={memberSheet} onClose={() => setMemberSheet(null)} />
           <FormSheet
             link={form}
             // À la hauteur que sert le formulaire (« Répondre » : un message), jusqu'à la taille maximale (décisions

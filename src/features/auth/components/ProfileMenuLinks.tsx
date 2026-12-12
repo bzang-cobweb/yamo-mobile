@@ -1,8 +1,9 @@
 import type { Href } from 'expo-router';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { setFilterValues } from '@/features/list/utils/filters';
+import { MemberSheet, memberIdOf } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
@@ -74,6 +75,9 @@ export function ProfileMenuLinks({
   /** Ouvrir un formulaire servi `opens_in: 'sheet'` dans un panneau, à la hauteur qu'il sert (décision 2026-12-08-bloc-avis-toujours). */
   onOpenForm?: (link: string) => void;
 }) {
+  // La page d'un membre ouverte dans un panneau (`/members/{id}` marqué `opens_in: 'sheet'`, décision web
+  // 2026-12-12-profil-en-panneau).
+  const [memberSheet, setMemberSheet] = useState<{ id: string; title: string } | null>(null);
   // Les liens montrés qui ouvrent un groupe : un titre au-dessus quand le groupe change.
   const groupStarts = grouped ? firstOfGroups(items.filter((item) => menuHref(item) !== null || item.info === true)) : new Set<string>();
 
@@ -99,7 +103,9 @@ export function ProfileMenuLinks({
             onBeforeOpen={filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined}
             // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
             onOpen={
-              sheetForm !== null && onOpenForm
+              item.opens_in === 'sheet' && memberIdOf(item.link) !== null
+                ? () => setMemberSheet({ id: memberIdOf(item.link) as string, title: item.label })
+                : sheetForm !== null && onOpenForm
                 ? () => onOpenForm(sheetForm)
                 : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
                   ? () => onOpenSheet(item.menu as string)
@@ -123,6 +129,7 @@ export function ProfileMenuLinks({
           </Fragment>
         );
       })}
+      <MemberSheet member={memberSheet} onClose={() => setMemberSheet(null)} />
     </View>
   );
 }

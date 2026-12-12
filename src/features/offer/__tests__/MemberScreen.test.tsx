@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
+import { MemberSheet, memberIdOf } from '../components/MemberSheet';
 import { MemberScreen } from '../screens/MemberScreen';
 import { offerService } from '../services/OfferService';
 
@@ -14,7 +15,7 @@ jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), ca
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
-  return { SafeAreaView: View };
+  return { SafeAreaView: View, SafeAreaProvider: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
 });
 
 async function show() {
@@ -49,7 +50,9 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
     expect(member).toHaveBeenCalledWith('37');
     expect(screen.getByText('Profil')).toBeTruthy();
-    expect(screen.getByTestId('avatar-initials')).toHaveTextContent('PE');
+    // Sans photo, l'icône d'utilisateur, plus les initiales (décision web 2026-12-12-profil-en-panneau).
+    expect(screen.getByTestId('avatar-icon')).toBeTruthy();
+    expect(screen.queryByTestId('avatar-initials')).toBeNull();
     expect(screen.getByText('Membre depuis mars 2026')).toBeTruthy();
     expect(screen.getByTestId('member-description')).toHaveTextContent('Réalisateur de clips.');
     expect(screen.getByTestId('member-fact-Séjours')).toHaveTextContent('Séjours2');
@@ -94,5 +97,37 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     await show();
 
     expect(await screen.findByTestId('member-error')).toBeTruthy();
+  });
+
+  it('dans un panneau : le même profil, sans ses biens (décision web 2026-12-12-profil-en-panneau)', async () => {
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: 'Profil',
+      name: 'Paul Etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [{ label: 'Séjours', value: '2' }],
+      offers: { title: 'Ses biens', link: null, items: [{ id: '5', title: 'Studio', subtitle: null, image: null, rating: null, highlight: null, edit: null, delete: null, link: '/offers/5' }] },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <MemberSheet member={{ id: '37', title: 'Hôte' }} onClose={jest.fn()} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
+    // Titré du nom du lien qui l'ouvre.
+    expect(screen.getByTestId('member-sheet-heading')).toHaveTextContent('Hôte');
+    expect(screen.getByTestId('member-fact-Séjours')).toBeTruthy();
+    expect(screen.getByTestId('avatar-icon')).toBeTruthy();
+    expect(screen.queryByTestId('member-offers')).toBeNull();
+  });
+
+  it('un lien de membre se reconnaît à son chemin', () => {
+    expect([memberIdOf('/members/37'), memberIdOf('/members/37/offers'), memberIdOf('/offers/5'), memberIdOf(null)]).toEqual(['37', null, null, null]);
   });
 });

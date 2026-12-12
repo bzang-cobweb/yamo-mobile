@@ -13,6 +13,7 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
 import { OfferCarousel } from '../components/OfferCarousel';
+import type { MemberProfile } from '../types';
 import { useMember } from '../hooks/useMember';
 
 /**
@@ -26,13 +27,8 @@ import { useMember } from '../hooks/useMember';
  */
 export function MemberScreen({ id }: { id: string }) {
   const { t } = useI18n();
-  const theme = useTheme();
   const query = useMember(id);
   const member = query.data;
-  const { width } = useWindowDimensions();
-  // Deux cartes à l'écran, comme l'accueil (décision 2026-11-23-accueil-fleche-deux-cartes).
-  const cardWidth = (Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four - Spacing.two) / 2;
-
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -53,35 +49,55 @@ export function MemberScreen({ id }: { id: string }) {
             </View>
           ) : (
             <ScrollView contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }]}>
-              <View style={styles.identity}>
-                <Avatar user={{ initials: member.initials, avatar_url: member.photo }} size={96} />
-                <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered} testID="member-name">
-                  {member.name}
-                </ThemedText>
-                <ThemedText themeColor="textSecondary" style={styles.centered} testID="member-since">
-                  {member.since}
-                </ThemedText>
-              </View>
-              {member.description && <ThemedText testID="member-description">{member.description}</ThemedText>}
-              <View style={[styles.facts, { borderColor: theme.backgroundSelected }]}>
-                {member.facts.map((fact) => (
-                  <View key={fact.label} style={styles.fact} testID={`member-fact-${fact.label}`}>
-                    <ThemedText themeColor="textSecondary">{fact.label}</ThemedText>
-                    <ThemedText type="smallBold">{fact.value}</ThemedText>
-                  </View>
-                ))}
-              </View>
-              {member.offers && member.offers.items.length > 0 && (
-                // Le carrousel va jusqu'aux bords de l'écran : sa propre marge, comme l'accueil.
-                <View style={styles.offers}>
-                  <OfferCarousel title={member.offers.title} link={member.offers.link} items={member.offers.items} cardWidth={cardWidth} testID="member-offers" />
-                </View>
-              )}
+              <MemberProfileView member={member} withOffers />
             </ScrollView>
           )}
         </BackStackProvider>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+/**
+ * Le profil d'un membre, le même sur sa page et dans un panneau (décision web 2026-12-12-profil-en-panneau) : sa photo,
+ * sinon l'icône d'utilisateur, son nom, sa présentation, ses informations ; ses biens seulement avec `withOffers`.
+ */
+export function MemberProfileView({ member, withOffers = false }: { member: MemberProfile; withOffers?: boolean }) {
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+  // Deux cartes à l'écran, comme l'accueil (décision 2026-11-23-accueil-fleche-deux-cartes).
+  const cardWidth = (Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four - Spacing.two) / 2;
+
+  return (
+    <>
+      <View style={styles.identity}>
+        {/* Sans photo, l'icône d'utilisateur, plus ses initiales (décision web 2026-12-12-profil-en-panneau). */}
+        <Avatar user={{ initials: '', avatar_url: member.photo }} size={96} />
+        <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered} testID="member-name">
+          {member.name}
+        </ThemedText>
+        {member.since && (
+          <ThemedText themeColor="textSecondary" style={styles.centered} testID="member-since">
+            {member.since}
+          </ThemedText>
+        )}
+      </View>
+      {member.description && <ThemedText testID="member-description">{member.description}</ThemedText>}
+      <View style={[styles.facts, { borderColor: theme.backgroundSelected }]}>
+        {member.facts.map((fact) => (
+          <View key={fact.label} style={styles.fact} testID={`member-fact-${fact.label}`}>
+            <ThemedText themeColor="textSecondary">{fact.label}</ThemedText>
+            <ThemedText type="smallBold">{fact.value}</ThemedText>
+          </View>
+        ))}
+      </View>
+      {withOffers && member.offers && member.offers.items.length > 0 && (
+        // Le carrousel va jusqu'aux bords de l'écran : sa propre marge, comme l'accueil.
+        <View style={styles.offers}>
+          <OfferCarousel title={member.offers.title} link={member.offers.link} items={member.offers.items} cardWidth={cardWidth} testID="member-offers" />
+        </View>
+      )}
+    </>
   );
 }
 

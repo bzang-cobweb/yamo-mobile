@@ -12,6 +12,8 @@ import { partnerService } from '@/features/partner/services/PartnerService';
 import { notificationService } from '../services/NotificationService';
 import type { AppNotification } from '../types';
 
+import { offerService } from '@/features/offer/services/OfferService';
+
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 // L'icône, rendue comme une vue qui garde son nom et son testID.
 jest.mock('expo-symbols', () => {
@@ -172,10 +174,17 @@ describe('NotificationDetailScreen', () => {
     // Le nom ouvre la page du membre.
     // Le lien sur le nom seul (décision 2026-11-22-liens-sur-le-texte).
     expect(StyleSheet.flatten(screen.getByTestId('notification-history-0-actor').props.style)).toMatchObject({ alignSelf: 'flex-start' });
+    // Dans un panneau, sans ses biens (décision web 2026-12-12-profil-en-panneau-fil).
+    const member = jest.spyOn(offerService, 'member').mockResolvedValue({ title: 'Profil', name: 'Membre', initials: 'ME', photo: null, since: '', description: null, facts: [], offers: null });
     await fireEvent.press(screen.getByTestId('notification-history-0-actor'));
-    expect(router.push).toHaveBeenLastCalledWith('/members/37');
+    expect(await screen.findByTestId('member-sheet')).toBeTruthy();
+    expect(member).toHaveBeenLastCalledWith('37');
+    expect(router.push).not.toHaveBeenCalledWith('/members/37');
+    await fireEvent.press(screen.getByTestId('member-sheet-close'));
     await fireEvent.press(screen.getByTestId('notification-history-1-actor'));
-    expect(router.push).toHaveBeenLastCalledWith('/members/4');
+    await screen.findByTestId('member-sheet');
+    expect(member).toHaveBeenLastCalledWith('4');
+    await fireEvent.press(screen.getByTestId('member-sheet-close'));
     // Les autres : leur photo en petit (ici leurs initiales), leur nom et la date dessous ; le lecteur : ni photo ni nom,
     // sa date et ses coches en bas (décisions 2026-12-09-fil-entete-auteur et 2026-12-09-fil-date-sur-les-siens).
     expect(screen.getByTestId('notification-history-0-avatar')).toHaveTextContent('ME');
@@ -256,8 +265,9 @@ describe('NotificationDetailScreen', () => {
     // Le nom de l'autre partie ouvre sa page.
     await fireEvent.press(screen.getByTestId('notification-detail-menu-toggle'));
     await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
+    jest.spyOn(offerService, 'member').mockResolvedValue({ title: 'Profil', name: 'Léa Membre', initials: 'LM', photo: null, since: '', description: null, facts: [], offers: null });
     await fireEvent.press(screen.getByTestId('notification-detail-info-line-member-value'));
-    expect(router.push).toHaveBeenLastCalledWith('/members/5');
+    expect(await screen.findByTestId('member-sheet')).toBeTruthy();
   });
 
   it('le menu ⋮ servi par le serveur : un lien ouvre son écran, une entrée inconnue est ignorée ; sans entrée, pas de menu (décision 2026-11-27-menu-notification-serveur)', async () => {
@@ -381,8 +391,9 @@ describe('NotificationDetailScreen', () => {
     expect(screen.getByTestId('notification-detail-lines-line-slogan-value')).toHaveTextContent('« En une journée. » → « En une journée, sans casse. »');
     expect(screen.getByTestId('notification-detail-lines-line-website-label')).toHaveTextContent('Lien\u00a0:');
     // Un lien ferme le panneau puis ouvre son écran.
+    jest.spyOn(offerService, 'member').mockResolvedValue({ title: 'Profil', name: 'Admin', initials: 'AD', photo: null, since: '', description: null, facts: [], offers: null });
     await fireEvent.press(screen.getByTestId('notification-detail-lines-line-changed_by-value'));
-    expect(router.push).toHaveBeenLastCalledWith('/members/7');
+    expect(await screen.findByTestId('member-sheet')).toBeTruthy();
     expect(screen.queryByTestId('notification-detail-lines-line-slogan')).toBeNull();
 
     // « Info » : l'en-tête, sans ces lignes.
