@@ -8,7 +8,7 @@ import { Spacing } from '@/shared/theme/theme';
  * Une pastille de statut servie par l'API : son texte, son ton, et `on_image` quand elle va sur la
  * photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur).
  */
-export type StatusTagValue = { label: string; tone: string; on_image?: boolean };
+export type StatusTagValue = { label: string; tone: string; on_image?: boolean; position?: 'right' | 'left' | string };
 
 /** Les couleurs des pastilles de statut : en attente orange, acceptée verte, refusée rouge, sinon gris. */
 export const TONE_COLORS: Record<string, string> = {

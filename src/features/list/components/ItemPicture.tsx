@@ -32,13 +32,16 @@ export function ItemPicture({
   /** La pastille en haut à gauche (le haut à droite porte le menu de la carte, décision 2026-11-21-menu-en-haut-a-droite). */
   tagLeft?: boolean;
   placeholder?: boolean;
-  /** Le rond vert des non lus, flottant en bas à droite de la photo, le seul coin toujours libre (décision web
-   * 2026-12-12-non-lus-flottant-partout). */
+  /** Le rond vert des non lus, flottant en haut à droite de la photo si ce coin est libre, sinon en bas à droite (décisions
+   * web 2026-12-12-non-lus-flottant-partout et 2026-12-12-statut-a-gauche-non-lus-a-droite). */
   badge?: ReactNode;
   testID: string;
 }) {
   // Une croix en haut à droite, à la place du cœur, qui retire l'item aussitôt.
   const cross = item.delete?.on_image && onRemove ? item.delete : null;
+
+  // Le haut à droite : le cœur, la croix, le menu de la carte (`tagLeft`) ou le statut (sauf servi à gauche).
+  const topRightFree = !item.favorite && !cross && !tagLeft && (!tag || tag.position === 'left');
 
   if (!item.favorite && !tag && !cross && !badge) {
     return <ItemPhoto uri={item.image} placeholder={placeholder} contain={item.image_fit === 'contain'} testID={`${testID}-photo`} />;
@@ -59,8 +62,10 @@ export function ItemPicture({
           <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} tintColor="#000000" />
         </Pressable>
       )}
-      {tag && <StatusTag tag={tag} style={tagLeft || item.favorite ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
-      {badge && <View style={styles.badge}>{badge}</View>}
+      {tag && <StatusTag tag={tag} style={tagLeft || item.favorite || tag.position === 'left' ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
+      {/* Le rond vert en haut à droite quand ce coin est libre (ni cœur, ni croix, ni menu, ni statut) ; sinon en bas à
+          droite (décision web 2026-12-12-statut-a-gauche-non-lus-a-droite). */}
+      {badge && <View style={topRightFree ? styles.badgeTop : styles.badge}>{badge}</View>}
     </View>
   );
 }
@@ -68,6 +73,7 @@ export function ItemPicture({
 const styles = StyleSheet.create({
   wrap: { position: 'relative' },
   badge: { position: 'absolute', bottom: Spacing.two, right: Spacing.two },
+  badgeTop: { position: 'absolute', top: Spacing.two, right: Spacing.two },
   // Une pastille blanche ronde, lisible sur n'importe quelle photo, à la place du cœur.
   cross: {
     position: 'absolute',

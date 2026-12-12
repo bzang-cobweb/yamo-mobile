@@ -770,6 +770,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-item-7-status')).toBeTruthy();
   });
 
+  it('le statut servi à gauche de la photo : le rond vert prend le haut à droite (décision web 2026-12-12-statut-a-gauche-non-lus-a-droite)', async () => {
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', tag: { label: 'Terminée', tone: 'neutral', on_image: true, position: 'left' }, unread_count: 1 })]);
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-item-7-status').props.style)).toMatchObject({ position: 'absolute', left: expect.any(Number) });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-unread-7').parent?.props.style)).toMatchObject({ position: 'absolute', top: expect.any(Number), right: expect.any(Number) });
+  });
+
   it('le nombre de non lus en rond vert, flottant en haut à droite de toute carte (décision web 2026-12-12-non-lus-flottant-partout)', async () => {
     mockList = list([item('7', { title: 'Awa Ndiaye', quote: 'Arrivée vers 18 h.', unread_count: 2 }), item('8', { title: 'Paul Mbia', quote: 'Bonjour' })]);
     await renderScreen();
