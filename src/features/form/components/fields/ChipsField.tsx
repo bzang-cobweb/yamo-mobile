@@ -4,7 +4,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
-import type { FieldProps } from '../../types';
+import type { FieldProps, FormFieldDefinition } from '../../types';
 import { FieldShell } from '../FieldShell';
 
 /**
@@ -15,8 +15,6 @@ import { FieldShell } from '../FieldShell';
  * 2026-11-26-puces-nombre-choisi).
  */
 export function ChipsField({ field, value, onChange, error, disabled }: FieldProps<string[]>) {
-  const theme = useTheme();
-
   function toggle(option: string) {
     onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option]);
   }
@@ -25,37 +23,62 @@ export function ChipsField({ field, value, onChange, error, disabled }: FieldPro
 
   return (
     <FieldShell field={labelled} error={error}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.row}
-        accessibilityLabel={field.label ?? field.name}
-        testID={`field-${field.name}-chips`}>
-        {field.options.map((option) => {
-          const selected = value.includes(option.value);
-
-          return (
-            <Pressable
-              key={option.value}
-              testID={`field-${field.name}-option-${option.value}`}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: selected, disabled }}
-              disabled={disabled}
-              onPress={() => toggle(option.value)}
-              style={[
-                styles.chip,
-                { borderColor: selected ? theme.text : theme.backgroundSelected },
-                selected && { backgroundColor: theme.text },
-              ]}>
-              <ThemedText type="small" style={selected ? { color: theme.background } : undefined}>
-                {option.label}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <ChipRow field={field} isSelected={(option) => value.includes(option)} onPress={toggle} disabled={disabled} role="checkbox" />
     </FieldShell>
+  );
+}
+
+/**
+ * La rangée de puces qui défile, commune aux choix multiples et aux boutons radio en puces (`display: chips`,
+ * décision 2026-12-12-radios-en-puces).
+ */
+export function ChipRow({
+  field,
+  isSelected,
+  onPress,
+  disabled,
+  role,
+}: {
+  field: FormFieldDefinition;
+  isSelected: (option: string) => boolean;
+  onPress: (option: string) => void;
+  disabled?: boolean;
+  role: 'checkbox' | 'radio';
+}) {
+  const theme = useTheme();
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.row}
+      accessibilityRole={role === 'radio' ? 'radiogroup' : undefined}
+      accessibilityLabel={field.label ?? field.name}
+      testID={`field-${field.name}-chips`}>
+      {field.options.map((option) => {
+        const selected = isSelected(option.value);
+
+        return (
+          <Pressable
+            key={option.value}
+            testID={`field-${field.name}-option-${option.value}`}
+            accessibilityRole={role}
+            accessibilityState={{ checked: selected, disabled }}
+            disabled={disabled}
+            onPress={() => onPress(option.value)}
+            style={[
+              styles.chip,
+              { borderColor: selected ? theme.text : theme.backgroundSelected },
+              selected && { backgroundColor: theme.text },
+            ]}>
+            <ThemedText type="small" style={selected ? { color: theme.background } : undefined}>
+              {option.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 

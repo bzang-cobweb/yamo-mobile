@@ -79,3 +79,46 @@ describe('ChipsField (type « chips », décision 2026-11-26-filtres-en-puces)',
     expect(screen.getByTestId('field-feature_flags-option-1').props.accessibilityState).toMatchObject({ checked: true });
   });
 });
+
+// Boutons radio en puces (`display: chips`, décision 2026-12-12-radios-en-puces) : le « Concerne » des messages.
+describe('RadioField en puces', () => {
+  function radio(required = false): FormFieldDefinition {
+    return { ...field(), name: 'about', type: 'radio', label: 'Concerne', display: 'chips', required };
+  }
+
+  async function showRadio(value: string, required = false) {
+    const onChange = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FormField field={radio(required)} value={value} onChange={onChange} />
+      </I18nContext.Provider>,
+    );
+
+    return onChange;
+  }
+
+  it('une rangée de puces, la choisie seule cochée, sans nombre après le libellé', async () => {
+    await showRadio('2');
+
+    expect(screen.getByTestId('field-about-chips')).toBeTruthy();
+    expect(screen.getByTestId('field-about-option-2').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('field-about-option-1').props.accessibilityState).toMatchObject({ checked: false });
+    expect(screen.queryByText('Concerne (1)')).toBeNull();
+  });
+
+  it('toucher une autre puce déplace le choix ; toucher la choisie la retire', async () => {
+    const onChange = await showRadio('2');
+
+    await fireEvent.press(screen.getByTestId('field-about-option-1'));
+    expect(onChange).toHaveBeenLastCalledWith('1');
+    await fireEvent.press(screen.getByTestId('field-about-option-2'));
+    expect(onChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('obligatoire : la puce choisie reste choisie', async () => {
+    const onChange = await showRadio('2', true);
+
+    await fireEvent.press(screen.getByTestId('field-about-option-2'));
+    expect(onChange).toHaveBeenLastCalledWith('2');
+  });
+});

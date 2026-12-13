@@ -7,6 +7,7 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FieldProps } from '../../types';
 import { FieldShell } from '../FieldShell';
 import { CHECKBOX_GROUP_MAX_HEIGHT } from './CheckboxGroupField';
+import { ChipRow } from './ChipsField';
 
 /**
  * Boutons radio : une option parmi toutes, toutes visibles. `display: cards` (servi par l'API) : une carte par option,
@@ -17,6 +18,22 @@ import { CHECKBOX_GROUP_MAX_HEIGHT } from './CheckboxGroupField';
 export function RadioField({ field, value, onChange, error, disabled }: FieldProps<string>) {
   const theme = useTheme();
   const cards = field.display === 'cards';
+
+  // En puces qui défilent, comme les choix multiples, une seule choisie (décision 2026-12-12-radios-en-puces).
+  if (field.display === 'chips') {
+    return (
+      <FieldShell field={field} error={error}>
+        <ChipRow
+          field={field}
+          role="radio"
+          isSelected={(option) => option === value}
+          // Facultatif : un second toucher sur la puce choisie la retire (décision 2026-11-21-choix-facultatif-effacable).
+          onPress={(option) => onChange(option === value && !field.required ? '' : option)}
+          disabled={disabled}
+        />
+      </FieldShell>
+    );
+  }
 
   const group = (
     <View accessibilityRole="radiogroup" accessibilityLabel={field.label ?? field.name} style={cards ? styles.cards : styles.group}>
