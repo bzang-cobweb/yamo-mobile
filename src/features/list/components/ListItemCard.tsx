@@ -261,7 +261,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Le statut à droite du titre, centré en hauteur, quand l'API le demande, sur une carte sans photo (décision
   // 2026-12-07-calendrier-statut-a-droite).
   const tagRight = item.tag?.position === 'right' && !tagOnImage && !hasPhoto && !side ? item.tag : null;
-  const plainTag = item.tag && !tagOnImage && !tagRight ? item.tag : null;
+  // Le statut flottant en haut à droite de la carte, quand l'API le demande (la pastille « Administrateur » d'un membre,
+  // décision web 2026-12-13-pastille-en-haut-a-droite).
+  const tagFloating = item.tag?.position === 'top_right' && !tagOnImage ? item.tag : null;
+  const plainTag = item.tag && !tagOnImage && !tagRight && !tagFloating ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
@@ -576,6 +579,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       {/* Le rond vert flotte, plus sur la ligne du message : en haut à droite de la carte ; sur une photo, en bas à droite
           de la photo (décision web 2026-12-12-non-lus-flottant-partout). */}
       {unreadBadge && !unreadOnPhoto && <View style={styles.floatingUnread}>{unreadBadge}</View>}
+      {tagFloating && (
+        <View style={styles.floatingUnread}>
+          <StatusTag tag={tagFloating} testID={`${prefix}-tag-${item.id}`} />
+        </View>
+      )}
       {menu ? (
         menuEntries.length > 0 && (
           // Un seul bouton, trois petits points verticaux, flottant en haut à droite de la photo sur une pastille
