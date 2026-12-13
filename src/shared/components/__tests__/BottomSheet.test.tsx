@@ -14,11 +14,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
 
-async function show(props: { fitContent?: boolean; closable?: boolean; onClose?: () => void } = {}) {
+async function show(props: { fitContent?: boolean; closable?: boolean; onClose?: () => void; title?: string } = {}) {
   const onClose = props.onClose ?? jest.fn();
   await render(
     <I18nContext.Provider value={TEST_I18N}>
-      <BottomSheet visible title="Filtres" onClose={onClose} fitContent={props.fitContent} closable={props.closable} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
+      <BottomSheet visible title={props.title ?? 'Filtres'} onClose={onClose} fitContent={props.fitContent} closable={props.closable} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
         <Text testID="body">Contenu</Text>
       </BottomSheet>
     </I18nContext.Provider>,
@@ -28,6 +28,14 @@ async function show(props: { fitContent?: boolean; closable?: boolean; onClose?:
 }
 
 describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
+  it('avec un titre, une bordure sous la barre ; sans titre, aucune (décision web 2026-12-13-panneau-sans-titre)', async () => {
+    await show();
+    expect(StyleSheet.flatten(screen.getByTestId('sheet-header').props.style).borderBottomWidth).toBe(1);
+    await show({ title: '' });
+    expect(StyleSheet.flatten(screen.getAllByTestId('sheet-header').at(-1)?.props.style).borderBottomWidth).toBe(0);
+  });
+
+
   it('par défaut, à sa taille maximale : toute la fenêtre sous une bande en haut, le contenu remplit la place', async () => {
     await show();
 

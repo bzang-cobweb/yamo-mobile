@@ -120,7 +120,8 @@ function Sheet({ visible, title = '', onBack, onClose, children, fitContent = fa
           style={[styles.sheet, column && styles.column, fitContent ? styles.sheetFit : styles.sheetFill, { paddingBottom: insets.bottom }]}
           onStartShouldSetResponder={keepTouches ? () => true : undefined}
           testID={testID}>
-          <View style={[styles.header, { borderBottomColor: theme.backgroundSelected }]} testID={`${testID}-header`}>
+          {/* Sans titre, pas de bordure sous la barre : seule la croix reste (décision web 2026-12-13-panneau-sans-titre). */}
+          <View style={[styles.header, title === '' ? styles.headerBare : { borderBottomColor: theme.backgroundSelected }]} testID={`${testID}-header`}>
             {onBack && (
               <Pressable testID={`${testID}-back`} accessibilityRole="button" accessibilityLabel={t('nav.back')} hitSlop={Spacing.two} onPress={onBack}>
                 <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={theme.text} size={20} />
@@ -171,6 +172,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three,
     borderBottomWidth: 1,
   },
+  headerBare: { borderBottomWidth: 0, paddingBottom: 0 },
   title: { flex: 1 },
   // Taille maximale : le contenu remplit la place.
   fill: { flex: 1 },
