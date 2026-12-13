@@ -1,3 +1,4 @@
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -23,7 +24,27 @@ export function ItemActionButtons({ actions, testID, onPress, fullWidth = false 
 
   return (
     <View style={fullWidth ? styles.column : styles.actions} testID={`${testID}-buttons`}>
-      {actions.map((action) => (
+      {actions.map((action) => {
+        // Une icône servie : l'icône seule, rouge si `destructive`, son libellé lu par l'accessibilité (décision web
+        // 2026-12-13-annuler-invitation-sur-la-carte).
+        if (action.icon) {
+          const color = action.style === 'destructive' ? ERROR_COLOR : theme.primary;
+
+          return (
+            <Pressable
+              key={action.label}
+              testID={`${testID}-${action.style}`}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              hitSlop={Spacing.two}
+              onPress={() => onPress(action)}
+              style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+              <SymbolView name={{ ios: action.icon.ios as SFSymbol, android: action.icon.android as never, web: action.icon.android as never }} tintColor={color} size={24} />
+            </Pressable>
+          );
+        }
+
+        return (
         <Pressable
           key={action.label}
           testID={`${testID}-${action.style}`}
@@ -39,7 +60,8 @@ export function ItemActionButtons({ actions, testID, onPress, fullWidth = false 
             {action.label}
           </ThemedText>
         </Pressable>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -53,5 +75,6 @@ const styles = StyleSheet.create({
   // Le premier (« Accepter ») à droite (décision 2026-11-22-calendrier-premier-bouton-a-droite).
   column: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.three },
   full: { flexGrow: 1, flexBasis: '40%', alignItems: 'center' },
+  link: { padding: Spacing.one },
   pressed: { opacity: 0.6 },
 });

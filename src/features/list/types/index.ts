@@ -61,6 +61,9 @@ export type ListItemAction = {
    * des cartes du calendrier, décision 2026-12-07-calendrier-boutons-en-panneau) ; sinon, sa page.
    */
   opens_in?: 'sheet' | 'page' | string | null;
+  /** Une icône servie : l'action est cette icône seule (rouge si `destructive`, son libellé pour l'accessibilité), plus un
+   *  bouton bordé (décision web 2026-12-13-annuler-invitation-sur-la-carte). */
+  icon?: { ios: string; android: string } | null;
 };
 
 /** Un compteur sur la carte (« 2 demandes en attente ») qui ouvre `list` (ou l'écran `link`) avec ces filtres. */
@@ -182,10 +185,14 @@ export type ListDefinition = {
   /** Texte affiché quand la liste est vide. */
   empty: string | null;
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */
-  create: { label: string; form: string } | null;
+  /** `record` : son formulaire lié à cet enregistrement, ouvert en panneau ; `icon` avant le libellé (« Inviter un membre »,
+   *  décision web 2026-12-14-inviter-sous-la-recherche). */
+  create: { label: string; form: string; record?: string | null; icon?: { ios: string; android: string } | null } | null;
   /** À la place du lien de création, sous la recherche : un lien qui ouvre un écran de l'app (« 1 invitation en attente »,
    * décision 2026-12-05-lien-sous-la-recherche) ; absent : aucun. */
-  top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number } | null;
+  /** `list` et `filter` : une liste ouverte avec ses filtres déjà choisis (les invitations d'un partenaire, décision web
+   *  2026-12-13-membres-invitations-en-attente). */
+  top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number; list?: string | null; filter?: Record<string, string> | null } | null;
   /**
    * Bouton de la barre fixe en bas : un formulaire à ouvrir (lié à `record`, s'il y en a un), ou un écran de l'app
    * (`/`) ; `null` (ou absent) : aucun.

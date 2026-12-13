@@ -7,6 +7,7 @@ import { Alert, type AlertButton } from 'react-native';
 import type { FormFieldDefinition } from '@/features/form/types';
 import type { ListDefinition, ListItem } from '@/features/list/types';
 import * as filterStore from '@/features/list/utils/filters';
+import * as formDefinition from '@/features/form/hooks/useFormDefinition';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
@@ -908,6 +909,41 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(router.push).toHaveBeenCalledWith('/profile/menu/invitations.received');
   });
 
+  it('un lien sous la recherche vers une liste servie l’ouvre avec ses filtres choisis (décision web 2026-12-13-membres-invitations-en-attente)', async () => {
+    mockList = list([], { create: null, top_link: { label: 'Invitations en attente', link: '/lists/partner.invitations', count: 1, list: 'partner.invitations', filter: { partner: '17' } } });
+    await renderScreen();
+
+    const setValues = jest.spyOn(filterStore, 'setFilterValues');
+    await fireEvent.press(screen.getByTestId('profile-list-create'));
+    expect(setValues).toHaveBeenCalledWith('partner.invitations', { partner: '17' });
+    setValues.mockRestore();
+    expect(router.push).toHaveBeenCalledWith('/lists/partner.invitations');
+  });
+
+  it('le lien de création lié à un enregistrement, avec son icône : son formulaire en panneau, sans changer d’écran (décision web 2026-12-14-inviter-sous-la-recherche)', async () => {
+    // Le formulaire du panneau, chargé.
+    const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
+    mockList = list([], { create: { label: 'Inviter un membre', form: 'partner.invite', record: '17', icon: { ios: 'person.badge.plus', android: 'person_add' } } });
+    await renderScreen();
+
+    expect(screen.getByTestId('profile-list-create')).toHaveTextContent('Inviter un membre', { exact: false });
+    await fireEvent.press(screen.getByTestId('profile-list-create'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(definition).toHaveBeenCalledWith('partner.invite', '17');
+    definition.mockRestore();
+  });
+
+  it('toucher une carte dont le formulaire s’ouvre en panneau : le panneau, sans changer d’écran (décision web 2026-12-14-invitations-recues-liste)', async () => {
+    const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
+    mockList = list([item('7', { delete: null, edit: null, tap: { label: 'Devenir membre', style: 'default', confirm: null, submission: null, form: { form: 'partner.invitation.accept', record: '7' }, opens_in: 'sheet' } })]);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-item-7'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(definition).toHaveBeenCalledWith('partner.invitation.accept', '7');
+    definition.mockRestore();
+  });
+
   it('un lien servi vers un écran inconnu n’est pas montré', async () => {
     mockList = list([], { create: null, top_link: { label: 'Ailleurs', link: 'https://example.test' } });
     await renderScreen();
@@ -953,6 +989,37 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(mockRequest).toHaveBeenCalledWith('/v1/payments/cards/7', { method: 'DELETE', body: {} });
     // Le message dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
     expect(currentToast()).toMatchObject({ message: 'Carte retirée.', tone: 'success' });
+  });
+
+  it('une action servie avec une icône : l’icône seule, sans bordure, qui confirme puis envoie (décision web 2026-12-13-annuler-invitation-sur-la-carte)', async () => {
+    const alert = confirmAlert();
+    mockRequest.mockResolvedValue(undefined);
+    mockList = list([
+      item('7', {
+        delete: null,
+        actions: [
+          {
+            label: 'Annuler l’invitation',
+            style: 'destructive',
+            confirm: 'Annuler cette invitation ?',
+            submission: { method: 'DELETE', endpoint: '/v1/partners/3/invitations/7', destructive: true, success: { action: 'back', message: 'Invitation annulée.' } },
+            form: null,
+            icon: { ios: 'xmark.circle', android: 'cancel' },
+          },
+        ],
+      }),
+    ]);
+    await renderScreen();
+
+    // L'icône seule : pas de texte affiché, le libellé pour l'accessibilité.
+    const link = screen.getByTestId('profile-list-action-7-destructive');
+    expect(link).not.toHaveTextContent('Annuler l’invitation');
+    expect(link.props.accessibilityLabel).toBe('Annuler l’invitation');
+    expect(StyleSheet.flatten(link.props.style).borderWidth).toBeUndefined();
+    await fireEvent.press(link);
+
+    expect(alert).toHaveBeenCalledWith('Annuler cette invitation ?', undefined, expect.any(Array));
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/v1/partners/3/invitations/7', { method: 'DELETE', body: {} }));
   });
 
   it('annuler la confirmation : rien n’est envoyé', async () => {

@@ -12,7 +12,7 @@ import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
 import { ITEM_LINK } from '@/features/list/services/ListService';
 import type { ListFooter, ListItem, ListItemAction } from '@/features/list/types';
-import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
+import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, setFilterValues, useListFilters } from '@/features/list/utils/filters';
 import { FilterButtons } from '@/features/list/components/FilterButtons';
 import { openListFooter } from '@/features/list/utils/openListFooter';
 import { NetworkError } from '@/shared/api/errors';
@@ -34,6 +34,9 @@ import { useAuth } from '../hooks/useAuth';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
 import { verifyByCode } from '../utils/code-page';
 import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
+
+/** L'écran d'une liste servie : `/lists/partner.invitations`. */
+const LIST_LINK = /^\/lists\/[a-z0-9._-]+$/;
 
 /**
  * Écran de toute liste du profil (`/lists/[list]`), sans la connaître
@@ -151,7 +154,9 @@ export function ProfileListScreen({
   // Le panneau d'une action, ouvert par-dessus la liste (décision 2026-11-27-action-panneau).
   const [panel, setPanel] = useState<ListItemAction | null>(null);
   // Un panneau que cette version de l'app ne connaît pas : rien.
-  const { press: pressAction } = useItemActions({ onDone: reload, onPanel: (action) => action.panel && knowsPanel(action.panel.name) && setPanel(action) });
+  // Un formulaire servi en panneau par une carte (une invitation reçue, décision web 2026-12-14-invitations-recues-liste) :
+  // le panneau des formulaires du haut, qui recharge la liste une fois envoyé.
+  const { press: pressAction } = useItemActions({ onDone: reload, onPanel: (action) => action.panel && knowsPanel(action.panel.name) && setPanel(action), onSheet: (link) => setHeaderForm(link) });
 
   // Un menu ⋮ ouvert se ferme au premier toucher ailleurs, qui ne fait rien d'autre (décision
   // 2026-11-21-menu-fermer-ailleurs) : vrai s'il y en avait un.
@@ -333,7 +338,9 @@ export function ProfileListScreen({
   }
 
   // Un lien servi sous la recherche, s'il mène à un écran connu de l'app (décision 2026-12-05-lien-sous-la-recherche).
-  const topLink = definition.top_link && ITEM_LINK.test(definition.top_link.link) ? definition.top_link : null;
+  // Un écran connu, ou une liste servie (`/lists/…`, ses filtres avec elle : les invitations en attente d'un partenaire,
+  // décision web 2026-12-13-membres-invitations-en-attente).
+  const topLink = definition.top_link && (ITEM_LINK.test(definition.top_link.link) || LIST_LINK.test(definition.top_link.link)) ? definition.top_link : null;
   const topFilter = (definition.filters ?? []).find((field) => field.placement === 'top' && (field.options ?? []).length > 1) ?? null;
 
   const body = (
@@ -419,11 +426,36 @@ export function ProfileListScreen({
           definition.create
             ? {
                 label: definition.create.label,
-                onPress: () => definition.create && openForm({ form: definition.create.form }),
+                icon: definition.create.icon ?? undefined,
+                onPress: () => {
+                  const create = definition.create;
+                  if (!create) {
+                    return;
+                  }
+                  // Lié à un enregistrement : son formulaire en panneau, comme ceux du menu ⋮ (décision web
+                  // 2026-12-14-inviter-sous-la-recherche).
+                  if (create.record) {
+                    setHeaderForm(`/profile/${encodeURIComponent(create.form)}?record=${encodeURIComponent(create.record)}`);
+
+                    return;
+                  }
+                  openForm({ form: create.form });
+                },
               }
             : topLink
               ? // Un écran de l'app, sous la recherche (décision 2026-12-05-lien-sous-la-recherche).
-                { label: topLink.label, icon: topLink.icon, count: topLink.count, onPress: () => router.push(topLink.link as Href) }
+                {
+                  label: topLink.label,
+                  icon: topLink.icon,
+                  count: topLink.count,
+                  onPress: () => {
+                    // Une liste avec ses filtres : les filtres d'abord, puis la liste (comme les liens des menus).
+                    if (topLink.list && topLink.filter) {
+                      setFilterValues(topLink.list, topLink.filter);
+                    }
+                    router.push(topLink.link as Href);
+                  },
+                }
               : null
         }
       />

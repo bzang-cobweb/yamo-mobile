@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/features/auth/components/Avatar';
@@ -62,6 +63,9 @@ type Props = {
 export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, onRemove, fullWidthActions = false, grid = false, testID: prefix = 'profile-list' }: Props) {
   const { t, locale } = useI18n();
   const theme = useTheme();
+  // La largeur de la pastille flottante en haut à droite : réservée à droite du nom, pour qu'un long nom passe à la
+  // ligne au lieu d'être caché (décision web 2026-12-14-pastille-flottante-place).
+  const [floatingWidth, setFloatingWidth] = useState(0);
   const close = () => onCloseMenu?.() ?? false;
 
   const edit = item.edit;
@@ -524,7 +528,13 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           )}
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (
-          <View style={side ? styles.sideBody : hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
+          <View
+            style={[
+              side ? styles.sideBody : hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body,
+              // Une personne (« avatar ») : son nom et la ligne dessous rapprochés (décision web 2026-12-14-membres-depuis).
+              avatar && styles.avatarBody,
+            ]}
+            testID={`${prefix}-body-${item.id}`}>
             {/* Le statut avant le titre ; à côté d'une image, sur sa propre ligne, au-dessus (décision
                 2026-12-03-statut-ligne-entiere). */}
             {!side && tagsRow}
@@ -540,7 +550,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
               </>
             ) : (
               <>
-                {titleRow}
+                {/* La place de la pastille flottante réservée à côté du nom seulement : la ligne dessous garde toute la
+                    largeur (décision web 2026-12-14-pastille-flottante-place). */}
+                {tagFloating && floatingWidth > 0 ? <View style={{ paddingRight: floatingWidth + Spacing.two }}>{titleRow}</View> : titleRow}
                 {itemSubtitle}
               </>
             )}
@@ -580,7 +592,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           de la photo (décision web 2026-12-12-non-lus-flottant-partout). */}
       {unreadBadge && !unreadOnPhoto && <View style={styles.floatingUnread}>{unreadBadge}</View>}
       {tagFloating && (
-        <View style={styles.floatingUnread}>
+        <View style={styles.floatingUnread} onLayout={(event) => setFloatingWidth(event.nativeEvent.layout.width)}>
           <StatusTag tag={tagFloating} testID={`${prefix}-tag-${item.id}`} />
         </View>
       )}
@@ -679,6 +691,7 @@ const styles = StyleSheet.create({
   emptyImage: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   // Plus d'air entre le statut, le titre et la ligne dessous (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideBody: { flex: 1, gap: Spacing.two },
+  avatarBody: { gap: Spacing.half },
   delete: { padding: Spacing.one },
   // Le texte et la corbeille à sa droite.
   head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
