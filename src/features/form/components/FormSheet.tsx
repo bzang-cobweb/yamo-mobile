@@ -107,11 +107,11 @@ function LoadedFormSheet({
 
   // Dans la fenêtre d'un autre panneau : son bandeau des messages sert aussi.
   return inline ? (
-    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
+    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
       {content}
     </SheetLayer>
   ) : (
-    <BottomSheet visible title={formTitle(definition.data)} onClose={onClose} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
+    <BottomSheet visible title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onClose={onClose} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
       {content}
     </BottomSheet>
   );

@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/features/auth/components/Avatar';
@@ -24,7 +25,17 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
 
   return (
     <View style={styles.header} testID="form-avatar">
-      {avatar.shape === 'rounded' ? (
+      {avatar.shape === 'square' ? (
+        // Un logo, entier, dans un carré aux coins arrondis ; sans logo, l'icône d'image vide, comme les cartes de
+        // partenaires (décision web 2026-12-13-invitation-recue-formulaire).
+        <View style={[styles.square, { borderColor: theme.backgroundSelected }]} testID="form-avatar-photo">
+          {avatar.photo ? (
+            <Image source={{ uri: avatar.photo }} style={StyleSheet.absoluteFill} contentFit="contain" />
+          ) : (
+            <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} size={36} tintColor={theme.textSecondary} />
+          )}
+        </View>
+      ) : avatar.shape === 'rounded' ? (
         // Une photo en rectangle aux coins arrondis, comme les cartes (décision 2026-12-10-avis-photo-et-regle).
         <View style={[styles.rounded, { backgroundColor: theme.backgroundSelected }]} testID="form-avatar-photo">
           {avatar.photo ? <Image source={{ uri: avatar.photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
@@ -56,6 +67,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: Spacing.two },
   ring: { borderWidth: BORDER, alignItems: 'center', justifyContent: 'center' },
   rounded: { width: 160, height: 107, borderRadius: 8, overflow: 'hidden' },
+  square: { width: SIZE, height: SIZE, borderRadius: 12, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   name: { textAlign: 'center' },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
 });

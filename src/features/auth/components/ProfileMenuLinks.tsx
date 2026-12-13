@@ -65,6 +65,7 @@ export function ProfileMenuLinks({
   items,
   onOpenSheet,
   onOpenForm,
+  onLeave,
   grouped = false,
 }: {
   items: ProfileMenuItem[];
@@ -74,6 +75,9 @@ export function ProfileMenuLinks({
   onOpenSheet?: (menu: string) => void;
   /** Ouvrir un formulaire servi `opens_in: 'sheet'` dans un panneau, à la hauteur qu'il sert (décision 2026-12-08-bloc-avis-toujours). */
   onOpenForm?: (link: string) => void;
+  /** Avant d'ouvrir un autre écran : un panneau se ferme d'abord, l'écran ne s'ouvre pas derrière lui (décision web
+   *  2026-12-13-invitation-recue-en-panneau). */
+  onLeave?: () => void;
 }) {
   // La page d'un membre ouverte dans un panneau (`/members/{id}` marqué `opens_in: 'sheet'`, décision web
   // 2026-12-12-profil-en-panneau).
@@ -95,22 +99,25 @@ export function ProfileMenuLinks({
         // 2026-12-05-page-partenaire-membres-historique-statistiques) : les filtres d'abord, puis la liste.
         const filter = isName(item.list) && item.filter ? item.filter : null;
         const sheetForm = item.opens_in === 'sheet' && onOpenForm ? sheetFormLink(item) : null;
+        // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
+        const onOpen =
+          item.opens_in === 'sheet' && memberIdOf(item.link) !== null
+            ? () => setMemberSheet({ id: memberIdOf(item.link) as string, title: item.label })
+            : sheetForm !== null && onOpenForm
+              ? () => onOpenForm(sheetForm)
+              : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
+                ? () => onOpenSheet(item.menu as string)
+                : undefined;
+        const setFilters = filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined;
+        // Vers un autre écran : le panneau qui contient ces lignes se ferme d'abord.
+        const leave = onOpen === undefined ? onLeave : undefined;
 
         const link = (
           <ProfileMenuLink
             key={item.key}
             href={href}
-            onBeforeOpen={filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined}
-            // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
-            onOpen={
-              item.opens_in === 'sheet' && memberIdOf(item.link) !== null
-                ? () => setMemberSheet({ id: memberIdOf(item.link) as string, title: item.label })
-                : sheetForm !== null && onOpenForm
-                ? () => onOpenForm(sheetForm)
-                : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
-                  ? () => onOpenSheet(item.menu as string)
-                  : undefined
-            }
+            onBeforeOpen={setFilters || leave ? () => { setFilters?.(); leave?.(); } : undefined}
+            onOpen={onOpen}
             label={item.label}
             icon={item.icon ?? null}
             description={item.description ?? null}

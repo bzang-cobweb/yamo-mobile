@@ -167,6 +167,8 @@ export type FormDefinition = {
   title: string | null;
   /** Le titre de la barre du haut ; absent ou `null` : le titre (décision 2026-11-22-formulaire-titre-navigation). */
   navigation_title?: string | null;
+  /** Sous le titre de la barre d'un panneau, en gris (décision web 2026-12-13-panneau-sous-titre). */
+  navigation_subtitle?: string | null;
   /** Sous-titre affiché sous le titre, ou `null`. */
   subtitle: string | null;
   /** Une description sous le sous-titre, en gris (le titre d'une offre, décision 2026-11-22-formulaire-description) ; absente : aucune. */
@@ -212,10 +214,11 @@ export type FormTarget = { name: string; params: Record<string, string | number 
  */
 /** `subtitle` : une ligne sous le nom, « Membre depuis décembre 2026 » (décision 2026-12-05-avatar-sous-titre). */
 /**
- * Une personne, ou une chose, en tête d'un formulaire servi ; `shape` `rounded` : une photo en rectangle aux coins
+ * Une personne, ou une chose, en tête d'un formulaire servi ; `shape` `square` : un logo entier dans un carré arrondi
+ * (décision web 2026-12-13-invitation-recue-formulaire) ; `shape` `rounded` : une photo en rectangle aux coins
  * arrondis (la photo d'une offre, décision 2026-12-10-avis-photo-et-regle), ronde sinon.
  */
-export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null; shape?: 'round' | 'rounded' };
+export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null; shape?: 'round' | 'rounded' | 'square' };
 
 /** Un avis à lire : la note (sur 5), la date formatée par le serveur, le texte. */
 export type FormReview = { rating: number; date?: string | null; text?: string | null };

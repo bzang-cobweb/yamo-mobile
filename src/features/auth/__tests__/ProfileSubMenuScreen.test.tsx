@@ -300,6 +300,31 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.review?record=12');
   });
 
+  it('dans un sous-menu en panneau : un formulaire servi en panneau s’ouvre par-dessus ; un autre écran ferme d’abord le panneau (décision web 2026-12-13-invitation-recue-en-panneau)', async () => {
+    mockSubMenu = { title: 'Invitations reçues', data: [{ key: 'invitation-7', label: 'Énergie Solaire CM', menu: 'invitations.7', opens_in: 'sheet' }] };
+    mockSubMenus = {
+      'invitations.7': {
+        title: 'Énergie Solaire CM',
+        data: [
+          { key: 'partner', label: 'Voir la page publique', link: '/partners/15' },
+          { key: 'decline', label: 'Refuser', link: '/profile/partner.invitation.decline?record=7', form: 'partner.invitation.decline', record: '7', opens_in: 'sheet' },
+        ],
+      },
+    };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-link-invitation-7'));
+    expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('profile-link-decline'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/profile/partner.invitation.decline?record=7');
+
+    await fireEvent.press(screen.getByTestId('profile-link-partner'));
+    expect(screen.queryByTestId('profile-submenu-sheet')).toBeNull();
+    expect(router.push).toHaveBeenCalled();
+    mockSubMenus = {};
+  });
+
   it('sans bouton servi, ou un bouton inconnu : rien en bas', async () => {
     mockSubMenu = { title: 'Page', footer: { label: 'X', method: 'GET', endpoint: 'https://example.test' }, data: [] };
     await show();

@@ -19,6 +19,8 @@ type Props = {
   visible: boolean;
   /** Le titre de l'en-tête ; vide ou absent, l'en-tête ne garde que la croix (et la flèche). */
   title?: string;
+  /** Une ligne grise sous le titre (la date d'expiration d'une invitation, décision web 2026-12-13-panneau-sous-titre). */
+  subtitle?: string | null;
   /**
    * La flèche de retour, à gauche dans l'en-tête : revenir à l'étape précédente du contenu (l'étape du code du panneau
    * de connexion, contrat 2026-11-28-panneau-et-profil). Absente : pas de flèche.
@@ -102,7 +104,7 @@ export function SheetLayer({ visible = true, onHidden, ...props }: Omit<Props, '
   );
 }
 
-function Sheet({ visible, title = '', onBack, onClose, children, fitContent = false, overlay = null, keepTouches = false, closable = true, testID = 'bottom-sheet' }: Props) {
+function Sheet({ visible, title = '', subtitle = null, onBack, onClose, children, fitContent = false, overlay = null, keepTouches = false, closable = true, testID = 'bottom-sheet' }: Props) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
@@ -130,9 +132,16 @@ function Sheet({ visible, title = '', onBack, onClose, children, fitContent = fa
             {title === '' ? (
               <View style={styles.title} />
             ) : (
-              <ThemedText type="smallBold" style={styles.title} accessibilityRole="header" testID={`${testID}-heading`}>
-                {title}
-              </ThemedText>
+              <View style={styles.title}>
+                <ThemedText type="smallBold" accessibilityRole="header" testID={`${testID}-heading`}>
+                  {title}
+                </ThemedText>
+                {subtitle ? (
+                  <ThemedText type="small" themeColor="textSecondary" testID={`${testID}-subtitle`}>
+                    {subtitle}
+                  </ThemedText>
+                ) : null}
+              </View>
             )}
             {closable && (
               <Pressable testID={`${testID}-close`} accessibilityRole="button" accessibilityLabel={t('nav.close')} hitSlop={Spacing.two} onPress={onClose}>

@@ -14,11 +14,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
 
-async function show(props: { fitContent?: boolean; closable?: boolean; onClose?: () => void; title?: string } = {}) {
+async function show(props: { fitContent?: boolean; closable?: boolean; onClose?: () => void; title?: string; subtitle?: string | null } = {}) {
   const onClose = props.onClose ?? jest.fn();
   await render(
     <I18nContext.Provider value={TEST_I18N}>
-      <BottomSheet visible title={props.title ?? 'Filtres'} onClose={onClose} fitContent={props.fitContent} closable={props.closable} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
+      <BottomSheet visible title={props.title ?? 'Filtres'} subtitle={props.subtitle ?? null} onClose={onClose} fitContent={props.fitContent} closable={props.closable} overlay={<Text testID="overlay">Bandeau</Text>} testID="sheet">
         <Text testID="body">Contenu</Text>
       </BottomSheet>
     </I18nContext.Provider>,
@@ -28,6 +28,13 @@ async function show(props: { fitContent?: boolean; closable?: boolean; onClose?:
 }
 
 describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
+  it('un sous-titre servi sous le titre, en gris ; sans, rien (décision web 2026-12-13-panneau-sous-titre)', async () => {
+    await show({ title: 'Devenir membre', subtitle: 'Expire le 27 déc. 2026' });
+    expect(screen.getByTestId('sheet-subtitle')).toHaveTextContent('Expire le 27 déc. 2026');
+    await show({ title: 'Filtres' });
+    expect(screen.queryByTestId('sheet-subtitle')).toBeNull();
+  });
+
   it('avec un titre, une bordure sous la barre ; sans titre, aucune (décision web 2026-12-13-panneau-sans-titre)', async () => {
     await show();
     expect(StyleSheet.flatten(screen.getByTestId('sheet-header').props.style).borderBottomWidth).toBe(1);
