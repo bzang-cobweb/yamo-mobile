@@ -489,6 +489,29 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-menu-7-list')).toBeNull();
   });
 
+  it('l’en-tête servi centré, son titre en grand, chaque ligne du sous-titre sur la sienne (décision web 2026-12-14-mes-packs)', async () => {
+    mockList = { ...list([item('7')]), heading: { title: 'Pack 5 offres', subtitle: '1/5 offres\nJusqu’au 13 janv. 2027', title_style: 'title', align: 'center' } };
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading').props.style)).toMatchObject({ alignItems: 'center' });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-title').props.style)).toMatchObject({ textAlign: 'center', fontSize: 24 });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-subtitle').props.style)).toMatchObject({ textAlign: 'center' });
+    expect(screen.getByTestId('profile-list-heading-subtitle')).toHaveTextContent('1/5 offres Jusqu’au 13 janv. 2027');
+  });
+
+  it('la croix sur la photo demande d’abord la confirmation quand le serveur la demande (décision web 2026-12-14-mes-packs)', async () => {
+    const alert = confirmAlert();
+    mockRequest.mockResolvedValue(undefined);
+    const remove = { label: 'Retirer du pack', confirm: 'Retirer cette offre du pack ?', on_image: true, confirm_on_image: true, method: 'DELETE', endpoint: '/v1/subscription-packs/2/offers/7', destructive: true, success: { action: 'back', message: 'Offre retirée du pack.' } };
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', delete: remove })]);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-item-7-remove'));
+
+    expect(alert).toHaveBeenCalledWith('Retirer cette offre du pack ?', undefined, expect.any(Array));
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/v1/subscription-packs/2/offers/7', expect.objectContaining({ method: 'DELETE' })));
+  });
+
   it('l’intitulé servi s’affiche sous les filtres, en tête des items, avec son sous-titre (décisions 2026-11-21-demandes-titre-sous-filtres et 2026-11-21-demandes-d-une-offre)', async () => {
     mockList = { ...list([item('7')]), heading: { title: 'Studio meublé à Akwa', subtitle: 'Location meublée · Studio · Douala' } };
     await renderScreen();

@@ -173,8 +173,9 @@ export function ProfileListScreen({
     if (!item.delete) {
       return;
     }
-    // La croix sur la photo retire aussitôt, sans confirmation (« Récemment consultés », décision 2026-11-27-listes-de-favoris).
-    if (item.delete.on_image) {
+    // La croix sur la photo retire aussitôt, sans confirmation (« Récemment consultés », décision 2026-11-27-listes-de-favoris),
+    // sauf si le serveur la demande (retirer d'un pack, décision web 2026-12-14-mes-packs).
+    if (item.delete.on_image && !item.delete.confirm_on_image) {
       void remove(item);
 
       return;
@@ -394,20 +395,22 @@ export function ProfileListScreen({
         // 2026-11-21-demandes-d-une-offre).
         header={
           definition.heading ? (
-            <View style={styles.heading} testID="profile-list-heading">
+            // Centré et son titre en grand, quand le serveur le demande (les informations d'un pack, décision web
+            // 2026-12-14-mes-packs).
+            <View style={[styles.heading, definition.heading.align === 'center' && styles.headingCentered]} testID="profile-list-heading">
               {definition.heading.title && (
-                <ThemedText type={headingType} style={styles.headingText} testID="profile-list-heading-title">
+                <ThemedText type={definition.heading.title_style === 'title' ? 'subtitle' : headingType} style={[styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-title">
                   {definition.heading.title}
                 </ThemedText>
               )}
               {definition.heading.subtitle && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.headingText} testID="profile-list-heading-subtitle">
+                <ThemedText type="small" themeColor="textSecondary" style={[styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-subtitle">
                   {definition.heading.subtitle}
                 </ThemedText>
               )}
               {/* Sa note, dans la couleur de celle d'un formulaire (décision 2026-12-04-note-en-tete-liste). */}
               {definition.heading.note && (
-                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.headingText]} testID="profile-list-heading-note">
+                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-note">
                   {definition.heading.note}
                 </ThemedText>
               )}
@@ -564,6 +567,8 @@ const styles = StyleSheet.create({
   // À gauche, par défaut : le nombre d'éléments trouvés (demande du 2026-12-10, remplace la décision 2026-11-25-nombre-centre).
   heading: { gap: Spacing.half, alignItems: 'flex-start' },
   headingText: { textAlign: 'left' },
+  headingCentered: { alignItems: 'center', alignSelf: 'stretch' },
+  headingTextCentered: { textAlign: 'center' },
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
 });

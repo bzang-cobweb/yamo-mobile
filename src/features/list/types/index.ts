@@ -10,6 +10,8 @@ export type ListItemDelete = Omit<FormSubmit, 'label'> & {
   confirm: string;
   /** Une croix sur la photo, qui retire aussitôt, sans confirmation (« Récemment consultés », décision 2026-11-27-listes-de-favoris). */
   on_image?: boolean;
+  /** Avec `on_image` : la croix demande d'abord la confirmation (retirer une offre d'un pack, décision web 2026-12-14-mes-packs). */
+  confirm_on_image?: boolean;
 };
 
 /**
@@ -183,7 +185,9 @@ export type ListDefinition = {
    * et sa ligne du type, décisions 2026-11-21-demandes-titre-sous-filtres et 2026-11-21-demandes-d-une-offre) ; absent : aucun.
    */
   /** `note` : à part, comme la note d'un formulaire (la fin d'affichage d'un abonnement, décision 2026-12-04-note-en-tete-liste). */
-  heading?: { title: string | null; subtitle: string | null; note?: string | null } | null;
+  /** `title_style` `title` : le titre en grand, comme celui d'une page ; `align` `center` : l'en-tête centré (les informations
+   *  d'un pack, décision web 2026-12-14-mes-packs). */
+  heading?: { title: string | null; subtitle: string | null; note?: string | null; title_style?: 'title' | null; align?: 'center' | null } | null;
   /** Texte affiché quand la liste est vide. */
   empty: string | null;
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */
