@@ -11,6 +11,10 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FormAvatar } from '../types';
 
 const SIZE = 96;
+
+/** Le nom sous la photo, au style du titre des pages et des formulaires : 18 en gras (demande de l'humain du 2026-12-10) ;
+ *  le même dans le profil d'un membre (décision web 2026-12-14-profil-nom-style). */
+export const AVATAR_NAME_STYLE = { fontSize: 18, lineHeight: 24, fontWeight: '700' } as const;
 const BORDER = 2;
 
 /**
@@ -69,5 +73,5 @@ const styles = StyleSheet.create({
   rounded: { width: 160, height: 107, borderRadius: 8, overflow: 'hidden' },
   square: { width: SIZE, height: SIZE, borderRadius: 12, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   name: { textAlign: 'center' },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  title: AVATAR_NAME_STYLE,
 });

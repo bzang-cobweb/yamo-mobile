@@ -268,7 +268,10 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Le statut flottant en haut à droite de la carte, quand l'API le demande (la pastille « Administrateur » d'un membre,
   // décision web 2026-12-13-pastille-en-haut-a-droite).
   const tagFloating = item.tag?.position === 'top_right' && !tagOnImage ? item.tag : null;
-  const plainTag = item.tag && !tagOnImage && !tagRight && !tagFloating ? item.tag : null;
+  // Le statut en bas du texte, sous la dernière ligne (la pastille « Administrateur » d'un membre, décision web
+  // 2026-12-14-pastille-administrateur-en-bas).
+  const tagBottom = item.tag?.position === 'bottom' && !tagOnImage ? item.tag : null;
+  const plainTag = item.tag && !tagOnImage && !tagRight && !tagFloating && !tagBottom ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
@@ -554,6 +557,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                     largeur (décision web 2026-12-14-pastille-flottante-place). */}
                 {tagFloating && floatingWidth > 0 ? <View style={{ paddingRight: floatingWidth + Spacing.two }}>{titleRow}</View> : titleRow}
                 {itemSubtitle}
+                {tagBottom && (
+                  <View style={styles.tagBottom}>
+                    <StatusTag tag={tagBottom} testID={`${prefix}-tag-${item.id}`} />
+                  </View>
+                )}
               </>
             )}
             {/* À côté d'une image, ses vues et ses clics sous le sous-titre (« Mes partenaires », décision
@@ -692,6 +700,7 @@ const styles = StyleSheet.create({
   // Plus d'air entre le statut, le titre et la ligne dessous (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideBody: { flex: 1, gap: Spacing.two },
   avatarBody: { gap: Spacing.half },
+  tagBottom: { flexDirection: 'row', marginTop: Spacing.one },
   delete: { padding: Spacing.one },
   // Le texte et la corbeille à sa droite.
   head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

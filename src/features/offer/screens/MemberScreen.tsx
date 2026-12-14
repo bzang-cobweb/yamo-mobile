@@ -15,6 +15,7 @@ import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 import { OfferCarousel } from '../components/OfferCarousel';
 import type { MemberProfile } from '../types';
 import { useMember } from '../hooks/useMember';
+import { AVATAR_NAME_STYLE } from '@/features/form/components/FormAvatarHeader';
 
 /**
  * La page publique d'un membre (décision 2026-11-19-page-membre) :
@@ -73,7 +74,9 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
       <View style={styles.identity}>
         {/* Sans photo, l'icône d'utilisateur, plus ses initiales (décision web 2026-12-12-profil-en-panneau). */}
         <Avatar user={{ initials: '', avatar_url: member.photo }} size={96} />
-        <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered} testID="member-name">
+        {/* Au style du nom des autres en-têtes (panneau d'un membre d'un partenaire, invitation), décision web
+            2026-12-14-profil-nom-style. */}
+        <ThemedText accessibilityRole="header" style={[styles.centered, AVATAR_NAME_STYLE]} testID="member-name">
           {member.name}
         </ThemedText>
         {member.since && (

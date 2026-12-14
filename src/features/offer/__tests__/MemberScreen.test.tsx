@@ -121,7 +121,8 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
 
     expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
     // Titré du nom du lien qui l'ouvre.
-    expect(screen.getByTestId('member-sheet-heading')).toHaveTextContent('Hôte');
+    // Sans titre ni bordure : le nom est sous la photo (décision web 2026-12-14-profil-panneau-sans-titre).
+    expect(screen.queryByTestId('member-sheet-heading')).toBeNull();
     expect(screen.getByTestId('member-fact-Séjours')).toBeTruthy();
     expect(screen.getByTestId('avatar-icon')).toBeTruthy();
     expect(screen.queryByTestId('member-offers')).toBeNull();
