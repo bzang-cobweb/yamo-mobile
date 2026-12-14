@@ -452,9 +452,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       ]
     : [];
 
+  // Mise en avant par le serveur : la bordure et un fond léger de son ton (décision 2026-12-14-carte-mise-en-avant).
+  const emphasis = item.emphasis ? (TONE_COLORS[item.emphasis] ?? null) : null;
+
   return (
     <View
-      style={[styles.row, stacked && styles.stacked, grid && styles.gridRow, item.layout === 'review' && item.framed !== true && styles.reviewRow, { borderColor: theme.backgroundSelected }]}
+      style={[styles.row, stacked && styles.stacked, grid && styles.gridRow, item.layout === 'review' && item.framed !== true && styles.reviewRow, { borderColor: theme.backgroundSelected }, emphasis && { borderColor: emphasis, borderWidth: 2, backgroundColor: `${emphasis}14` }]}
       testID={`${prefix}-row-${item.id}`}>
       {removeIcon ? (
         // Le texte, et la corbeille à sa droite (décision 2026-11-21-corbeille-a-droite).

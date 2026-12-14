@@ -162,6 +162,8 @@ export type ListItem = {
   tag_text?: string | null;
   /** Une deuxième pastille, à côté du statut : l'affichage (décision 2026-12-05-deux-pastilles). */
   second_tag?: { label: string; tone: string } | null;
+  // Une carte mise en avant : sa bordure et un fond léger du ton donné (`success`, …), décision 2026-12-14-carte-mise-en-avant.
+  emphasis?: string | null;
   /** Compteur de la carte ; `null` (ou absent) : aucun. */
   counter?: ListItemCounter | null;
   /** Ses compteurs, dans l'ordre (le premier est `counter`) ; vide ou absent : `counter` seul (décision 2026-11-21-compteur-non-lues). */

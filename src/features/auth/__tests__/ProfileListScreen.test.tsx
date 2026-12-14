@@ -569,6 +569,16 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-counter-7')).toBeNull();
   });
 
+  it('une carte mise en avant : sa bordure et un fond léger du ton servi ; les autres, comme avant (décision 2026-12-14-carte-mise-en-avant)', async () => {
+    mockList = list([item('7', { emphasis: 'success' }), item('8')]);
+    await renderScreen();
+
+    const highlighted = StyleSheet.flatten(screen.getByTestId('profile-list-row-7').props.style);
+    expect([highlighted.borderColor, highlighted.borderWidth, highlighted.backgroundColor]).toEqual(['#2E9D5B', 2, '#2E9D5B14']);
+    const plain = StyleSheet.flatten(screen.getByTestId('profile-list-row-8').props.style);
+    expect([plain.borderWidth, plain.backgroundColor]).toEqual([1, undefined]);
+  });
+
   it('un texte servi avant le statut, sur sa ligne, pas en pastille (décision 2026-12-08-cartes-type-avant-statut)', async () => {
     mockList = list([item('7', { tag: { label: 'En attente', tone: 'warning' }, tag_text: 'Demande de séjour' })]);
     await renderScreen();
