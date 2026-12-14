@@ -82,18 +82,22 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   // web 2026-12-12-profil-en-panneau-fil).
   const [memberSheet, setMemberSheet] = useState<{ id: string } | null>(null);
 
+  // Le formulaire ouvert par un bouton du bas (« Modifier », « Annuler »), dans un panneau plutôt qu'un écran
+  // (décision 2026-11-26-formulaires-en-panneau).
+  const [form, setForm] = useState<string | null>(null);
+
+  // Un formulaire servi (un membre d'un partenaire touché dans son fil, décision web
+  // 2026-12-14-fil-partenaire-panneau-membre) : dans le panneau des formulaires.
   function go(link: string) {
     const member = memberIdOf(link);
     if (member !== null) {
       setMemberSheet({ id: member });
+    } else if (formLink(link) !== null) {
+      setForm(link);
     } else if (APP_LINK.test(link)) {
       router.push(link as Href);
     }
   }
-
-  // Le formulaire ouvert par un bouton du bas (« Modifier », « Annuler »), dans un panneau plutôt qu'un écran
-  // (décision 2026-11-26-formulaires-en-panneau).
-  const [form, setForm] = useState<string | null>(null);
 
   // Le menu « ⋮ » de la barre du haut et son panneau « Info » : le titre, le sous-titre et les lignes (décision
   // 2026-11-27-notification-menu-info).

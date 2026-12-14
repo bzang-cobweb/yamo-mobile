@@ -598,6 +598,21 @@ describe('NotificationDetailScreen', () => {
     expect(router.push).toHaveBeenLastCalledWith('/lists/offer.bookings.received');
   });
 
+  it('dans le fil d’un partenaire, un membre touché ouvre son panneau de membre servi (décision web 2026-12-14-fil-partenaire-panneau-membre)', async () => {
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({
+      ...NOTIFICATION,
+      history: [
+        { id: 's1', label: 'Message', actor: { id: '9', name: 'Awa Ngono', initials: '', photo: null, online: false, link: '/profile/partner.member.card?record=18.9' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' },
+      ],
+    });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('notification-history-0-actor'));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('member-sheet')).toBeNull();
+    expect(screen.getByTestId('profile-form')).toHaveTextContent('partner.member.card:18.9');
+  });
+
   it('le membre, demande en attente : « Modifier » et « Annuler » ouvrent leur formulaire dans un panneau ; envoyé, il se ferme et la demande est relue (décision 2026-11-26-formulaires-en-panneau)', async () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
