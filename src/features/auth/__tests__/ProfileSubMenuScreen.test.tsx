@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -159,6 +159,15 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-header-link')).toHaveTextContent(/^Ajouter un logo$/);
     await fireEvent.press(screen.getByTestId('profile-submenu-header-link'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.partner', record: '4.logo' } });
+  });
+
+  it('un logo carré, entier, aux coins arrondis, avec ou sans logo (décision web 2026-12-14-page-partenaire-logo-carre)', async () => {
+    mockSubMenu = { title: 'Partenaire', header: { image: 'http://api.test/logo.png', image_shape: 'square', title: 'Chez Awa' }, data: [] };
+    await show();
+
+    const image = screen.getByTestId('profile-submenu-header-image');
+    expect(image.props.contentFit).toBe('contain');
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: 96, height: 96, borderRadius: 12, borderWidth: 1 });
   });
 
   it('sans image ni place servie : ni image ni icône', async () => {

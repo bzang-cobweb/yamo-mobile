@@ -121,15 +121,19 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
   const theme = useTheme();
   const href = header.link ? menuHref(header.link) : null;
   const rounded = header.image_shape === 'rounded';
+  // Un logo, entier, dans un carré aux coins arrondis et bordé (la page d'un partenaire, décision web
+  // 2026-12-14-page-partenaire-logo-carre).
+  const square = header.image_shape === 'square';
+  const shape = square ? [styles.squareImage, { borderColor: theme.backgroundSelected }] : rounded ? styles.roundedImage : styles.image;
 
   return (
     <View style={styles.header} testID="profile-submenu-header">
       {header.image ? (
-        <Image source={{ uri: header.image }} contentFit={rounded ? 'cover' : 'contain'} style={[rounded ? styles.roundedImage : styles.image, { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
+        <Image source={{ uri: header.image }} contentFit={rounded ? 'cover' : 'contain'} style={[shape, !square && { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
       ) : (
         // Sans image, sa place avec l'icône d'image manquante, comme une carte sans logo (décision 2026-12-05-page-partenaire-logo).
         header.image_placeholder && (
-          <View style={[rounded ? styles.roundedImage : styles.image, styles.emptyImage, { borderColor: theme.backgroundSelected }]} testID="profile-submenu-header-image-empty">
+          <View style={[shape, styles.emptyImage, { borderColor: theme.backgroundSelected }]} testID="profile-submenu-header-image-empty">
             <SymbolView name={{ ios: 'photo', android: 'image', web: 'image' }} size={28} tintColor={theme.textSecondary} />
           </View>
         )
@@ -425,6 +429,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: Spacing.one },
   image: { width: 72, height: 72, borderRadius: 36, marginBottom: Spacing.one },
   roundedImage: { width: 160, height: 107, borderRadius: 8, marginBottom: Spacing.one },
+  squareImage: { width: 96, height: 96, borderRadius: 12, borderWidth: 1, overflow: 'hidden', marginBottom: Spacing.one },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   emptyImage: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },
