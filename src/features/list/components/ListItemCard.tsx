@@ -275,7 +275,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
-  const secondTag = item.second_tag ?? null;
+  // Le statut en bas : la seconde pastille l'y suit (« Mes partenaires », décision web 2026-12-14-mes-partenaires-statut-sous-le-nom).
+  const secondTag = tagBottom ? null : (item.second_tag ?? null);
+  const secondTagBottom = tagBottom ? (item.second_tag ?? null) : null;
   // Le texte servi avant le statut, sur sa ligne, en gras et noir (« Demande de séjour », décision
   // 2026-12-08-cartes-type-avant-statut).
   const tagText = plainTag && item.tag_text ? item.tag_text : null;
@@ -560,6 +562,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                 {tagBottom && (
                   <View style={styles.tagBottom}>
                     <StatusTag tag={tagBottom} testID={`${prefix}-tag-${item.id}`} />
+                    {secondTagBottom && <StatusTag tag={secondTagBottom} testID={`${prefix}-second-tag-${item.id}`} />}
                   </View>
                 )}
               </>
@@ -700,7 +703,7 @@ const styles = StyleSheet.create({
   // Plus d'air entre le statut, le titre et la ligne dessous (décision 2026-11-24-mes-partenaires-comme-partenaires).
   sideBody: { flex: 1, gap: Spacing.two },
   avatarBody: { gap: Spacing.half },
-  tagBottom: { flexDirection: 'row', marginTop: Spacing.one },
+  tagBottom: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginTop: Spacing.one },
   delete: { padding: Spacing.one },
   // Le texte et la corbeille à sa droite.
   head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

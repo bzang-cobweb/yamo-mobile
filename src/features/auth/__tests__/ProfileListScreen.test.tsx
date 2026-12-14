@@ -590,6 +590,15 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(within(row).getByTestId('profile-list-second-tag-7')).toHaveTextContent('Affiché jusqu’au 4 mars 2027');
   });
 
+  it('le statut en bas emmène la deuxième pastille sur sa ligne, après le nom (décision web 2026-12-14-mes-partenaires-statut-sous-le-nom)', async () => {
+    mockList = list([item('7', { image: 'https://example.test/logo.png', image_layout: 'side', tag: { label: 'Validé', tone: 'success', position: 'bottom' }, second_tag: { label: 'Pas affiché', tone: 'neutral' } })]);
+    await renderScreen();
+
+    expect(screen.queryByTestId('profile-list-tags-7')).toBeNull();
+    expect(screen.getByTestId('profile-list-tag-7')).toHaveTextContent('Validé');
+    expect(screen.getByTestId('profile-list-second-tag-7')).toHaveTextContent('Pas affiché');
+  });
+
   it('un formulaire servi en panneau (un membre) s’ouvre à la hauteur de son contenu, les autres à taille maximale (décisions 2026-12-05-panneau-membre-hauteur et 2026-12-05-membre-formulaire-servi)', async () => {
     mockList = list([
       item('7', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/partner.member?record=3.7' } } }),
