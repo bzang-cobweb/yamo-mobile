@@ -19,8 +19,9 @@ On se ya mo — application mobile (iOS, Android) compagnon du site yamo.
    cp .env.example .env
    ```
    `EXPO_PUBLIC_API_URL` — par défaut `http://yamo.ddev.site/api`. Le certificat HTTPS
-   local de DDEV n'est pas reconnu par le simulateur : rester en HTTP en local. Sur un
-   émulateur Android ou un téléphone, remplacer l'hôte par l'adresse IP de la machine.
+   local de DDEV n'est pas reconnu par le simulateur : rester en HTTP en local. L'émulateur
+   Android garde la même adresse (voir « Émulateur Android ») ; sur un téléphone,
+   remplacer l'hôte par l'adresse IP de la machine.
 4. Lancer l'app :
    ```bash
    npx expo start
@@ -28,6 +29,32 @@ On se ya mo — application mobile (iOS, Android) compagnon du site yamo.
    puis `i` (simulateur iOS), `a` (émulateur Android) ou `w` (navigateur).
 
 Un compte se crée côté API : `ddev artisan auth:create-user` (dépôt `yamo-web`).
+
+### Émulateur Android
+
+Prérequis : Android Studio (SDK dans `~/Library/Android/sdk`) et un appareil virtuel
+sur image **Google APIs** (pas « Google Play » : `adb root` y est refusé). Outils dans le
+PATH (`~/.zshrc`) :
+
+```bash
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+```
+
+À chaque session :
+
+1. Démarrer l'émulateur : `emulator -list-avds`, puis `emulator -avd <nom>` (ou depuis
+   Android Studio, Device Manager).
+2. Renvoyer son port 80 vers le Mac, pour joindre `yamo.ddev.site` sans changer
+   `EXPO_PUBLIC_API_URL` (à refaire après chaque démarrage de l'émulateur) :
+   ```bash
+   npm run android:api
+   ```
+3. Lancer l'app : `npx expo start --android` (ajouter `--port 8082` si un autre Metro,
+   celui du simulateur iOS par exemple, occupe déjà 8081). Expo propose d'installer la
+   version d'Expo Go attendue par le SDK si celle de l'émulateur est ancienne.
+
+Écran noir : l'émulateur s'est mis en veille, un clic dans sa fenêtre le réveille.
 
 ### Clavier du simulateur iOS (Mac en suisse romand)
 
