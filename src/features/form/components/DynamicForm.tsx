@@ -487,12 +487,37 @@ export function SubmitButton({
   testID?: string;
 }) {
   const theme = useTheme();
+  // Le premier appui après une frappe se perdait (il fallait toucher deux fois) : sur iOS, `TextInput` prend la main à
+  // chaque changement de sélection quand React Native croit un toucher en cours, et la garde jusqu'au toucher suivant,
+  // qui lui revient au lieu d'atteindre ce bouton. Le bouton reçoit pourtant le toucher brut : s'il n'a pas eu l'appui,
+  // un toucher bref sur lui envoie quand même (un seul envoi : l'appui normal, s'il a lieu, l'emporte).
+  const pressedIn = useRef(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
+      onPressIn={() => {
+        pressedIn.current = true;
+      }}
+      onTouchStart={(event) => {
+        touchStart.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+      }}
+      onTouchEnd={(event) => {
+        const start = touchStart.current;
+        const handled = pressedIn.current;
+        touchStart.current = null;
+        pressedIn.current = false;
+        if (handled || busy || start === null) {
+          return;
+        }
+        // Un toucher, pas un glissé.
+        if (Math.abs(event.nativeEvent.pageX - start.x) < 10 && Math.abs(event.nativeEvent.pageY - start.y) < 10) {
+          onPress();
+        }
+      }}
       disabled={busy}
       accessibilityState={{ disabled: busy }}
       style={({ pressed }) => [

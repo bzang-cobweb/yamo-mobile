@@ -54,17 +54,29 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
   // d'autant, posée sur le clavier, sans la marge du bas de l'écran. La mesure se fait
   // sur l'écran (et non dans le parent), juste dans un onglet comme dans une pile.
   const [lift, setLift] = useState(0);
+  // La hauteur actuelle, lue par les écouteurs du clavier (posés une fois).
+  const liftRef = useRef(0);
 
   useEffect(() => {
+    // L'animation ne se prépare que si la barre bouge vraiment. Avec un clavier matériel, iOS annonce un clavier qui se
+    // ferme à chaque prise de focus : une animation préparée sans changement restait en attente et s'appliquait au rendu
+    // suivant (la frappe) ; le bouton d'envoi, en mouvement, ne recevait pas le premier appui (il fallait toucher deux
+    // fois).
+    function moveTo(next: number, event: KeyboardEvent) {
+      if (next === liftRef.current) {
+        return;
+      }
+      liftRef.current = next;
+      followKeyboard(event);
+      setLift(next);
+    }
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
       frame.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
-        followKeyboard(event);
-        setLift(Math.max(0, y + height - event.endCoordinates.screenY));
+        moveTo(Math.max(0, y + height - event.endCoordinates.screenY), event);
       });
     });
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
-      followKeyboard(event);
-      setLift(0);
+      moveTo(0, event);
     });
 
     return () => {
