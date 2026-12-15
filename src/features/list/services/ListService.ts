@@ -14,6 +14,9 @@ import type { ListDefinition, ListResponse } from '../types';
 export const ITEM_LINK =
   /^(?:\/[a-z-]+\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/[a-z-]+)?|\/profile\/menu\/[a-z0-9._-]+|\/profile\/[a-z0-9._-]+\?record=[A-Za-z0-9._-]+)$/;
 
+/** Une liste servie, `/lists/subscription.pricing.offer` (« Prendre un pack » en bas de « Mes packs »). */
+export const LIST_LINK = /^\/lists\/[a-z0-9._-]+$/;
+
 /** `filter[nom]`, crochets encodés : `filter%5Bnom%5D`. */
 function filterName(key: string): string {
   return `filter%5B${encodeURIComponent(key)}%5D`;

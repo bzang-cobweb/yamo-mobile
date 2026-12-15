@@ -10,7 +10,7 @@ import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
 import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
-import { ITEM_LINK } from '@/features/list/services/ListService';
+import { ITEM_LINK, LIST_LINK } from '@/features/list/services/ListService';
 import { ActionHost, toItemAction } from '@/shared/components/ActionIcon';
 import type { ListFooter, ListHeading, ListItem, ListItemAction } from '@/features/list/types';
 import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
@@ -37,7 +37,6 @@ import { verifyByCode } from '../utils/code-page';
 import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
 
 /** L'écran d'une liste servie : `/lists/partner.invitations`. */
-const LIST_LINK = /^\/lists\/[a-z0-9._-]+$/;
 
 /**
  * Écran de toute liste du profil (`/lists/[list]`), sans la connaître

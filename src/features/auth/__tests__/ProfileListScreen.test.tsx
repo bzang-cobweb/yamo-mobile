@@ -1463,6 +1463,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.wishlist.create', record: '12' } });
     });
 
+    it('le bouton du bas vers une liste servie l’ouvre (« Prendre un pack » en bas de « Mes packs » ouvre « Packs »)', async () => {
+      mockList = list([], { create: null, footer: { label: 'Prendre un pack', form: null, link: '/lists/subscription.pricing.offer' } });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
+      expect(router.push).toHaveBeenLastCalledWith('/lists/subscription.pricing.offer');
+    });
+
     it('le bouton du bas servi `opens_in: sheet` : son formulaire dans un panneau, pas une page (décision web 2026-12-15-selecteur-dans-le-panneau)', async () => {
       const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
       mockList = list([], { create: null, footer: { label: 'Ajouter des offres', form: 'subscription.pack.add', link: null, record: '4', opens_in: 'sheet' } });

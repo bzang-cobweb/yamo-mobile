@@ -2,12 +2,12 @@ import { router, type Href } from 'expo-router';
 
 import { openAuthSheet } from '@/features/auth/components/AuthSheet';
 
-import { ITEM_LINK } from '../services/ListService';
+import { ITEM_LINK, LIST_LINK } from '../services/ListService';
 
 /**
  * Le bouton de la barre fixe en bas d'une liste, décrit par l'API (`footer`) : son formulaire, ou un écran de l'app
  * — l'accueil `/`, la recherche `/search`, la connexion `/sign-in` (son panneau) (« Devenir partenaire » pour un visiteur,
- * décision 2026-11-24-devenir-partenaire), une fiche ; jamais une adresse externe. Le même partout.
+ * décision 2026-11-24-devenir-partenaire), une fiche, une liste servie (`/lists/…`) ; jamais une adresse externe. Le même partout.
  */
 export function openListFooter(footer: { form: string | null; link: string | null; record?: string }) {
   if (footer.form) {
@@ -19,7 +19,8 @@ export function openListFooter(footer: { form: string | null; link: string | nul
   } else if (footer.link === '/sign-in') {
     // Le lien servi de la connexion ouvre son panneau (décision 2026-11-28-app-connexion-panneau).
     openAuthSheet();
-  } else if (footer.link && ITEM_LINK.test(footer.link)) {
+  } else if (footer.link && (ITEM_LINK.test(footer.link) || LIST_LINK.test(footer.link))) {
+    // Une fiche, une page servie, ou une liste servie (« Prendre un pack » en bas de « Mes packs » ouvre « Packs »).
     router.push(footer.link as Href);
   }
 }
