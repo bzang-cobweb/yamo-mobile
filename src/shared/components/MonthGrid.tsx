@@ -50,6 +50,8 @@ type Props = {
   testID: string;
   /** Des cases moins hautes que larges, pour garder la place sous une grille fixe. */
   compact?: boolean;
+  /** Toucher le mois (suivi d'un chevron) : choisir l'année, comme le calendrier d'iOS. Absent : le mois n'est qu'un titre. */
+  onLabelPress?: () => void;
 };
 
 /** Distance d'un glissement horizontal qui change de mois. */
@@ -61,7 +63,7 @@ const SWIPE = 50;
  * semaine, puis les jours en sept colonnes. Mêmes couleurs que les pastilles de
  * statut. Sert le calendrier d'une offre et le choix des dates d'une réservation.
  */
-export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious, onNext, previousLabel, nextLabel, testID, compact = false }: Props) {
+export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious, onNext, previousLabel, nextLabel, testID, compact = false, onLabelPress }: Props) {
   const theme = useTheme();
   const start = useRef<{ x: number; y: number } | null>(null);
   const blanks = Array.from({ length: offset }, (_, index) => `blank-${index}`);
@@ -108,9 +110,16 @@ export function MonthGrid({ label, weekdays, offset, cells, onPress, onPrevious,
     <View testID={testID} onTouchStart={touchStart} onTouchEnd={touchEnd}>
       <View style={styles.header}>
         {arrow('previous')}
-        <ThemedText type="smallBold" testID={`${testID}-label`} accessibilityRole="header">
-          {label}
-        </ThemedText>
+        {onLabelPress ? (
+          <Pressable testID={`${testID}-label`} accessibilityRole="button" hitSlop={Spacing.two} onPress={onLabelPress} style={styles.labelButton}>
+            <ThemedText type="smallBold">{label}</ThemedText>
+            <SymbolView name={{ ios: 'chevron.down', android: 'arrow_drop_down', web: 'arrow_drop_down' }} size={18} tintColor={theme.text} />
+          </Pressable>
+        ) : (
+          <ThemedText type="smallBold" testID={`${testID}-label`} accessibilityRole="header">
+            {label}
+          </ThemedText>
+        )}
         {arrow('next')}
       </View>
       <View style={styles.grid}>
@@ -200,6 +209,7 @@ function cellColors(cell: MonthGridCell, theme: ReturnType<typeof useTheme>) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: Spacing.two },
   arrow: { padding: Spacing.one },
+  labelButton: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   hidden: { opacity: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, aspectRatio: 1, padding: 2 },

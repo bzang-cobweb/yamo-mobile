@@ -1,4 +1,4 @@
-import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,13 +11,14 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FieldProps } from '../../types';
 import { dateBound, dateFormats, formatDate, parseIsoDate, toIsoDate } from '../../utils/dates';
 import { FieldShell } from '../FieldShell';
+import { DateCalendar } from './DateCalendar';
 import { useInputStyle } from './inputStyle';
 
 /**
- * Date seule (`AAAA-MM-JJ`) avec le sélecteur natif : calendrier dans un panneau à
- * sa taille sur iOS, qui ne pousse pas le formulaire (fermé dès qu'une date est choisie ;
- * décision 2026-11-26-calendrier-en-panneau), boîte de dialogue sur
- * Android. Le calendrier propose les dates entre les bornes servies par Laravel
+ * Date seule (`AAAA-MM-JJ`) dans un panneau à sa taille, qui ne pousse pas le formulaire
+ * (fermé dès qu'une date est choisie ; décision 2026-11-26-calendrier-en-panneau) : le
+ * calendrier natif sur iOS, celui de l'app sur Android (`DateCalendar` : le natif n'y
+ * ouvre qu'une boîte de dialogue). Le calendrier propose les dates entre les bornes servies par Laravel
  * (`range` : une naissance jusqu'à aujourd'hui, une réservation à partir
  * d'aujourd'hui ; décision 2026-11-19-bornes-des-dates), toutes sans bornes. Un champ
  * facultatif peut être vidé (« Effacer », sous le champ → valeur vide).
@@ -43,11 +44,7 @@ export function DateField({ field, value, onChange, error, disabled }: FieldProp
   }
 
   function toggle() {
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({ value: start, mode: 'date', minimumDate, maximumDate, onChange: choose });
-    } else {
-      setOpen((current) => !current);
-    }
+    setOpen((current) => !current);
   }
 
   return (
@@ -80,9 +77,22 @@ export function DateField({ field, value, onChange, error, disabled }: FieldProp
           </Pressable>
         </View>
       )}
-      {Platform.OS !== 'android' && (
-        <BottomSheet visible={open} title={field.label ?? ''} onClose={() => setOpen(false)} fitContent testID={`field-${field.name}-sheet`}>
-          <View style={styles.picker}>
+      <BottomSheet visible={open} title={field.label ?? ''} onClose={() => setOpen(false)} fitContent testID={`field-${field.name}-sheet`}>
+        <View style={styles.picker}>
+          {Platform.OS === 'android' ? (
+            <DateCalendar
+              testID={`field-${field.name}-calendar`}
+              value={date}
+              start={start}
+              minimumDate={minimumDate}
+              maximumDate={maximumDate}
+              formats={dateFormats(field.date_formats)}
+              onChoose={(chosen) => {
+                onChange(toIsoDate(chosen));
+                setOpen(false);
+              }}
+            />
+          ) : (
             <DateTimePicker
               testID={`field-${field.name}-picker`}
               value={start}
@@ -96,14 +106,14 @@ export function DateField({ field, value, onChange, error, disabled }: FieldProp
               maximumDate={maximumDate}
               onChange={choose}
             />
-          </View>
-        </BottomSheet>
-      )}
+          )}
+        </View>
+      </BottomSheet>
     </FieldShell>
   );
 }
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'flex-end', paddingTop: Spacing.one },
-  picker: { padding: Spacing.four, alignItems: 'center' },
+  picker: { padding: Spacing.four, alignItems: Platform.OS === 'android' ? 'stretch' : 'center' },
 });

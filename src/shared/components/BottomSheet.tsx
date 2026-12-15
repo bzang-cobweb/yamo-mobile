@@ -54,7 +54,10 @@ type Props = {
  */
 export function BottomSheet(props: Props) {
   return (
-    <Modal visible={props.visible} transparent animationType="slide" onRequestClose={props.onClose}>
+    // Android : la fenêtre du `Modal` passe sous les barres du système, comme sur iOS ; sinon elle commence sous la barre
+    // d'état (marge du haut nulle : le panneau touchait presque le haut de l'écran) et s'arrête au-dessus de la barre de
+    // navigation (bande noire en bas).
+    <Modal visible={props.visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={props.onClose}>
       {/* Les marges de la fenêtre du panneau, pas celles de l'écran qui l'ouvre : sur un écran de la pile (le calendrier),
           la fenêtre du `Modal` ne commence pas en haut de l'écran (décision 2026-11-26-bottom-sheet). */}
       <SafeAreaProvider>
