@@ -154,11 +154,14 @@ describe('ProfileSubMenuScreen', () => {
   it('une barre de progression servie sous le titre, remplie de sa part (« proposer une meilleure progression »)', async () => {
     mockSubMenu = {
       title: 'Informations',
+      subtitle: 'Appartement longue durée Akwa',
       header: { progress: { value: 0.6, label: '60 %', tone: 'primary' } },
       data: [{ key: 'step-2', label: 'Présentation', form: 'offer.offer', record: '23.2' }],
     };
     await show();
 
+    // Dans la barre du haut, sous le titre, la ligne servie (le titre de l'offre).
+    expect(screen.getByTestId('back-header-subtitle')).toHaveTextContent('Appartement longue durée Akwa');
     // La barre seule : ni titre, ni ligne.
     expect(screen.queryByTestId('profile-submenu-header-title')).toBeNull();
     expect(screen.queryByTestId('profile-submenu-header-subtitle')).toBeNull();

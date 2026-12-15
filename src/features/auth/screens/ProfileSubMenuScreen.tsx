@@ -47,6 +47,7 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
   return (
     <ProfileScreenShell
       title={submenu.data?.title ?? ''}
+      subtitle={submenu.data?.subtitle ?? null}
       right={
         submenu.data?.bar_action || (submenu.data?.menu && submenu.data.menu.length > 0) ? (
           <View style={styles.barRight}>

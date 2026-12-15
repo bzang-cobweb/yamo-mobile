@@ -205,6 +205,8 @@ export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & {
 /** `GET /api/v1/auth/me/menu/{menu}` : un sous-menu, son titre, son en-tête, son menu ⋮ et son bouton du bas s'il en a, et ses liens. */
 export type ProfileSubMenu = {
   title: string;
+  /** Sous le titre, dans la barre, petit et gris (le titre de l'offre sous « Informations », décision web 2026-12-15-page-offre-titres-des-pages). */
+  subtitle?: string | null;
   header?: ProfileSubMenuHeader | null;
   menu?: ProfileSubMenuAction[] | null;
   footer?: ProfileSubMenuFooter | null;

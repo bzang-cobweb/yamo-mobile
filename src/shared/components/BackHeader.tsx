@@ -88,7 +88,7 @@ export function BackHeader({ title, subtitle, right, onClose, onDismiss, onClose
           <ThemedText type="smallBold" numberOfLines={1} style={{ textAlign: aligned(titleAlign, true)?.textAlign ?? 'center' }} accessibilityRole="header" testID="back-header-title">
             {title}
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={{ textAlign: aligned(titleAlign, true)?.textAlign ?? 'center' }} testID="back-header-subtitle">
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={[styles.subtitle, { textAlign: aligned(titleAlign, true)?.textAlign ?? 'center' }]} testID="back-header-subtitle">
             {subtitle}
           </ThemedText>
         </View>
@@ -151,6 +151,8 @@ const styles = StyleSheet.create({
   title: { position: 'absolute', left: SIDE, right: SIDE, textAlign: 'center' },
   // Le titre et sa ligne en petit dessous, l'un sur l'autre, centrés en hauteur dans la barre.
   titleBox: { top: 0, bottom: 0, justifyContent: 'center' },
+  // La ligne sous le titre, plus petite que lui (« sous-titre en plus petit »).
+  subtitle: { fontSize: 12, lineHeight: 16 },
   back: { position: 'absolute', left: Spacing.three, padding: Spacing.one },
   close: { position: 'absolute', right: Spacing.three, padding: Spacing.one },
   right: { position: 'absolute', right: Spacing.three, top: 10, zIndex: 3 },
