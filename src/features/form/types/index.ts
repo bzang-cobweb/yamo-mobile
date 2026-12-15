@@ -104,6 +104,8 @@ export type FormFieldDefinition = {
   max_selected?: number | null;
   /** Au plus ce nombre d'options affichées, la recherche trouve les autres (décision 2026-11-27-select-limite) ; absent : `SEARCHABLE_LIMIT` pour une liste à rechercher, toutes sinon. */
   search_limit?: number | null;
+  /** Une liste dans le panneau : sa recherche à partir de ce nombre d'options ; absent : `SEARCH_FROM` (10). */
+  search_from?: number | null;
   /** Un filtre de liste sans l'option « Tous » (décision 2026-11-25-region-sans-tous) ; absent : avec. */
   all_option?: boolean;
   /** Un filtre propre au pays (région, ville…), remis à zéro quand on change de pays (décision 2026-11-25-region-en-tete-recherche). */

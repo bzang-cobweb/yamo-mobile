@@ -219,6 +219,8 @@ describe('le choix multiple ouvert dans le formulaire (décision web 2026-12-15-
       type: 'multiselect',
       searchable: true,
       display: 'list',
+      // La recherche dès deux options (servi).
+      search_from: 2,
       options: [
         { value: '1', label: 'Studio', hint: 'Rue Joss, Douala', image: 'https://example.test/1.jpg' },
         { value: '2', label: 'Chambre', hint: 'Akwa, Douala' },
@@ -239,6 +241,32 @@ describe('le choix multiple ouvert dans le formulaire (décision web 2026-12-15-
   });
 });
 
+describe('la recherche d’une liste à partir d’un nombre d’options (« passé en paramètre par défaut 10 »)', () => {
+  const list = (count: number, searchFrom?: number): FormFieldDefinition => ({
+    ...field('select', true),
+    name: 'offers',
+    type: 'multiselect',
+    searchable: true,
+    display: 'list',
+    ...(searchFrom === undefined ? {} : { search_from: searchFrom }),
+    options: Array.from({ length: count }, (_, index) => ({ value: String(index), label: `Offre ${index}` })),
+  });
+
+  it('sans valeur servie : à partir de 10 options', async () => {
+    await show(<MultiSelectField field={list(9)} value={[]} onChange={jest.fn()} />);
+    expect(screen.queryByTestId('field-offers-search')).toBeNull();
+    await show(<MultiSelectField field={list(10)} value={[]} onChange={jest.fn()} />);
+    expect(screen.getByTestId('field-offers-search')).toBeOnTheScreen();
+  });
+
+  it('servie : à partir de ce nombre', async () => {
+    await show(<MultiSelectField field={list(3, 4)} value={[]} onChange={jest.fn()} />);
+    expect(screen.queryByTestId('field-offers-search')).toBeNull();
+    await show(<MultiSelectField field={list(4, 4)} value={[]} onChange={jest.fn()} />);
+    expect(screen.getByTestId('field-offers-search')).toBeOnTheScreen();
+  });
+});
+
 describe('le nombre maximal de choix (décision web 2026-12-15-selecteur-dans-le-panneau)', () => {
   it('`max_selected` atteint : les autres options, grisées, ne se cochent plus ; décocher reste possible', async () => {
     const onChange = jest.fn();
@@ -247,15 +275,39 @@ describe('le nombre maximal de choix (décision web 2026-12-15-selecteur-dans-le
       name: 'offers',
       type: 'multiselect',
       display: 'list',
-      max_selected: 1,
-      options: [{ value: '1', label: 'Studio' }, { value: '2', label: 'Chambre' }],
+      max_selected: 2,
+      options: [{ value: '1', label: 'Studio' }, { value: '2', label: 'Chambre' }, { value: '3', label: 'Villa' }],
     };
-    await show(<MultiSelectField field={definition} value={['1']} onChange={onChange} />);
+    await show(<MultiSelectField field={definition} value={['1', '2']} onChange={onChange} />);
 
-    expect(screen.getByTestId('field-offers-option-2').props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(screen.getByTestId('field-offers-option-2'));
+    expect(screen.getByTestId('field-offers-option-3').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByTestId('field-offers-option-3'));
     expect(onChange).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('field-offers-option-1'));
+    expect(onChange).toHaveBeenLastCalledWith(['2']);
+  });
+
+  it('un seul choix (« Choisir un pack ») : toucher une autre option remplace le choix, rien n’est grisé', async () => {
+    const onChange = jest.fn();
+    const definition: FormFieldDefinition = {
+      ...field('select', true),
+      name: 'subscription',
+      type: 'multiselect',
+      display: 'list',
+      max_selected: 1,
+      options: [{ value: 'pack.1', label: 'Essos' }, { value: 'pack.2', label: 'Les terrains à vendre' }],
+    };
+    await show(<MultiSelectField field={definition} value={['pack.1']} onChange={onChange} />);
+
+    expect(screen.getByTestId('field-subscription-option-pack.2').props.accessibilityState).toMatchObject({ disabled: false });
+    // Un rond, plein une fois coché (« la sélection n'est pas très visible »).
+    expect(StyleSheet.flatten(screen.getByTestId('field-subscription-option-pack.1-mark').props.style)).toMatchObject({ borderRadius: 11 });
+    expect(StyleSheet.flatten(screen.getByTestId('field-subscription-option-pack.1-mark').props.style).backgroundColor).not.toBe('transparent');
+    expect(StyleSheet.flatten(screen.getByTestId('field-subscription-option-pack.2-mark').props.style).backgroundColor).toBe('transparent');
+    await fireEvent.press(screen.getByTestId('field-subscription-option-pack.2'));
+    expect(onChange).toHaveBeenLastCalledWith(['pack.2']);
+    // Le pack coché, touché : décoché (le formulaire, obligatoire, le redemande).
+    await fireEvent.press(screen.getByTestId('field-subscription-option-pack.1'));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 });

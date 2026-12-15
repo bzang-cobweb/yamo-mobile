@@ -33,7 +33,7 @@ export function MultiSelectField({ field, value, onChange, error, disabled }: Fi
   if (field.display === 'list') {
     return (
       <FieldShell field={field} error={error}>
-        <OptionsList options={field.options} values={value} onChange={onChange} searchable={Boolean(field.searchable)} max={field.max_selected ?? null} testIDPrefix={`field-${field.name}`} />
+        <OptionsList options={field.options} values={value} onChange={onChange} searchable={Boolean(field.searchable)} searchFrom={field.search_from ?? undefined} max={field.max_selected ?? null} testIDPrefix={`field-${field.name}`} />
       </FieldShell>
     );
   }
