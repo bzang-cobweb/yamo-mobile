@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InResizingWindow } from '@/shared/components/FixedFooterLayout';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
@@ -61,7 +62,10 @@ export function BottomSheet(props: Props) {
       {/* Les marges de la fenêtre du panneau, pas celles de l'écran qui l'ouvre : sur un écran de la pile (le calendrier),
           la fenêtre du `Modal` ne commence pas en haut de l'écran (décision 2026-11-26-bottom-sheet). */}
       <SafeAreaProvider>
-        <Sheet {...props} />
+        {/* Android redimensionne cette fenêtre à l'ouverture du clavier : la barre d'un formulaire ne remonte pas en plus. */}
+        <InResizingWindow>
+          <Sheet {...props} />
+        </InResizingWindow>
       </SafeAreaProvider>
     </Modal>
   );

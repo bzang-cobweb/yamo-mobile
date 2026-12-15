@@ -17,6 +17,18 @@ type FixedFooter = {
 
 const FixedFooterContext = createContext<FixedFooter | null>(null);
 
+/**
+ * Vrai dans la fenêtre d'un `Modal` (un panneau, `BottomSheet`) : sur Android, cette fenêtre se redimensionne d'elle-même
+ * à l'ouverture du clavier, et le panneau remonte déjà au-dessus de lui ; remonter la barre en plus la faisait monter
+ * deux fois, en écrasant le formulaire. iOS ne redimensionne pas : la barre remonte comme ailleurs.
+ */
+const InResizingWindowContext = createContext(false);
+
+/** Les mises en page dessous sont dans une fenêtre que le clavier redimensionne sur Android (voir `InResizingWindowContext`). */
+export function InResizingWindow({ children }: PropsWithChildren) {
+  return <InResizingWindowContext.Provider value>{children}</InResizingWindowContext.Provider>;
+}
+
 /** La barre fixe de l'écran, s'il en a une ; `null` sinon (le formulaire garde son bouton dans la page). */
 export function useFixedFooter(): FixedFooter | null {
   return useContext(FixedFooterContext);
@@ -56,6 +68,12 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
   const [lift, setLift] = useState(0);
   // La hauteur actuelle, lue par les écouteurs du clavier (posés une fois).
   const liftRef = useRef(0);
+  // Lu par les écouteurs du clavier, posés une fois.
+  const resizing = useContext(InResizingWindowContext) && Platform.OS === 'android';
+  const resizingRef = useRef(resizing);
+  useEffect(() => {
+    resizingRef.current = resizing;
+  }, [resizing]);
 
   useEffect(() => {
     // L'animation ne se prépare que si la barre bouge vraiment. Avec un clavier matériel, iOS annonce un clavier qui se
@@ -71,6 +89,10 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
       setLift(next);
     }
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
+      // La fenêtre se redimensionne déjà : rien à remonter.
+      if (resizingRef.current) {
+        return;
+      }
       frame.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
         moveTo(Math.max(0, y + windowTop() + height - event.endCoordinates.screenY), event);
       });
