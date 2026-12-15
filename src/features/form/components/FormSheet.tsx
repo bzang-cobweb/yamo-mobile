@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useFormDefinition } from '@/features/form/hooks/useFormDefinition';
@@ -9,6 +9,7 @@ import { ToastHost } from '@/shared/components/Toast';
 import { Spacing } from '@/shared/theme/theme';
 
 import { formTitle, ProfileForm, profileContentStyle } from '@/features/auth/screens/ProfileFormScreen';
+import { SuccessHandlersContext } from '@/features/auth/utils/after-success';
 
 /** Le lien d'un formulaire du profil (`/profile/offer.booking.cancel?record=9`) : son nom et son enregistrement. */
 const PROFILE_FORM_LINK = /^\/profile\/([^/?#]+)(?:\?record=([^&#]+))?$/;
@@ -99,10 +100,16 @@ function LoadedFormSheet({
   // Sans croix si le formulaire le sert (décision 2026-12-01-sans-croix-servi).
   const closable = definition.data?.closable !== false;
 
+  // La suite `close` d'un envoi ferme ce panneau, comme `back` : sans elle, le formulaire restait ouvert sous son message
+  // (« prendre un pack reste sur le formulaire après avoir pris le pack »). Dans un panneau qui sait déjà fermer (une liste
+  // en panneau, `ListSheet`), le sien l'emporte : tout se ferme.
+  const inherited = useContext(SuccessHandlersContext);
   const content = (
-    <FixedFooterLayout contentStyle={styles.content} fit={fitContent} testID={`${testID}-scroll`}>
-      <ProfileForm form={form} record={record} onDone={({ message }) => onDone(message)} />
-    </FixedFooterLayout>
+    <SuccessHandlersContext.Provider value={{ close: onDone, ...inherited }}>
+      <FixedFooterLayout contentStyle={styles.content} fit={fitContent} testID={`${testID}-scroll`}>
+        <ProfileForm form={form} record={record} onDone={({ message }) => onDone(message)} />
+      </FixedFooterLayout>
+    </SuccessHandlersContext.Provider>
   );
 
   // Dans la fenêtre d'un autre panneau : son bandeau des messages sert aussi.

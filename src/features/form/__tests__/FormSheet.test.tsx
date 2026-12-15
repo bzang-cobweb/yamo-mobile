@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { I18nContext } from '@/shared/i18n/I18nContext';
@@ -14,12 +14,25 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 // Le formulaire lui-même est testé à part : ici, le panneau qui le porte.
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { useContext } = jest.requireActual<typeof import('react')>('react');
+  const { SuccessHandlersContext } = jest.requireActual<typeof import('@/features/auth/utils/after-success')>('@/features/auth/utils/after-success');
+
+  // Un envoi dont la suite servie est `close` : le formulaire appelle le « fermer » du panneau qui l'entoure.
+  function ProfileForm({ form }: { form: string }) {
+    const handlers = useContext(SuccessHandlersContext);
+
+    return (
+      <Pressable testID="served-form-close" onPress={() => handlers.close?.('Pack demandé')}>
+        <Text testID="served-form">{form}</Text>
+      </Pressable>
+    );
+  }
 
   return {
     formTitle: (definition?: { navigation_title?: string | null }) => definition?.navigation_title ?? '',
     profileContentStyle: {},
-    ProfileForm: ({ form }: { form: string }) => <Text testID="served-form">{form}</Text>,
+    ProfileForm,
   };
 });
 let mockFit: boolean | undefined;
@@ -39,6 +52,20 @@ async function show() {
 }
 
 describe('FormSheet : la hauteur servie par le formulaire (décision 2026-12-01-panneau-hauteur-servie)', () => {
+  it('la suite `close` d’un envoi ferme le panneau, avec son message (« prendre un pack reste sur le formulaire »)', async () => {
+    mockFit = undefined;
+    mockClosable = undefined;
+    const onDone = jest.fn();
+    const view = await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FormSheet link="/profile/subscription.pack.buy?record=3" onClose={jest.fn()} onDone={onDone} testID="buy-sheet" />
+      </I18nContext.Provider>,
+    );
+
+    await fireEvent.press(view.getByTestId('served-form-close'));
+    expect(onDone).toHaveBeenCalledWith('Pack demandé');
+  });
+
   it('par défaut, à sa taille maximale', async () => {
     mockFit = undefined;
 
@@ -62,4 +89,5 @@ describe('FormSheet : la hauteur servie par le formulaire (décision 2026-12-01-
     await show();
     expect(screen.queryByTestId('sheet-close')).toBeNull();
   });
+
 });
