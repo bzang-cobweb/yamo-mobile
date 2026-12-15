@@ -72,6 +72,26 @@ describe('ProfileSubMenuScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.profile.email' } });
   });
 
+  it('un lien destructif (« Supprimer » un pack) : un simple lien rouge, centré, sans icône ni chevron ; il ouvre son formulaire en panneau', async () => {
+    mockSubMenu = {
+      title: 'Pack',
+      data: [
+        { key: 'name', label: 'Nom', form: 'subscription.pack.rename', record: '4', opens_in: 'sheet', icon: { ios: 'pencil', android: 'edit' } },
+        { key: 'remove', label: 'Supprimer', form: 'subscription.pack.delete', record: '4', opens_in: 'sheet', destructive: true },
+      ],
+    };
+    await show();
+
+    const remove = screen.getByTestId('profile-link-remove');
+    expect(remove).toHaveTextContent('Supprimer');
+    expect(StyleSheet.flatten(remove.props.style)).toMatchObject({ alignSelf: 'center' });
+    expect(StyleSheet.flatten(remove.props.style).backgroundColor).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByText('Supprimer').props.style)).toMatchObject({ color: expect.any(String) });
+    expect(screen.queryByTestId('profile-link-remove-icon')).toBeNull();
+    await fireEvent.press(remove);
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/subscription.pack.delete?record=4');
+  });
+
   it('chaque lien porte sa ligne grise servie, en petit sous le libellé (contrat 2026-11-28-panneau-et-profil)', async () => {
     mockSubMenu = {
       title: 'Informations personnelles',

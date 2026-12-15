@@ -142,6 +142,8 @@ export type ProfileMenuItem = {
    * (« Statistiques » d'une offre ou d'un partenaire, décision 2026-12-07-statistiques-en-panneau) ; sinon, sa page.
    */
   opens_in?: 'sheet' | 'page' | string | null;
+  /** Une action irréversible (« Supprimer » sur la page d'un pack) : un simple lien rouge, centré, sous les autres. */
+  destructive?: boolean;
 };
 
 /** L'en-tête servi d'un sous-menu, comme le profil : une image, un titre, une ligne, des pastilles (décision 2026-12-05-page-partenaire). */

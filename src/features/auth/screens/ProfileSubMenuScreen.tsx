@@ -80,8 +80,16 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
         onClose={() => setSheetForm(null)}
         onDone={(message) => {
           setSheetForm(null);
-          showToast(message);
-          void refetch();
+          // Relue ; si elle n'existe plus (« Supprimer le pack », décision web 2026-12-15-page-pack), retour à l'écran
+          // précédent, qui affiche le message.
+          void refetch().then((result) => {
+            if (result.isError) {
+              backWithNotice(message);
+
+              return;
+            }
+            showToast(message);
+          });
         }}
         testID="profile-submenu-form-sheet"
       />

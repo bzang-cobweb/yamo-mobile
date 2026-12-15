@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -18,6 +19,8 @@ type Props = {
   icon?: { ios: string; android: string } | null;
   /** La ligne grise sous le libellé (la valeur actuelle, masquée, ou « Non renseigné ») ; `null` : aucune. */
   description?: string | null;
+  /** Une action irréversible (« Supprimer » un pack) : un simple lien rouge, centré, sans fond, sans icône ni chevron. */
+  destructive?: boolean;
   testID: string;
 };
 
@@ -25,8 +28,31 @@ type Props = {
  * Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord, sa ligne grise sous
  * le libellé s'il en a une (contrat 2026-11-28-panneau-et-profil, point 4).
  */
-export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null, description = null, testID }: Props) {
+export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null, description = null, destructive = false, testID }: Props) {
   const theme = useTheme();
+
+  function open() {
+    if (href === null) {
+      return;
+    }
+    onBeforeOpen?.();
+    if (onOpen) {
+      onOpen();
+
+      return;
+    }
+    router.push(href);
+  }
+
+  // Une action irréversible (« Supprimer » un pack) : un simple lien rouge, centré, sans fond, sans icône ni chevron
+  // (décision web 2026-12-15-lien-supprimer-rouge).
+  if (destructive) {
+    return (
+      <Pressable testID={testID} accessibilityRole="button" disabled={href === null} onPress={open} hitSlop={8} style={({ pressed }) => [styles.plain, pressed && styles.pressed]}>
+        <ThemedText style={{ color: ERROR_COLOR }}>{label}</ThemedText>
+      </Pressable>
+    );
+  }
 
   return (
     // Pas de `Link asChild` : il ne transmet pas le style calculé de `Pressable`.
@@ -34,18 +60,7 @@ export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null
       testID={testID}
       accessibilityRole={href === null ? 'text' : 'link'}
       disabled={href === null}
-      onPress={() => {
-        if (href === null) {
-          return;
-        }
-        onBeforeOpen?.();
-        if (onOpen) {
-          onOpen();
-
-          return;
-        }
-        router.push(href);
-      }}
+      onPress={open}
       style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement }, pressed && href !== null && styles.pressed]}>
       {icon !== null && (
         <SymbolView
@@ -86,5 +101,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   label: { flex: 1 },
+  plain: { alignSelf: 'center', paddingVertical: Spacing.three },
   pressed: { opacity: 0.7 },
 });

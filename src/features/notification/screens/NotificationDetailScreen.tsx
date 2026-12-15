@@ -311,7 +311,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                       type="smallBold"
                       accessibilityRole={notification.heading.link ? 'link' : undefined}
                       onPress={notification.heading.link ? () => notification.heading?.link && openFromInfo(notification.heading.link) : undefined}
-                      style={[styles.infoCentered, styles.linkOnly]}
+                      style={[styles.infoCentered, styles.linkOnly, notification.heading.title_style === 'title' && styles.infoTitleLarge]}
                       testID="notification-detail-info-title">
                       {notification.heading.title}
                     </ThemedText>
@@ -424,6 +424,8 @@ const styles = StyleSheet.create({
   olderLoading: { position: 'absolute', top: Spacing.three, alignSelf: 'center', zIndex: 3 },
   // La pastille à sa largeur, centrée (décision 2026-12-03-statut-fixe-en-tete).
   headingTag: { flexDirection: 'row', justifyContent: 'center' },
+  // Le style « titre » servi (`title_style`), comme le titre d'une liste (« appliquer le style titre sur le titre du contenu »).
+  infoTitleLarge: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   date: { textAlign: 'right' },
   // Les panneaux du menu (« Info », les lignes) : à leur taille maximale (décision 2026-11-27-info-taille-maximale), ils
   // défilent s'ils dépassent.

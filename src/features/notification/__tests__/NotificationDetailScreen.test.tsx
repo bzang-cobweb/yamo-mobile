@@ -220,6 +220,15 @@ describe('NotificationDetailScreen', () => {
     expect(notificationService.conversation).toHaveBeenCalledWith('n1');
   });
 
+  it('« Info » : le titre servi en style « titre » est en grand, comme celui d’une liste (le nom d’un pack)', async () => {
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, heading: { title: 'Studios de Douala', subtitle: '1/5 offres', link: null, title_style: 'title' } });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('notification-detail-menu-toggle'));
+    await fireEvent.press(screen.getByTestId('notification-detail-menu-info'));
+    expect(StyleSheet.flatten(screen.getByTestId('notification-detail-info-title').props.style)).toMatchObject({ fontSize: 18, fontWeight: '700', textAlign: 'center' });
+  });
+
   it('le menu ⋮ de la barre du haut : « Info » ouvre un panneau titré « Info », l’en-tête et toutes les lignes (décision 2026-11-27-notification-menu-info)', async () => {
     await show();
 

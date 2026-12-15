@@ -121,6 +121,7 @@ export function ProfileMenuLinks({
             label={item.label}
             icon={item.icon ?? null}
             description={item.description ?? null}
+            destructive={item.destructive === true}
             testID={`profile-link-${item.key}`}
           />
         );
