@@ -15,7 +15,8 @@ import {
 } from '@expo-google-fonts/nunito';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useCountry } from '@/features/country/context/CountryContext';
@@ -26,6 +27,7 @@ import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { ConnectivityGate } from '@/shared/components/ConnectivityGate';
 import { ToastHost } from '@/shared/components/Toast';
 import { bindQueriesToNetwork, useIsOnline } from '@/shared/network/connectivity';
+import { Spacing } from '@/shared/theme/theme';
 
 /**
  * Écran de départ de la pile racine pour un invité : l'accueil. Connecté, l'accueil
@@ -79,11 +81,30 @@ export default function RootLayout() {
  * peut fonctionner : sans internet, à tout moment, ou si le démarrage a échoué,
  * l'écran hors ligne le recouvre (décision 2026-11-16-ecran-hors-ligne-permanent).
  */
+/**
+ * La présentation d'une page en modale (un formulaire du profil). iOS : `modal`, une feuille par-dessus la page, qui
+ * reste visible en retrait. Android : `modal` y prend tout l'écran ; `formSheet` donne la même feuille, arrondie, qui
+ * laisse en haut la bande des panneaux (`BottomSheet` : la barre d'état et `Spacing.four`) au-dessus de la page assombrie.
+ */
+function useModalOptions() {
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  if (Platform.OS !== 'android') {
+    return { presentation: 'modal' as const };
+  }
+  // La hauteur de la feuille, en part de la fenêtre sous la barre d'état (`sheetShouldOverflowTopInset` faux).
+  const below = height - insets.top;
+
+  return { presentation: 'formSheet' as const, sheetAllowedDetents: [Math.min(1, (below - Spacing.four) / below)], sheetCornerRadius: 20, sheetGrabberVisible: false };
+}
+
 function RootNavigator() {
   const { isLoading: authLoading, offline: failedToStart, isRetrying, retry, user } = useAuth();
   const country = useCountry();
   const isLoading = authLoading || !country.ready;
   const offline = !useIsOnline() || failedToStart || country.failed;
+  const modalOptions = useModalOptions();
 
   useEffect(() => {
     if (!isLoading || offline) {
@@ -117,7 +138,7 @@ function RootNavigator() {
           <Stack.Protected guard={user !== null}>
             {/* Un formulaire du profil et son code de confirmation, dans une modale (décisions
                 2026-11-19-contrat-bouton-fixe-formulaires, 2026-11-28-app-page-du-code, 2026-11-29-app-formulaire-en-modale). */}
-            <Stack.Screen name="profile/(modal)" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="profile/(modal)" options={modalOptions} />
             {/* Un formulaire du profil en page : Notifications, Préférences (décision 2026-11-29-notifications-et-preferences-en-page). */}
             <Stack.Screen name="profile/page/[form]" />
             {/* Un sous-menu du profil (décision 2026-11-27-menu-profil-icones-sous-menus). */}

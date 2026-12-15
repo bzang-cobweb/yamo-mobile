@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren, type ReactNode } from 'react';
-import { Keyboard, LayoutAnimation, Platform, ScrollView, StyleSheet, View, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, LayoutAnimation, Platform, ScrollView, StatusBar, StyleSheet, View, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -72,7 +72,7 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
     }
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
       frame.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
-        moveTo(Math.max(0, y + height - event.endCoordinates.screenY), event);
+        moveTo(Math.max(0, y + windowTop() + height - event.endCoordinates.screenY), event);
       });
     });
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
@@ -142,6 +142,15 @@ export function FixedFooterLayout({ contentStyle, bottomInset = false, fit = fal
       </View>
     </FixedFooterContext.Provider>
   );
+}
+
+/**
+ * Où commence, sur l'écran, le repère de `measureInWindow`. Android le fait partir sous la barre d'état, alors que le
+ * haut du clavier (`screenY`) part du haut de l'écran : sans cet écart, la barre restait cachée sous le clavier de la
+ * hauteur de la barre d'état. iOS : le haut de l'écran.
+ */
+function windowTop(): number {
+  return Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
 }
 
 /**
