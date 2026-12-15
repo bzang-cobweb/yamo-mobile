@@ -10,6 +10,7 @@ import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
+import { ProgressBar } from '@/shared/components/ProgressBar';
 import { StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { showToast } from '@/shared/components/Toast';
@@ -153,9 +154,16 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
         </Pressable>
       )}
       {/* Au style du titre des formulaires (18, gras), comme celui des panneaux d'avis (décision 2026-12-10-avis-photo-et-regle). */}
-      <ThemedText style={[styles.title, styles.centered]} testID="profile-submenu-header-title">
-        {header.title}
-      </ThemedText>
+      {header.title ? (
+        <ThemedText style={[styles.title, styles.centered]} testID="profile-submenu-header-title">
+          {header.title}
+        </ThemedText>
+      ) : null}
+      {header.progress && (
+        <View style={styles.progress}>
+          <ProgressBar value={header.progress.value} label={header.progress.label} tone={header.progress.tone} testID="profile-submenu-header-progress" />
+        </View>
+      )}
       {header.subtitle && (
         <ThemedText themeColor="textSecondary" style={styles.centered} numberOfLines={header.subtitle_lines ?? 2} testID="profile-submenu-header-subtitle">
           {header.subtitle}
@@ -441,5 +449,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   emptyImage: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },
+  // La barre de progression, entre le titre et sa ligne, de la largeur des liens dessous.
+  progress: { width: '100%', paddingVertical: Spacing.two },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.one, marginTop: Spacing.one },
 });

@@ -147,6 +147,25 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-header-tag-1')).toHaveTextContent(/Affiché jusqu’au/);
     await fireEvent.press(screen.getByTestId('profile-link-information'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/menu/[menu]', params: { menu: 'partner.4.info' } });
+    // Sans `progress` servi, pas de barre.
+    expect(screen.queryByTestId('profile-submenu-header-progress')).toBeNull();
+  });
+
+  it('une barre de progression servie sous le titre, remplie de sa part (« proposer une meilleure progression »)', async () => {
+    mockSubMenu = {
+      title: 'Informations',
+      header: { progress: { value: 0.6, label: '60 %', tone: 'primary' } },
+      data: [{ key: 'step-2', label: 'Présentation', form: 'offer.offer', record: '23.2' }],
+    };
+    await show();
+
+    // La barre seule : ni titre, ni ligne.
+    expect(screen.queryByTestId('profile-submenu-header-title')).toBeNull();
+    expect(screen.queryByTestId('profile-submenu-header-subtitle')).toBeNull();
+    expect(screen.getByTestId('profile-submenu-header-progress')).toHaveProp('accessibilityValue', { min: 0, max: 100, now: 60 });
+    expect(screen.getByTestId('profile-submenu-header-progress-fill')).toHaveStyle({ width: '60%' });
+    // Le pourcentage servi, écrit dans la partie remplie.
+    expect(screen.getByTestId('profile-submenu-header-progress-fill')).toHaveTextContent('60 %');
   });
 
   it('un lien ouvre un écran servi, ou un formulaire lié à un enregistrement et à une étape (décision 2026-12-05-page-partenaire)', async () => {

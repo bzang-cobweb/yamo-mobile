@@ -155,11 +155,18 @@ export type ProfileSubMenuHeader = {
   image_shape?: 'round' | 'rounded' | 'square' | null;
   /** Le lien sous l'image (« Modifier le logo »), comme un lien du menu (décision 2026-12-05-page-partenaire-logo). */
   link?: ProfileMenuItem | null;
-  title: string;
+  /** Absent ou vide : pas de titre (la barre de progression seule, « ne pas passer le titre et le sous titre de la progression »). */
+  title?: string | null;
   subtitle?: string | null;
   /** Le nombre de lignes de `subtitle`, coupé au-delà ; absent : 2 (décision 2026-12-05-page-partenaire-ligne). */
   subtitle_lines?: number | null;
   tags?: { label: string; tone: string }[];
+  /**
+   * Une barre de progression sous le titre (la progression d'une annonce, « proposer une meilleure progression ») :
+   * `value` de 0 à 1 ; `label`, le pourcentage écrit dans la barre (« 60 % ») ; `tone`, `primary` (la couleur de l'app)
+   * ou une couleur de pastille (`success`). Absente : aucune.
+   */
+  progress?: { value: number; label?: string | null; tone?: string | null } | null;
 };
 
 /**
