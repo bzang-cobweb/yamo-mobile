@@ -286,12 +286,14 @@ describe('ProfileSubMenuScreen', () => {
   });
 
   it('un sous-menu servi en panneau s’ouvre par-dessus la page, sans changer d’écran (décision 2026-12-07-statistiques-en-panneau)', async () => {
-    mockSubMenu = { title: 'Studio', data: [{ key: 'statistics', label: 'Statistiques', menu: 'offer.12.stats', opens_in: 'sheet' }] };
+    mockSubMenu = { title: 'Studio', subtitle: 'Appartement longue durée Akwa', data: [{ key: 'statistics', label: 'Statistiques', menu: 'offer.12.stats', opens_in: 'sheet' }] };
     await show();
 
     await fireEvent.press(screen.getByTestId('profile-link-statistics'));
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
+    // Sa ligne servie, sous le titre du panneau (le titre de l'offre sous « Statistiques »).
+    expect(screen.getByTestId('profile-submenu-sheet-subtitle')).toHaveTextContent('Appartement longue durée Akwa');
   });
 
   it('un bouton du bas servi en panneau ouvre son formulaire par-dessus la page (décision 2026-12-08-page-demande-boutons-en-panneau)', async () => {

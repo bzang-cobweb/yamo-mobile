@@ -111,7 +111,7 @@ function SubMenuSheet({ menu, onClose, onDone }: { menu: string; onClose: () => 
   const fit = submenu.data?.fit_content === true;
 
   return (
-    <BottomSheet visible title={submenu.data?.title ?? ''} onClose={onClose} fitContent={fit} testID="profile-submenu-sheet">
+    <BottomSheet visible title={submenu.data?.title ?? ''} subtitle={submenu.data?.subtitle ?? null} onClose={onClose} fitContent={fit} testID="profile-submenu-sheet">
       <ScrollView style={fit ? undefined : styles.sheetScroll} contentContainerStyle={styles.sheet}>
         {/* Ses formulaires servis en panneau, par-dessus (« Accepter », « Refuser » d'une invitation reçue) ; vers un autre
             écran, il se ferme d'abord (décision web 2026-12-13-invitation-recue-en-panneau). */}
