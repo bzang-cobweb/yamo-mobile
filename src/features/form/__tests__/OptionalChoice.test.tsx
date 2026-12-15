@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
+import { MultiSelectField } from '../components/fields/MultiSelectField';
 import { RadioField } from '../components/fields/RadioField';
 import { SEARCHABLE_LIMIT, SelectField } from '../components/fields/SelectField';
 import type { FormFieldDefinition } from '../types';
@@ -79,7 +80,7 @@ describe('la fenêtre de choix (décision 2026-11-27-select-images)', () => {
     const definition = field('select', true);
     await show(
       <SelectField
-        field={{ ...definition, options: [{ value: 'yes', label: 'Oui', image: 'https://example.test/studio.jpg' }, { value: 'no', label: 'Non' }] }}
+        field={{ ...definition, options: [{ value: 'yes', label: 'Oui', hint: 'Rue Joss, Douala', image: 'https://example.test/studio.jpg' }, { value: 'no', label: 'Non' }] }}
         value="no"
         onChange={jest.fn()}
       />,
@@ -90,6 +91,8 @@ describe('la fenêtre de choix (décision 2026-11-27-select-images)', () => {
     expect(StyleSheet.flatten(screen.getByTestId('field-smoking-options').props.style)).toMatchObject({ marginTop: 'auto', flexShrink: 1 });
     expect(screen.getByTestId('field-smoking-option-yes-image').props.source).toEqual([{ uri: 'https://example.test/studio.jpg' }]);
     expect(screen.queryByTestId('field-smoking-option-no-image')).toBeNull();
+    // Avec une photo, sa deuxième ligne sous son libellé (l'adresse d'une offre, décision web 2026-12-14-selecteur-offres-ouvert).
+    expect(screen.getByTestId('field-smoking-option-yes-hint')).toHaveTextContent('Rue Joss, Douala');
   });
 
   it('un champ à rechercher avec dix options au plus : pas de recherche (décision 2026-11-29-recherche-au-dela-de-dix)', async () => {
@@ -174,5 +177,85 @@ describe('des boutons radio en cartes (décision 2026-12-04-abonnements-en-carte
 
     expect(StyleSheet.flatten(screen.getByTestId('field-subscription-option-3').props.style).borderWidth).toBeUndefined();
     expect(screen.queryByTestId('field-subscription-option-1-hint')).toBeNull();
+  });
+});
+
+describe('le choix multiple dans la fenêtre du sélecteur (décision web 2026-12-14-selecteur-offres-ouvert)', () => {
+  it('un choix multiple à rechercher ou en photos : les options à cocher, « Valider » rend les choix dans leur ordre', async () => {
+    const onChange = jest.fn();
+    const definition: FormFieldDefinition = {
+      ...field('select', true),
+      name: 'offers',
+      type: 'multiselect',
+      searchable: true,
+      options: [
+        { value: '1', label: 'Studio', hint: 'Rue Joss, Douala', image: 'https://example.test/1.jpg' },
+        { value: '2', label: 'Chambre', image: 'https://example.test/2.jpg' },
+        { value: '3', label: 'Maison' },
+      ],
+    };
+    await show(<MultiSelectField field={definition} value={['3']} onChange={onChange} />);
+
+    await fireEvent.press(screen.getByTestId('field-offers'));
+    // La fenêtre du sélecteur, la photo et l'adresse de chaque offre ; « Maison » déjà cochée.
+    expect(screen.getByTestId('field-offers-option-1-hint')).toHaveTextContent('Rue Joss, Douala');
+    expect(screen.getByTestId('field-offers-option-3').props.accessibilityState).toMatchObject({ selected: true });
+    // Toucher coche ou décoche, sans fermer ; « Valider » rend les choix.
+    await fireEvent.press(screen.getByTestId('field-offers-option-2'));
+    await fireEvent.press(screen.getByTestId('field-offers-option-1'));
+    await fireEvent.press(screen.getByTestId('field-offers-option-3'));
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('field-offers-confirm'));
+    expect(onChange).toHaveBeenCalledWith(['1', '2']);
+  });
+});
+
+describe('le choix multiple ouvert dans le formulaire (décision web 2026-12-15-selecteur-dans-le-panneau)', () => {
+  it('`display: list` : sa recherche et ses offres à cocher dans le formulaire, sans fenêtre ; toucher coche ou décoche', async () => {
+    const onChange = jest.fn();
+    const definition: FormFieldDefinition = {
+      ...field('select', true),
+      name: 'offers',
+      type: 'multiselect',
+      searchable: true,
+      display: 'list',
+      options: [
+        { value: '1', label: 'Studio', hint: 'Rue Joss, Douala', image: 'https://example.test/1.jpg' },
+        { value: '2', label: 'Chambre', hint: 'Akwa, Douala' },
+      ],
+    };
+    await show(<MultiSelectField field={definition} value={['2']} onChange={onChange} />);
+
+    // Ouvert d'emblée : pas de champ qui ouvre une fenêtre.
+    expect(screen.queryByTestId('field-offers-options')).toBeNull();
+    expect(screen.getByTestId('field-offers-option-1-hint')).toHaveTextContent('Rue Joss, Douala');
+    expect(screen.getByTestId('field-offers-option-2').props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByTestId('field-offers-option-1'));
+    expect(onChange).toHaveBeenLastCalledWith(['1', '2']);
+    // La recherche, sur le nom et l'adresse.
+    await fireEvent.changeText(screen.getByTestId('field-offers-search'), 'akwa');
+    expect(screen.queryByTestId('field-offers-option-1')).toBeNull();
+    expect(screen.getByTestId('field-offers-option-2')).toBeOnTheScreen();
+  });
+});
+
+describe('le nombre maximal de choix (décision web 2026-12-15-selecteur-dans-le-panneau)', () => {
+  it('`max_selected` atteint : les autres options, grisées, ne se cochent plus ; décocher reste possible', async () => {
+    const onChange = jest.fn();
+    const definition: FormFieldDefinition = {
+      ...field('select', true),
+      name: 'offers',
+      type: 'multiselect',
+      display: 'list',
+      max_selected: 1,
+      options: [{ value: '1', label: 'Studio' }, { value: '2', label: 'Chambre' }],
+    };
+    await show(<MultiSelectField field={definition} value={['1']} onChange={onChange} />);
+
+    expect(screen.getByTestId('field-offers-option-2').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByTestId('field-offers-option-2'));
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('field-offers-option-1'));
+    expect(onChange).toHaveBeenLastCalledWith([]);
   });
 });

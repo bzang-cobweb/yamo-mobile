@@ -489,12 +489,12 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-menu-7-list')).toBeNull();
   });
 
-  it('l’en-tête servi centré, son titre en grand, chaque ligne du sous-titre sur la sienne (décision web 2026-12-14-mes-packs)', async () => {
+  it('l’en-tête servi centré, son titre au style d’une page (18, gras), chaque ligne du sous-titre sur la sienne (décision web 2026-12-14-mes-packs)', async () => {
     mockList = { ...list([item('7')]), heading: { title: 'Pack 5 offres', subtitle: '1/5 offres\nJusqu’au 13 janv. 2027', title_style: 'title', align: 'center' } };
     await renderScreen();
 
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading').props.style)).toMatchObject({ alignItems: 'center' });
-    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-title').props.style)).toMatchObject({ textAlign: 'center', fontSize: 24 });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-title').props.style)).toMatchObject({ textAlign: 'center', fontSize: 18, fontWeight: '700' });
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-heading-subtitle').props.style)).toMatchObject({ textAlign: 'center' });
     expect(screen.getByTestId('profile-list-heading-subtitle')).toHaveTextContent('1/5 offres Jusqu’au 13 janv. 2027');
   });
@@ -506,6 +506,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', delete: remove })]);
     await renderScreen();
 
+    await fireEvent.press(screen.getByTestId('profile-list-item-7-remove'));
+
+    expect(alert).toHaveBeenCalledWith('Retirer cette offre du pack ?', undefined, expect.any(Array));
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/v1/subscription-packs/2/offers/7', expect.objectContaining({ method: 'DELETE' })));
+  });
+
+  it('la croix sur la petite photo à gauche aussi, sans « Retirer » en texte (décision web 2026-12-15-selecteur-dans-le-panneau)', async () => {
+    const alert = confirmAlert();
+    mockRequest.mockResolvedValue(undefined);
+    const remove = { label: 'Retirer du pack', confirm: 'Retirer cette offre du pack ?', on_image: true, confirm_on_image: true, method: 'DELETE', endpoint: '/v1/subscription-packs/2/offers/7', destructive: true, success: { action: 'back', message: 'Offre retirée du pack.' } };
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', image_layout: 'side', delete: remove })]);
+    await renderScreen();
+
+    expect(screen.getByTestId('profile-list-item-7-side-photo')).toBeOnTheScreen();
+    expect(screen.queryByText('Retirer du pack')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-list-item-7-remove'));
 
     expect(alert).toHaveBeenCalledWith('Retirer cette offre du pack ?', undefined, expect.any(Array));
@@ -1291,6 +1306,28 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
     });
 
+    it('une pastille en dernier dans l’en-tête quand le serveur la sert (le statut d’un pack, décision web 2026-12-14-pastille-statut-pack)', async () => {
+      mockList = list([item('1')], { create: null, heading: { title: 'Pack 5 offres', subtitle: '1/5 offres', tag: { label: 'En cours', tone: 'success' }, title_style: 'title', align: 'center' } });
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-heading-tag')).toHaveTextContent('En cours');
+    });
+
+    it('un sous-titre servi sous le titre, dans la barre (le prix par mois d’un pack, décision web 2026-12-14-pack-sous-titre-barre)', async () => {
+      mockList = list([item('1')], { create: null, subtitle: '1 500 FCFA par mois' });
+      await renderScreen();
+
+      expect(screen.getByTestId('back-header-subtitle')).toHaveTextContent('1 500 FCFA par mois');
+    });
+
+    it('ce dont parle la liste (`intro`) au-dessus de la recherche, l’intitulé en tête des items (décision web 2026-12-15-page-pack-infos-en-tete)', async () => {
+      mockList = { ...list([item('1')], { create: null, intro: { title: 'Studios de Douala', subtitle: 'Pack 10 offres', tag: { label: 'En cours', tone: 'success' }, align: 'center' }, heading: { title: '1/10 offres', subtitle: null } }), search: 'Rechercher…' };
+      await renderScreen();
+
+      expect(screen.getAllByTestId(/^profile-list-(intro|search|heading)$/).map((node) => node.props.testID)).toEqual(['profile-list-intro', 'profile-list-search', 'profile-list-heading']);
+      expect(screen.getByTestId('profile-list-intro-tag')).toHaveTextContent('En cours');
+    });
+
     it('le menu ⋮ du haut peut ouvrir une liste servie dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau)', async () => {
       mockList = list([item('1')], {
         create: null,
@@ -1305,9 +1342,11 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       // Le panneau de la liste, pas un écran.
       expect(screen.getByTestId('profile-list-header-list')).toHaveTextContent('subscription.pricing.offer:{}');
       expect(router.push).not.toHaveBeenCalled();
-      // Fermé : plus de panneau.
+      // Fermé : plus de panneau, et la liste est relue (un pack pris depuis « Tarifs » se voit dans « Mes packs »).
+      mockReload.mockClear();
       await fireEvent.press(screen.getByTestId('profile-list-header-list'));
       expect(screen.queryByTestId('profile-list-header-list')).toBeNull();
+      expect(mockReload).toHaveBeenCalledTimes(1);
     });
 
     it('les vues à droite des étoiles quand l’API le demande (« Mes offres », décision 2026-12-02-mes-offres-adresse-vues)', async () => {
@@ -1407,6 +1446,17 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
       expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.wishlist.create', record: '12' } });
+    });
+
+    it('le bouton du bas servi `opens_in: sheet` : son formulaire dans un panneau, pas une page (décision web 2026-12-15-selecteur-dans-le-panneau)', async () => {
+      const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
+      mockList = list([], { create: null, footer: { label: 'Ajouter des offres', form: 'subscription.pack.add', link: null, record: '4', opens_in: 'sheet' } });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(definition).toHaveBeenCalledWith('subscription.pack.add', '4');
+      definition.mockRestore();
     });
 
     it('dans un panneau, le bouton du bas ouvre son formulaire sur place, rien n’est poussé (décision 2026-12-01-panneau-favoris-servi)', async () => {

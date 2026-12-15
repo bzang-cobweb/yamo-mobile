@@ -62,7 +62,8 @@ export type FormFieldDefinition = {
   /** Une note avant le libellé : un avertissement (décision 2026-11-22-champ-note) ; absente : aucune. */
   notice?: string | null;
   /** Boutons radio en cartes, une par option (les abonnements, décision 2026-12-04-abonnements-en-cartes), ou en puces qui défilent (décision 2026-12-12-radios-en-puces) ; absent : boutons simples. */
-  display?: 'cards' | 'chips' | null;
+  /** `list` : un choix multiple ouvert dans le formulaire, sa recherche et ses options à cocher (décision web 2026-12-15-selecteur-dans-le-panneau). */
+  display?: 'cards' | 'chips' | 'list' | null;
   required: boolean;
   /** Affiché, non modifiable, jamais envoyé. */
   readonly?: boolean;
@@ -99,6 +100,8 @@ export type FormFieldDefinition = {
   calendar?: { unavailable: string[]; after: string | null } | null;
   /** Liste déroulante : une recherche en tête des options, quel que soit leur nombre ; absent : au-delà de 12. */
   searchable?: boolean;
+  /** Choix multiple : au plus ce nombre d'options cochées (les places libres d'un pack, décision web 2026-12-15-selecteur-dans-le-panneau). */
+  max_selected?: number | null;
   /** Au plus ce nombre d'options affichées, la recherche trouve les autres (décision 2026-11-27-select-limite) ; absent : `SEARCHABLE_LIMIT` pour une liste à rechercher, toutes sinon. */
   search_limit?: number | null;
   /** Un filtre de liste sans l'option « Tous » (décision 2026-11-25-region-sans-tous) ; absent : avec. */

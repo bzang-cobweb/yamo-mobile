@@ -34,6 +34,12 @@ type Props = {
   clearable?: boolean;
   /** Une icône devant chaque option (l'épingle des régions, décision 2026-11-25-region-icone) ; sans : aucune. */
   icon?: SymbolViewProps['name'];
+  /**
+   * Choix multiple (les offres d'un pack, décision web 2026-12-14-selecteur-offres-ouvert) : les valeurs déjà choisies ;
+   * toucher une option la coche ou la décoche, « Valider » rend les choix à `onConfirm`. Sans : un seul choix.
+   */
+  multiple?: string[];
+  onConfirm?: (values: string[]) => void;
 };
 
 /**
@@ -41,10 +47,30 @@ type Props = {
  * la hauteur de son contenu, avec sa recherche ; une option peut avoir une image devant son libellé (décision
  * 2026-11-27-select-images).
  */
-export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchFrom = SEARCH_FROM, limit, clearable = false, icon }: Props) {
+export function OptionsModal({ visible, title, options, selected, onSelect, onClose, testIDPrefix, searchFrom = SEARCH_FROM, limit, clearable = false, icon, multiple, onConfirm }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const [query, setQuery] = useState('');
+  // Choix multiple : les cases cochées, reprises des valeurs du champ à chaque ouverture.
+  const [draft, setDraft] = useState<string[]>(multiple ?? []);
+  // À l'ouverture seulement (pendant le rendu, pas dans un effet) : les cases cochées ensuite restent.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible && multiple) {
+      setDraft(multiple);
+    }
+  }
+  const isChosen = (value: string): boolean => (multiple ? draft.includes(value) : value === selected);
+  function choose(value: string) {
+    if (multiple) {
+      setDraft(draft.includes(value) ? draft.filter((chosen) => chosen !== value) : [...draft, value]);
+
+      return;
+    }
+    onSelect(value);
+    close();
+  }
   // La hauteur du contenu à l'ouverture, toutes les options affichées : la recherche ne la réduit pas, le panneau ne
   // rapetisse pas à chaque lettre (décision 2026-11-27-select-hauteur-stable).
   const [height, setHeight] = useState<number | null>(null);
@@ -121,18 +147,15 @@ export function OptionsModal({ visible, title, options, selected, onSelect, onCl
               key={option.value}
               testID={`${testIDPrefix}-option-${option.value}`}
               accessibilityRole="menuitem"
-              accessibilityState={{ selected: option.value === selected }}
-              onPress={() => {
-                onSelect(option.value);
-                close();
-              }}
+              accessibilityState={{ selected: isChosen(option.value) }}
+              onPress={() => choose(option.value)}
               style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
               <View style={styles.optionRow}>
                 {icon && (
                   <SymbolView
                     testID={`${testIDPrefix}-option-${option.value}-icon`}
                     name={icon}
-                    tintColor={option.value === selected ? theme.text : theme.textSecondary}
+                    tintColor={isChosen(option.value) ? theme.text : theme.textSecondary}
                     size={18}
                   />
                 )}
@@ -146,19 +169,50 @@ export function OptionsModal({ visible, title, options, selected, onSelect, onCl
                     testID={`${testIDPrefix}-option-${option.value}-image`}
                   />
                 )}
-                <ThemedText style={styles.label}>{option.label}</ThemedText>
-                {option.hint && <ThemedText themeColor="textSecondary">{option.hint}</ThemedText>}
-                {option.value === selected && <ThemedText type="smallBold">✓</ThemedText>}
+                {/* Avec une photo (une offre), sa deuxième ligne sous son nom (son adresse, décision web
+                    2026-12-14-selecteur-offres-ouvert) ; sinon à droite (l'indicatif d'un pays). */}
+                {option.image ? (
+                  <View style={styles.label}>
+                    <ThemedText numberOfLines={2}>{option.label}</ThemedText>
+                    {option.hint && (
+                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} testID={`${testIDPrefix}-option-${option.value}-hint`}>
+                        {option.hint}
+                      </ThemedText>
+                    )}
+                  </View>
+                ) : (
+                  <>
+                    <ThemedText style={styles.label}>{option.label}</ThemedText>
+                    {option.hint && <ThemedText themeColor="textSecondary">{option.hint}</ThemedText>}
+                  </>
+                )}
+                {isChosen(option.value) && <ThemedText type="smallBold">✓</ThemedText>}
               </View>
             </Pressable>
           ))}
         </ScrollView>
+        {/* Choix multiple : « Valider » garde les cases cochées, dans l'ordre des options. */}
+        {multiple && (
+          <Pressable
+            testID={`${testIDPrefix}-confirm`}
+            accessibilityRole="button"
+            onPress={() => {
+              onConfirm?.(options.map((option) => option.value).filter((value) => draft.includes(value)));
+              close();
+            }}
+            style={({ pressed }) => [styles.confirm, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+            <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+              {t('form.confirm')}
+            </ThemedText>
+          </Pressable>
+        )}
       </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  confirm: { alignItems: 'center', borderRadius: 8, paddingVertical: Spacing.three, marginTop: Spacing.two },
   body: { flexShrink: 1, padding: Spacing.four, paddingTop: Spacing.three, gap: Spacing.two },
   list: { flexShrink: 1 },
   searchField: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: 8, paddingHorizontal: Spacing.three },

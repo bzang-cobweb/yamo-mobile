@@ -39,7 +39,8 @@ export type ListSectionTab = {
 };
 
 /** Le bouton de la barre fixe en bas d'une liste. */
-export type ListFooter = { label: string; form: string | null; link: string | null; record?: string };
+/** `opens_in` `sheet` : son formulaire dans un panneau, pas une page (« Ajouter des offres », décision web 2026-12-15-selecteur-dans-le-panneau). */
+export type ListFooter = { label: string; form: string | null; link: string | null; record?: string; opens_in?: 'sheet' | 'page' | null };
 
 /**
  * Un bouton sur la carte (décision 2026-11-19-contrat-reservations-logements-profil) :
@@ -177,9 +178,14 @@ export type ListItem = {
  * Une liste décrite par l'API (`GET /api/v1/lists/{name}`), que l'app affiche
  * sans la connaître d'avance (décision 2026-11-18-adresses-liste-generique).
  */
+/** Un intitulé servi : titre, sous-titre (une ligne chacun), note, pastille ; centré ou non. */
+export type ListHeading = { title: string | null; subtitle: string | null; note?: string | null; title_style?: 'title' | null; align?: 'center' | null; tag?: { label: string; tone: string } | null };
+
 export type ListDefinition = {
   name: string;
   title: string;
+  /** Sous le titre, dans la barre (le prix par mois d'un pack, décision web 2026-12-14-pack-sous-titre-barre) ; absent : aucun. */
+  subtitle?: string | null;
   /**
    * Intitulé sous les filtres, en tête des items : un titre et, dessous, un sous-titre (le logement des « Demandes »
    * et sa ligne du type, décisions 2026-11-21-demandes-titre-sous-filtres et 2026-11-21-demandes-d-une-offre) ; absent : aucun.
@@ -187,7 +193,10 @@ export type ListDefinition = {
   /** `note` : à part, comme la note d'un formulaire (la fin d'affichage d'un abonnement, décision 2026-12-04-note-en-tete-liste). */
   /** `title_style` `title` : le titre en grand, comme celui d'une page ; `align` `center` : l'en-tête centré (les informations
    *  d'un pack, décision web 2026-12-14-mes-packs). */
-  heading?: { title: string | null; subtitle: string | null; note?: string | null; title_style?: 'title' | null; align?: 'center' | null } | null;
+  /** `tag` : une pastille en dernier, sous ses textes (le statut d'un pack, décision web 2026-12-14-pastille-statut-pack). */
+  heading?: ListHeading | null;
+  /** Au-dessus de la recherche, ce dont parle la liste, même vide (les informations d'un pack, décision web 2026-12-15-page-pack-infos-en-tete). */
+  intro?: ListHeading | null;
   /** Texte affiché quand la liste est vide. */
   empty: string | null;
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */

@@ -10,6 +10,8 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FieldProps } from '../../types';
 import { FieldShell } from '../FieldShell';
 import { useInputStyle } from './inputStyle';
+import { OptionsList } from './OptionsList';
+import { OptionsModal } from './OptionsModal';
 
 /**
  * Liste déroulante à choix multiples (décision
@@ -21,9 +23,20 @@ export function MultiSelectField({ field, value, onChange, error, disabled }: Fi
   const { t } = useI18n();
   const theme = useTheme();
   const inputStyle = useInputStyle(Boolean(error), Boolean(field.readonly));
+  const rich = Boolean(field.searchable) || field.options.some((option) => option.image);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(value);
   const labels = field.options.filter((option) => value.includes(option.value)).map((option) => option.label);
+
+  // Ouvert dans le formulaire, quand le serveur le demande : sa recherche et ses options à cocher, sans fenêtre de plus
+  // (décision web 2026-12-15-selecteur-dans-le-panneau).
+  if (field.display === 'list') {
+    return (
+      <FieldShell field={field} error={error}>
+        <OptionsList options={field.options} values={value} onChange={onChange} searchable={Boolean(field.searchable)} max={field.max_selected ?? null} testIDPrefix={`field-${field.name}`} />
+      </FieldShell>
+    );
+  }
 
   function show() {
     setDraft(value);
@@ -55,6 +68,21 @@ export function MultiSelectField({ field, value, onChange, error, disabled }: Fi
         </ThemedText>
       </Pressable>
 
+      {/* Un choix à rechercher, ou des options en photos (les offres d'un pack) : la fenêtre du sélecteur, comme le pays,
+          ses options à cocher (décision web 2026-12-14-selecteur-offres-ouvert). */}
+      {rich ? (
+        <OptionsModal
+          visible={open}
+          title={field.label}
+          options={field.options}
+          selected=""
+          onSelect={() => undefined}
+          multiple={value}
+          onConfirm={onChange}
+          onClose={() => setOpen(false)}
+          testIDPrefix={`field-${field.name}`}
+        />
+      ) : (
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <ThemedView type="backgroundElement" style={styles.sheet}>
@@ -91,6 +119,7 @@ export function MultiSelectField({ field, value, onChange, error, disabled }: Fi
           </ThemedView>
         </Pressable>
       </Modal>
+      )}
     </FieldShell>
   );
 }

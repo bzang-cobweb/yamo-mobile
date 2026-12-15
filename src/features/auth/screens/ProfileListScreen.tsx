@@ -11,7 +11,7 @@ import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
 import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
 import { ITEM_LINK } from '@/features/list/services/ListService';
-import type { ListFooter, ListItem, ListItemAction } from '@/features/list/types';
+import type { ListFooter, ListHeading, ListItem, ListItemAction } from '@/features/list/types';
 import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, setFilterValues, useListFilters } from '@/features/list/utils/filters';
 import { FilterButtons } from '@/features/list/components/FilterButtons';
 import { openListFooter } from '@/features/list/utils/openListFooter';
@@ -20,7 +20,7 @@ import { ListItemCard } from '@/features/list/components/ListItemCard';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ActionPanel, fitsPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { FilterSheet } from '@/features/list/components/FilterSheet';
-import { TONE_COLORS } from '@/shared/components/StatusTag';
+import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet, formLink } from '@/features/form/components/FormSheet';
 import { List } from '@/shared/components/List';
@@ -277,7 +277,11 @@ export function ProfileListScreen({
 
   /** Le pied de page : son formulaire (lié à son enregistrement), sinon son écran. */
   function pressFooter(footer: ListFooter) {
-    if (footer.form) {
+    // Dans un panneau, quand le serveur le demande, comme les formulaires du menu ⋮ (décision web
+    // 2026-12-15-selecteur-dans-le-panneau).
+    if (footer.form && footer.opens_in === 'sheet') {
+      setHeaderForm(`/profile/${encodeURIComponent(footer.form)}${footer.record ? `?record=${encodeURIComponent(footer.record)}` : ''}`);
+    } else if (footer.form) {
       openForm({ form: footer.form, record: footer.record });
     } else {
       openListFooter(footer);
@@ -344,6 +348,37 @@ export function ProfileListScreen({
   const topLink = definition.top_link && (ITEM_LINK.test(definition.top_link.link) || LIST_LINK.test(definition.top_link.link)) ? definition.top_link : null;
   const topFilter = (definition.filters ?? []).find((field) => field.placement === 'top' && (field.options ?? []).length > 1) ?? null;
 
+  /**
+   * Un intitulé servi : son titre, son sous-titre, sa note, sa pastille ; centré quand le serveur le demande. En tête des
+   * items (`heading`), ou au-dessus de la recherche (`intro`, les informations d'un pack, décision web
+   * 2026-12-15-page-pack-infos-en-tete).
+   */
+  const renderHeading = (heading: ListHeading | null | undefined, testID: string, intro = false) =>
+    heading ? (
+      <View style={[styles.heading, heading.align === 'center' && styles.headingCentered, intro && styles.intro]} testID={testID}>
+        {heading.title && (
+          <ThemedText type={heading.title_style === 'title' ? 'default' : headingType} style={[styles.headingText, heading.title_style === 'title' && styles.headingTitle, heading.align === 'center' && styles.headingTextCentered]} testID={`${testID}-title`}>
+            {heading.title}
+          </ThemedText>
+        )}
+        {heading.subtitle && (
+          <ThemedText type="small" themeColor="textSecondary" style={[styles.headingText, heading.align === 'center' && styles.headingTextCentered]} testID={`${testID}-subtitle`}>
+            {heading.subtitle}
+          </ThemedText>
+        )}
+        {/* Sa note, dans la couleur de celle d'un formulaire (décision 2026-12-04-note-en-tete-liste). */}
+        {heading.note && (
+          <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.headingText, heading.align === 'center' && styles.headingTextCentered]} testID={`${testID}-note`}>
+            {heading.note}
+          </ThemedText>
+        )}
+        {/* Sa pastille, en dernier, sous ses textes (le statut d'un pack, décision web 2026-12-14-pastille-statut-pack). */}
+        {heading.tag && <StatusTag tag={heading.tag} style={heading.align === 'center' && styles.headingTagCentered} testID={`${testID}-tag`} />}
+      </View>
+    ) : null;
+  const headingNode = renderHeading(definition.heading, 'profile-list-heading');
+  const introNode = renderHeading(definition.intro, 'profile-list-intro', true);
+
   const body = (
     <>
       {/* Menu ouvert : un toucher ailleurs que sur un bouton ou une carte (entre les cartes, l'intitulé, le vide) le
@@ -369,13 +404,19 @@ export function ProfileListScreen({
         onRefresh={() => void refresh()}
         empty={activeFilterCount(definition.filters ?? [], filters.values) > 0 ? t('list.noFilterResults') : search ? t('list.noResults') : definition.empty}
         top={
-          // Un filtre servi en boutons au-dessus de la recherche (décision web 2026-12-10-avis-filtre-en-haut).
-          topFilter ? (
-            <FilterButtons
-              field={topFilter}
-              value={typeof filters.values[topFilter.name] === 'string' ? (filters.values[topFilter.name] as string) : null}
-              onChoose={(value) => chooseFilter(list, topFilter.name, value)}
-            />
+          // Un filtre servi en boutons au-dessus de la recherche (décision web 2026-12-10-avis-filtre-en-haut) ; avant lui,
+          // ce dont parle la liste (`intro`, un pack).
+          introNode || topFilter ? (
+            <>
+              {introNode}
+              {topFilter && (
+                <FilterButtons
+                  field={topFilter}
+                  value={typeof filters.values[topFilter.name] === 'string' ? (filters.values[topFilter.name] as string) : null}
+                  onChoose={(value) => chooseFilter(list, topFilter.name, value)}
+                />
+              )}
+            </>
           ) : null
         }
         search={definition.search ? { value: searchText, onChange: setSearchText, placeholder: definition.search, onFocus: () => setOpenMenu(null) } : null}
@@ -393,30 +434,8 @@ export function ProfileListScreen({
         // Sous les filtres, en tête des items : l'intitulé servi, son titre en gras et dessous son sous-titre (le
         // logement des « Demandes » et sa ligne du type, décisions 2026-11-21-demandes-titre-sous-filtres et
         // 2026-11-21-demandes-d-une-offre).
-        header={
-          definition.heading ? (
-            // Centré et son titre en grand, quand le serveur le demande (les informations d'un pack, décision web
-            // 2026-12-14-mes-packs).
-            <View style={[styles.heading, definition.heading.align === 'center' && styles.headingCentered]} testID="profile-list-heading">
-              {definition.heading.title && (
-                <ThemedText type={definition.heading.title_style === 'title' ? 'subtitle' : headingType} style={[styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-title">
-                  {definition.heading.title}
-                </ThemedText>
-              )}
-              {definition.heading.subtitle && (
-                <ThemedText type="small" themeColor="textSecondary" style={[styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-subtitle">
-                  {definition.heading.subtitle}
-                </ThemedText>
-              )}
-              {/* Sa note, dans la couleur de celle d'un formulaire (décision 2026-12-04-note-en-tete-liste). */}
-              {definition.heading.note && (
-                <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, styles.headingText, definition.heading.align === 'center' && styles.headingTextCentered]} testID="profile-list-heading-note">
-                  {definition.heading.note}
-                </ThemedText>
-              )}
-            </View>
-          ) : null
-        }
+        // Sous les filtres, en tête des items, l'intitulé servi.
+        header={headingNode}
         onScrollBeginDrag={() => {
           setOpenMenu(null);
           setHeaderMenuOpen(false);
@@ -479,16 +498,21 @@ export function ProfileListScreen({
         }}
         testID="profile-list-header-form"
       />
-      {/* La liste ouverte par le menu du haut (« Tarifs »), dans un panneau : son titre, ses cartes. */}
+      {/* La liste ouverte par le menu du haut (« Tarifs »), dans un panneau : son titre, ses cartes. Fermée, la liste est
+          relue : ce qui y a été fait (un pack pris depuis « Tarifs ») se voit ici (« Mes packs »). */}
       {headerList && (
         <ListSheet
           visible
           list={headerList.list}
           filter={headerList.filter}
-          onClose={() => setHeaderList(null)}
+          onClose={() => {
+            setHeaderList(null);
+            void reload();
+          }}
           onDone={(message) => {
             setHeaderList(null);
             showToast(message);
+            void reload();
           }}
           testID="profile-list-header-list"
         />
@@ -522,11 +546,11 @@ export function ProfileListScreen({
 
   // Avec un menu du haut : le même cadre, le menu ⋮ à droite de la barre (le retour reste à gauche).
   return headerMenu ? (
-    <MenuShell title={definition.title} right={headerMenu}>
+    <MenuShell title={definition.title} subtitle={definition.subtitle ?? null} right={headerMenu}>
       {body}
     </MenuShell>
   ) : (
-    <Shell title={definition.title} scrolls={false}>
+    <Shell title={definition.title} subtitle={definition.subtitle ?? null} scrolls={false}>
       {body}
     </Shell>
   );
@@ -538,12 +562,12 @@ export { SEARCH_DELAY };
  * Le cadre d'une liste dont la barre du haut porte un menu ⋮ à droite (une liste de favoris ouverte, décision
  * 2026-11-27-listes-de-favoris) : celui de `ProfileScreenShell` (sans défilement, titre à gauche), avec `right` dans la barre.
  */
-function MenuShell({ title, right, children }: PropsWithChildren<{ title: string; right: ReactNode }>) {
+function MenuShell({ title, subtitle, right, children }: PropsWithChildren<{ title: string; subtitle?: string | null; right: ReactNode }>) {
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
         <BackStackProvider>
-          <BackHeader title={title} right={right} titleAlign="left" />
+          <BackHeader title={title} subtitle={subtitle} right={right} titleAlign="left" />
           <View style={styles.fill}>{children}</View>
         </BackStackProvider>
       </SafeAreaView>
@@ -569,6 +593,11 @@ const styles = StyleSheet.create({
   headingText: { textAlign: 'left' },
   headingCentered: { alignItems: 'center', alignSelf: 'stretch' },
   headingTextCentered: { textAlign: 'center' },
+  headingTagCentered: { alignSelf: 'center' },
+  // Ce dont parle la liste, au-dessus de la recherche : de l'air avant elle.
+  intro: { marginBottom: Spacing.four },
+  // Au style du titre d'une page, une offre ou un partenaire (18, gras) : le nom d'un pack (décision web 2026-12-15-page-pack-infos-en-tete).
+  headingTitle: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
 });
