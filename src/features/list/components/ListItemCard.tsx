@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/features/auth/components/Avatar';
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
+import { ActionIcon, deleteAction, useServedAction } from '@/shared/components/ActionIcon';
 import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
 import { Stars } from '@/shared/components/Stars';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
@@ -40,8 +41,6 @@ type Props = {
   onCloseMenu?: () => boolean;
   /** Un bouton de la carte (« Accepter », « Refuser »…). */
   onAction: (action: ListItemAction) => void;
-  /** « Retirer », après confirmation. */
-  onRemove?: (item: ListItem) => void;
   /** Chaque bouton de la carte sur toute la ligne (le panneau du jour du calendrier). */
   fullWidthActions?: boolean;
   /**
@@ -60,7 +59,7 @@ type Props = {
  * calendrier d'un logement. Photo, statut, titre, texte, message, date, note, compteurs, boutons, menu, retrait :
  * chacun seulement s'il est servi.
  */
-export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, onRemove, fullWidthActions = false, grid = false, testID: prefix = 'profile-list' }: Props) {
+export function ListItemCard({ item, menu = false, open = false, onMenuChange, onCloseMenu, onAction, fullWidthActions = false, grid = false, testID: prefix = 'profile-list' }: Props) {
   const { t, locale } = useI18n();
   const theme = useTheme();
   // La largeur de la pastille flottante en haut à droite : réservée à droite du nom, pour qu'un long nom passe à la
@@ -74,11 +73,14 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   const tap = item.tap ?? null;
   // L'écran de l'app que l'item désigne (« /offers/12 », décision 2026-11-19-contrat-vedette-favoris).
   const link = item.link && ITEM_LINK.test(item.link) ? item.link : null;
-  const removable = item.delete !== null && profileSubmission(item.delete) !== null;
+  // Un retrait servi : un formulaire, ou un envoi que l'app sait faire (décision web 2026-12-15-composant-icone-action).
+  const removable = item.delete !== null && (Boolean(item.delete.form) || profileSubmission(item.delete) !== null);
+  // Le geste commun des actions servies : la croix, la corbeille et l'entrée du menu en passent toutes par lui.
+  const runAction = useServedAction();
   // Le retrait en croix sur la photo, sans bouton dessous (« Récemment consultés », décision 2026-11-27-listes-de-favoris) ;
   // la photo à gauche aussi (les offres d'un pack, une par ligne, décision web 2026-12-15-selecteur-dans-le-panneau).
   const removeOnImage = removable && Boolean(item.delete?.on_image);
-  const removeFromImage = removeOnImage ? () => close() || onRemove?.(item) : undefined;
+  const imageRemove = removeOnImage && item.delete ? deleteAction(item.delete, true) : null;
   // Le statut sur la photo quand l'API le demande ; avec un cœur, en haut à gauche (décision 2026-11-21-reservations-statut-coeur).
   // L'image en petit à gauche du texte, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
   // Sans image, sa place reste réservée, vide : les textes restent alignés (décision 2026-11-24-mes-partenaires-comme-partenaires).
@@ -426,12 +428,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   }
 
   const removeButton = removable && !removeOnImage && item.delete && (
-    <Pressable
+    <ActionIcon
+      action={deleteAction(item.delete)}
       testID={`${prefix}-delete-${item.id}`}
-      accessibilityRole="button"
       accessibilityLabel={`${item.delete.label} ${item.title}`}
       hitSlop={Spacing.one}
-      onPress={() => onRemove?.(item)}
       style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
       {removeIcon ? (
         <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={ERROR_COLOR} />
@@ -440,7 +441,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           {item.delete.label}
         </ThemedText>
       )}
-    </Pressable>
+    </ActionIcon>
   );
 
   // Les entrées du menu « Actions » : Éditer, les boutons de la carte, Retirer (en rouge). Plus de « Voir » : avec
@@ -449,7 +450,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     ? [
         ...(edit ? [{ key: 'edit', label: t('list.edit'), danger: false, onPress: openEdit }] : []),
         ...(item.actions ?? []).map((action, index) => ({ key: `action-${index}`, label: action.label, danger: action.style === 'destructive', onPress: () => onAction(action) })),
-        ...(removable && item.delete ? [{ key: 'delete', label: item.delete.label, danger: true, onPress: () => onRemove?.(item) }] : []),
+        ...(removable && item.delete ? [{ key: 'delete', label: item.delete.label, danger: true, onPress: () => item.delete && runAction(deleteAction(item.delete)) }] : []),
       ]
     : [];
 
@@ -473,7 +474,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* La photo ; la pastille du statut dessus, à la place du cœur, quand l'API le demande et qu'il y a
                 une photo (décision 2026-11-21-statut-a-la-place-du-coeur), sinon sous la photo ; à sa place, la pastille
                 des demandes en attente, sans lien (décisions 2026-11-21-pastille-sur-la-photo et 2026-11-21-pastille-sans-lien). */}
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} remove={imageRemove} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
             {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
             {reviewBody ?? (
             <View style={hasPhoto ? [CARD_BODY, grid && CARD_COMPACT_BODY] : styles.body} testID={`${prefix}-body-${item.id}`}>
@@ -534,20 +535,14 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                 accessibilityIgnoresInvertColors
                 testID={`${prefix}-item-${item.id}-side-photo`}
               />
-              {removeFromImage && item.delete && (
-                <Pressable
-                  testID={`${prefix}-item-${item.id}-remove`}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.delete.label}
-                  hitSlop={Spacing.two}
-                  onPress={removeFromImage}
-                  style={({ pressed }) => [styles.sideCross, pressed && styles.pressed]}>
+              {imageRemove && (
+                <ActionIcon action={imageRemove} testID={`${prefix}-item-${item.id}-remove`} hitSlop={Spacing.two} style={({ pressed }) => [styles.sideCross, pressed && styles.pressed]}>
                   <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={12} tintColor="#000000" />
-                </Pressable>
+                </ActionIcon>
               )}
             </View>
           ) : (
-            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} onRemove={removeFromImage} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
+            <ItemPicture item={item} tag={pictureTag} tagLeft={menu} placeholder={grid} remove={imageRemove} badge={unreadOnPhoto ? unreadBadge : null} menuTopRight={menu && menuEntries.length > 0} testID={`${prefix}-item-${item.id}`} />
           )}
           {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo) ; à côté d'une image à gauche, le reste de la ligne. */}
           {reviewBody ?? (

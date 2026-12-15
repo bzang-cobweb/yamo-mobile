@@ -4,6 +4,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ActionIcon } from '@/shared/components/ActionIcon';
 import { SubmitButton } from '@/features/form/components/DynamicForm';
 import { FormSheet } from '@/features/form/components/FormSheet';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -362,18 +363,17 @@ function FooterButtons({
  */
 /**
  * L'icône servie dans la barre du haut (« Discussion » d'une demande, décision 2026-12-08-discussion-dans-la-barre) : une
- * pastille ronde comme le menu ⋮, qui ouvre son lien ; ses non lues en pastille de couleur.
+ * pastille ronde comme le menu ⋮, qui fait ce que le serveur décrit (son lien, un formulaire, un envoi : `ActionIcon`,
+ * décision web 2026-12-15-composant-icone-action) ; ses non lues en pastille de couleur.
  */
 function BarAction({ action }: { action: NonNullable<ProfileSubMenu['bar_action']> }) {
   const theme = useTheme();
   const badge = action.badge && action.badge > 0 ? action.badge : null;
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <ActionIcon
+      action={action}
       accessibilityLabel={badge ? `${action.label} (${badge})` : action.label}
-      onPress={() => router.push(action.link as Href)}
-      hitSlop={8}
       style={({ pressed }) => [styles.barAction, { backgroundColor: theme.background, shadowColor: theme.text }, pressed && styles.pressed]}
       testID={`profile-submenu-bar-${action.key}`}>
       <SymbolView name={{ ios: action.icon.ios as SFSymbol, android: action.icon.android as never, web: action.icon.android as never }} size={18} tintColor={theme.text} />
@@ -384,7 +384,7 @@ function BarAction({ action }: { action: NonNullable<ProfileSubMenu['bar_action'
           </ThemedText>
         </View>
       )}
-    </Pressable>
+    </ActionIcon>
   );
 }
 

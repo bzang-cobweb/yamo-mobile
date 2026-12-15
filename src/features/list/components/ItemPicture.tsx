@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { ActionIcon, type ServedAction } from '@/shared/components/ActionIcon';
 import { ItemPhoto } from '@/shared/components/ItemPhoto';
 import { STATUS_ON_IMAGE, STATUS_ON_IMAGE_LEFT, StatusTag, type StatusTagValue } from '@/shared/components/StatusTag';
 import { Spacing } from '@/shared/theme/theme';
@@ -21,14 +22,15 @@ export function ItemPicture({
   tag = null,
   tagLeft = false,
   placeholder = false,
-  onRemove,
+  remove,
   badge = null,
   menuTopRight = tagLeft,
   testID,
 }: {
   item: Pick<ListItem, 'image' | 'favorite' | 'image_fit'> & Partial<Pick<ListItem, 'delete'>>;
-  /** La croix sur la photo (`delete.on_image`, « Récemment consultés », décision 2026-11-27-listes-de-favoris) : retirer l'item. */
-  onRemove?: () => void;
+  /** La croix sur la photo (`delete.on_image`, « Récemment consultés », décision 2026-11-27-listes-de-favoris) : le retrait
+   *  de l'item, une action servie que l'icône commune exécute (décision web 2026-12-15-composant-icone-action). */
+  remove?: ServedAction | null;
   tag?: StatusTagValue | null;
   /** La pastille en haut à gauche (le haut à droite porte le menu de la carte, décision 2026-11-21-menu-en-haut-a-droite). */
   tagLeft?: boolean;
@@ -41,7 +43,7 @@ export function ItemPicture({
   testID: string;
 }) {
   // Une croix en haut à droite, à la place du cœur, qui retire l'item aussitôt.
-  const cross = item.delete?.on_image && onRemove ? item.delete : null;
+  const cross = item.delete?.on_image && remove ? remove : null;
 
   // Le haut à droite : le cœur, la croix, le menu de la carte ou le statut (sauf à gauche).
   const tagOnLeft = tagLeft || Boolean(item.favorite) || tag?.position === 'left';
@@ -56,15 +58,9 @@ export function ItemPicture({
       <ItemPhoto uri={item.image} placeholder contain={item.image_fit === 'contain'} testID={`${testID}-photo`} />
       {item.favorite && !cross && <FavoriteHeart favorite={item.favorite} testID={`${testID}-favorite`} />}
       {cross && (
-        <Pressable
-          testID={`${testID}-remove`}
-          accessibilityRole="button"
-          accessibilityLabel={cross.label}
-          hitSlop={Spacing.two}
-          onPress={onRemove}
-          style={({ pressed }) => [styles.cross, pressed && styles.pressed]}>
+        <ActionIcon action={cross} hitSlop={Spacing.two} style={({ pressed }) => [styles.cross, pressed && styles.pressed]} testID={`${testID}-remove`}>
           <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} tintColor="#000000" />
-        </Pressable>
+        </ActionIcon>
       )}
       {tag && <StatusTag tag={tag} style={tagOnLeft ? STATUS_ON_IMAGE_LEFT : STATUS_ON_IMAGE} testID={`${testID}-status`} />}
       {/* Le rond vert en haut à droite quand ce coin est libre (ni cœur, ni croix, ni menu, ni statut) ; sinon en bas à

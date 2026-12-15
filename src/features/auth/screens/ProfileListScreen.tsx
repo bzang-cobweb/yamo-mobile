@@ -11,8 +11,9 @@ import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
 import { showToast } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
 import { ITEM_LINK } from '@/features/list/services/ListService';
+import { ActionHost, toItemAction } from '@/shared/components/ActionIcon';
 import type { ListFooter, ListHeading, ListItem, ListItemAction } from '@/features/list/types';
-import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, setFilterValues, useListFilters } from '@/features/list/utils/filters';
+import { activeFilterCount, chooseFilter, isFixedFilter, setFilterFields, useListFilters } from '@/features/list/utils/filters';
 import { FilterButtons } from '@/features/list/components/FilterButtons';
 import { openListFooter } from '@/features/list/utils/openListFooter';
 import { NetworkError } from '@/shared/api/errors';
@@ -132,23 +133,7 @@ export function ProfileListScreen({
     }
   }
 
-  async function remove(item: ListItem) {
-    const submission = item.delete ? profileSubmission(item.delete) : null;
 
-    if (submission === null) {
-      return;
-    }
-
-    // Le message, réussite ou erreur, dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
-    try {
-      await profileFormService.submit(submission, {});
-      showToast(submission.success.message);
-    } catch {
-      showToast(t('error.unknown'), 'danger');
-    }
-
-    await reload();
-  }
 
   // Un bouton de carte : un formulaire, un écran, ou un envoi après confirmation.
   // Le panneau d'une action, ouvert par-dessus la liste (décision 2026-11-27-action-panneau).
@@ -167,24 +152,6 @@ export function ProfileListScreen({
     setOpenMenu(null);
 
     return true;
-  }
-
-  function confirmRemove(item: ListItem) {
-    if (!item.delete) {
-      return;
-    }
-    // La croix sur la photo retire aussitôt, sans confirmation (« Récemment consultés », décision 2026-11-27-listes-de-favoris),
-    // sauf si le serveur la demande (retirer d'un pack, décision web 2026-12-14-mes-packs).
-    if (item.delete.on_image && !item.delete.confirm_on_image) {
-      void remove(item);
-
-      return;
-    }
-
-    Alert.alert(item.delete.confirm, undefined, [
-      { text: t('list.cancel'), style: 'cancel' },
-      { text: item.delete.label, style: 'destructive', onPress: () => void remove(item) },
-    ]);
   }
 
   // Le menu ⋮ de la barre du haut (« Renommer », « Supprimer » une liste de favoris, décision 2026-11-27-listes-de-favoris).
@@ -313,7 +280,6 @@ export function ProfileListScreen({
         onMenuChange={setOpenMenu}
         onCloseMenu={closeMenu}
         onAction={pressAction}
-        onRemove={confirmRemove}
         // Plusieurs par ligne : comme l'accueil, la place de la photo réservée et les cartes d'une ligne de même hauteur
         // (décision 2026-12-01-cartes-en-colonnes-alignees).
         grid={(definition?.columns ?? 1) > 1}
@@ -380,7 +346,9 @@ export function ProfileListScreen({
   const introNode = renderHeading(definition.intro, 'profile-list-intro', true);
 
   const body = (
-    <>
+    // Ce que la liste sait faire pour les icônes qu'elle affiche (croix, corbeille…) : un formulaire servi dans le panneau
+    // du haut, un panneau de l'app, et se recharger après un envoi (décision web 2026-12-15-composant-icone-action).
+    <ActionHost onSheet={setHeaderForm} onPanel={(action) => action.panel && knowsPanel(action.panel.name) && setPanel(action)} onDone={reload}>
       {/* Menu ouvert : un toucher ailleurs que sur un bouton ou une carte (entre les cartes, l'intitulé, le vide) le
           referme (décision 2026-11-24-menu-se-ferme-au-toucher). */}
       <View
@@ -470,13 +438,9 @@ export function ProfileListScreen({
                   label: topLink.label,
                   icon: topLink.icon,
                   count: topLink.count,
-                  onPress: () => {
-                    // Une liste avec ses filtres : les filtres d'abord, puis la liste (comme les liens des menus).
-                    if (topLink.list && topLink.filter) {
-                      setFilterValues(topLink.list, topLink.filter);
-                    }
-                    router.push(topLink.link as Href);
-                  },
+                  // Le geste commun des actions servies : un écran, une liste avec ses filtres (décision web
+                  // 2026-12-15-composant-icone-action).
+                  onPress: () => pressAction(toItemAction({ label: topLink.label, link: topLink.link, list: topLink.list ?? null, filter: topLink.filter ?? undefined })),
                 }
               : null
         }
@@ -541,7 +505,7 @@ export function ProfileListScreen({
           />
         )}
       </BottomSheet>
-    </>
+    </ActionHost>
   );
 
   // Avec un menu du haut : le même cadre, le menu ⋮ à droite de la barre (le retour reste à gauche).

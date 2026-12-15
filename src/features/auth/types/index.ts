@@ -1,3 +1,4 @@
+import type { ServedAction } from '@/shared/components/ActionIcon';
 import type { FormSubmit } from '@/features/form/types';
 import type { Locale, Translate } from '@/shared/i18n/messages';
 import type { AppearancePreference } from '@/shared/theme/appearance';
@@ -219,7 +220,8 @@ export type ProfileSubMenu = {
    * Une icône dans la barre du haut, à droite, qui ouvre `link` ; `badge` : un nombre en pastille (la discussion d'une
    * demande et ses non lues, décision 2026-12-08-discussion-dans-la-barre).
    */
-  bar_action?: { key: string; label: string; icon: { ios: string; android: string }; link: string; badge?: number | null } | null;
+  /** Une action servie, comme toute icône (`ActionIcon`, décision web 2026-12-15-composant-icone-action) : sa clé, son icône, ses non lues. */
+  bar_action?: (ServedAction & { key: string; icon: { ios: string; android: string }; badge?: number | null }) | null;
 };
 
 export type AuthContextValue = {

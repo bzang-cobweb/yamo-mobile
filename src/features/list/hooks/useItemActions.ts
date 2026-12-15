@@ -64,9 +64,11 @@ export function useItemActions({ onDone, onPanel, onSheet }: Options) {
     }
     if (action.link) {
       // Un écran avec ses filtres déjà choisis (« Notifications » d'un logement, décision 2026-11-21-lien-notifications) :
-      // les filtres d'abord, puis l'écran, un onglet que l'on rejoint.
-      if (action.filter && action.list && APP_SCREEN.test(action.link)) {
+      // les filtres d'abord, puis l'écran, un onglet que l'on rejoint ; une liste (`/lists/…`) avec les siens aussi.
+      if (action.filter && action.list) {
         setFilterValues(action.list, action.filter);
+      }
+      if (action.filter && action.list && APP_SCREEN.test(action.link)) {
         router.navigate(action.link as Href);
       } else if (APP_LINK.test(action.link)) {
         // Un écran de l'app, avec au plus un paramètre (« Calendrier » ouvert sur un jour, `?day=`) : la même règle que

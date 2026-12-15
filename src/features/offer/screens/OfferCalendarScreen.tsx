@@ -11,6 +11,7 @@ import { FormSheet } from '@/features/form/components/FormSheet';
 import { ItemActionButtons } from '@/features/list/components/ItemActionButtons';
 import { ListItemCard } from '@/features/list/components/ListItemCard';
 import type { ListItem } from '@/features/list/types';
+import { ActionHost } from '@/shared/components/ActionIcon';
 import { useItemActions } from '@/features/list/hooks/useItemActions';
 import { ITEM_LINK } from '@/features/list/services/ListService';
 import { NetworkError } from '@/shared/api/errors';
@@ -190,90 +191,94 @@ export function OfferCalendarScreen({
   const dayRows = buildDayRows();
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.container} edges={embedded ? ['left', 'right'] : ['top', 'left', 'right']}>
-        <BackStackProvider>
-          {!embedded && <BackHeader title={data?.title ?? ''} subtitle={data?.subtitle ?? null} titleAlign={data?.title_align ?? 'center'} />}
-          {calendar.isPending ? (
-            <View style={styles.center}>
-              <ActivityIndicator testID="offer-calendar-loading" />
-            </View>
-          ) : calendar.isError || !data ? (
-            <View style={styles.center}>
-              <ThemedText style={styles.error} accessibilityRole="alert" testID="offer-calendar-error">
-                {calendar.error instanceof NetworkError ? t('offline.message') : t('error.unknown')}
-              </ThemedText>
-              <Pressable accessibilityRole="button" testID="offer-calendar-retry" onPress={() => calendar.refetch()}>
-                <ThemedText type="linkPrimary">{t('form.retry')}</ThemedText>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-            {/* En haut, fixes : le titre et la grille, le jour choisi toujours en vue ; dessous, la légende et le jour
-                défilent (décision 2026-12-02-calendrier-sans-erreur). */}
-            <View style={[styles.fixed, { maxWidth: MaxContentWidth / 2 }]} testID="offer-calendar-fixed">
-              {/* Sans titre ni rien dessous (toutes ses offres) : la grille d'abord (décision 2026-12-02-calendrier-sans-titre). */}
-              {(data.heading || data.composed_title || data.address || data.indication) && (
-              <View style={styles.heading}>
-                {/* Le titre à la taille du texte, en gras (décision 2026-11-22-calendrier-titre-taille-texte). */}
-                {data.heading && (
-                  <ThemedText accessibilityRole="header" style={[styles.centered, styles.headingText]} testID="offer-calendar-heading">
-                    {data.heading}
-                  </ThemedText>
-                )}
-                {/* Le titre composé, juste après le titre (décision 2026-11-22-calendrier-titre-compose). */}
-                {data.composed_title && (
-                  // Petit et gris, comme sous le titre de la page d'une demande (décision 2026-11-22-calendrier-textes-comme-detail).
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="offer-calendar-composed-title">
-                    {data.composed_title}
-                  </ThemedText>
-                )}
-                {data.address && (
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="offer-calendar-address">
-                    {data.address}
-                  </ThemedText>
-                )}
-                {data.indication && (
-                  <ThemedText type="small" style={[styles.centered, styles.indication]} testID="offer-calendar-indication">
-                    {data.indication}
-                  </ThemedText>
-                )}
+    // Les icônes des cartes du jour (une croix, une corbeille) : le panneau des formulaires du calendrier, puis le
+    // calendrier rechargé (décision web 2026-12-15-composant-icone-action).
+    <ActionHost onSheet={setSheetLink} onDone={refresh}>
+      <ThemedView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={embedded ? ['left', 'right'] : ['top', 'left', 'right']}>
+          <BackStackProvider>
+            {!embedded && <BackHeader title={data?.title ?? ''} subtitle={data?.subtitle ?? null} titleAlign={data?.title_align ?? 'center'} />}
+            {calendar.isPending ? (
+              <View style={styles.center}>
+                <ActivityIndicator testID="offer-calendar-loading" />
               </View>
-              )}
-              <MonthGrid
-                testID="offer-calendar"
-                label={data.label}
-                weekdays={data.weekdays}
-                offset={data.offset}
-                cells={data.days.map((cell) => ({ ...cell, focused: cell.date === shown, today: cell.date === todayString() }))}
-                compact
-                onPress={open}
-                onPrevious={data.previous ? () => setMonth(data.previous) : null}
-                onNext={data.next ? () => setMonth(data.next) : null}
-                previousLabel={t('form.previousMonth')}
-                nextLabel={t('form.nextMonth')}
-              />
-            </View>
-            <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }]} testID="offer-calendar-scroll">
-              {dayRows}
-            </ScrollView>
-            </>
-          )}
+            ) : calendar.isError || !data ? (
+              <View style={styles.center}>
+                <ThemedText style={styles.error} accessibilityRole="alert" testID="offer-calendar-error">
+                  {calendar.error instanceof NetworkError ? t('offline.message') : t('error.unknown')}
+                </ThemedText>
+                <Pressable accessibilityRole="button" testID="offer-calendar-retry" onPress={() => calendar.refetch()}>
+                  <ThemedText type="linkPrimary">{t('form.retry')}</ThemedText>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+              {/* En haut, fixes : le titre et la grille, le jour choisi toujours en vue ; dessous, la légende et le jour
+                  défilent (décision 2026-12-02-calendrier-sans-erreur). */}
+              <View style={[styles.fixed, { maxWidth: MaxContentWidth / 2 }]} testID="offer-calendar-fixed">
+                {/* Sans titre ni rien dessous (toutes ses offres) : la grille d'abord (décision 2026-12-02-calendrier-sans-titre). */}
+                {(data.heading || data.composed_title || data.address || data.indication) && (
+                <View style={styles.heading}>
+                  {/* Le titre à la taille du texte, en gras (décision 2026-11-22-calendrier-titre-taille-texte). */}
+                  {data.heading && (
+                    <ThemedText accessibilityRole="header" style={[styles.centered, styles.headingText]} testID="offer-calendar-heading">
+                      {data.heading}
+                    </ThemedText>
+                  )}
+                  {/* Le titre composé, juste après le titre (décision 2026-11-22-calendrier-titre-compose). */}
+                  {data.composed_title && (
+                    // Petit et gris, comme sous le titre de la page d'une demande (décision 2026-11-22-calendrier-textes-comme-detail).
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="offer-calendar-composed-title">
+                      {data.composed_title}
+                    </ThemedText>
+                  )}
+                  {data.address && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.centered} testID="offer-calendar-address">
+                      {data.address}
+                    </ThemedText>
+                  )}
+                  {data.indication && (
+                    <ThemedText type="small" style={[styles.centered, styles.indication]} testID="offer-calendar-indication">
+                      {data.indication}
+                    </ThemedText>
+                  )}
+                </View>
+                )}
+                <MonthGrid
+                  testID="offer-calendar"
+                  label={data.label}
+                  weekdays={data.weekdays}
+                  offset={data.offset}
+                  cells={data.days.map((cell) => ({ ...cell, focused: cell.date === shown, today: cell.date === todayString() }))}
+                  compact
+                  onPress={open}
+                  onPrevious={data.previous ? () => setMonth(data.previous) : null}
+                  onNext={data.next ? () => setMonth(data.next) : null}
+                  previousLabel={t('form.previousMonth')}
+                  nextLabel={t('form.nextMonth')}
+                />
+              </View>
+              <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }]} testID="offer-calendar-scroll">
+                {dayRows}
+              </ScrollView>
+              </>
+            )}
 
-        </BackStackProvider>
-      </SafeAreaView>
-      {/* Envoyé : le panneau se ferme, le message s'affiche, le mois et le jour se rechargent. */}
-      <FormSheet
-        link={sheetLink}
-        onClose={() => setSheetLink(null)}
-        onDone={(message) => {
-          setSheetLink(null);
-          showToast(message);
-          void refresh();
-        }}
-        testID="calendar-form-sheet"
-      />
-    </ThemedView>
+          </BackStackProvider>
+        </SafeAreaView>
+        {/* Envoyé : le panneau se ferme, le message s'affiche, le mois et le jour se rechargent. */}
+        <FormSheet
+          link={sheetLink}
+          onClose={() => setSheetLink(null)}
+          onDone={(message) => {
+            setSheetLink(null);
+            showToast(message);
+            void refresh();
+          }}
+          testID="calendar-form-sheet"
+        />
+      </ThemedView>
+    </ActionHost>
   );
 }
 

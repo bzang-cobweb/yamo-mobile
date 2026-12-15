@@ -512,6 +512,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/v1/subscription-packs/2/offers/7', expect.objectContaining({ method: 'DELETE' })));
   });
 
+  it('un formulaire servi sur la croix s’ouvre dans un panneau, à la place de la confirmation (« Retirer du pack »)', async () => {
+    const alert = confirmAlert();
+    const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
+    const remove = { label: 'Retirer du pack', confirm: 'Retirer cette offre du pack ?', on_image: true, confirm_on_image: true, method: 'DELETE', endpoint: '/v1/subscription-packs/2/offers/7', destructive: true, success: { action: 'back', message: 'Offre retirée du pack.' }, form: { form: 'subscription.pack.remove_offer', record: '2.7' } };
+    mockList = list([item('7', { image: 'https://api.test/storage/7.jpg', delete: remove })]);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-item-7-remove'));
+
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockRequest).not.toHaveBeenCalledWith('/v1/subscription-packs/2/offers/7', expect.anything());
+    expect(definition).toHaveBeenCalledWith('subscription.pack.remove_offer', '2.7');
+    definition.mockRestore();
+  });
+
   it('la croix sur la petite photo à gauche aussi, sans « Retirer » en texte (décision web 2026-12-15-selecteur-dans-le-panneau)', async () => {
     const alert = confirmAlert();
     mockRequest.mockResolvedValue(undefined);

@@ -12,6 +12,9 @@ export type ListItemDelete = Omit<FormSubmit, 'label'> & {
   on_image?: boolean;
   /** Avec `on_image` : la croix demande d'abord la confirmation (retirer une offre d'un pack, décision web 2026-12-14-mes-packs). */
   confirm_on_image?: boolean;
+  /** Un formulaire servi, ouvert dans un panneau à la place de la confirmation (« Retirer du pack », décision web
+   *  2026-12-15-retirer-du-pack-formulaire) ; absent : la confirmation. */
+  form?: { form: string; record: string };
 };
 
 /**
