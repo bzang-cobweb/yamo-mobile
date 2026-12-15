@@ -363,6 +363,9 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
     const house = within(await screen.findByTestId('offer-calendar-offer-4'));
     expect(house.getByText('Maison Bonapriso')).toBeTruthy();
     expect(house.getByText('Location · Maison · Douala')).toBeTruthy();
+    // Les textes en entier, sans troncature (« ne pas tronquer les textes »).
+    expect(screen.getByTestId('offer-calendar-offer-4-title').props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId('offer-calendar-offer-4-subtitle').props.numberOfLines).toBeUndefined();
     expect(StyleSheet.flatten(house.getByText('En conflit').parent?.props.style)).toMatchObject({ backgroundColor: TONE_COLORS.danger });
     expect(house.getByText('2 en attente')).toBeTruthy();
     expect(within(screen.getByTestId('offer-calendar-offer-5')).getByText('1 acceptée')).toBeTruthy();

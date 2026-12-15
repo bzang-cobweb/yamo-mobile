@@ -348,12 +348,13 @@ function CalendarOfferRow({ offer }: { offer: OfferCalendarDayOffer }) {
       ) : (
         <View style={[styles.offerImage, { backgroundColor: theme.backgroundElement }]} />
       )}
+      {/* Les textes en entier, sur plusieurs lignes au besoin (« ne pas tronquer les textes »). */}
       <View style={styles.offerText}>
-        <ThemedText type="smallBold" numberOfLines={1}>
+        <ThemedText type="smallBold" testID={`offer-calendar-offer-${offer.id}-title`}>
           {offer.title}
         </ThemedText>
         {offer.subtitle && (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+          <ThemedText type="small" themeColor="textSecondary" testID={`offer-calendar-offer-${offer.id}-subtitle`}>
             {offer.subtitle}
           </ThemedText>
         )}

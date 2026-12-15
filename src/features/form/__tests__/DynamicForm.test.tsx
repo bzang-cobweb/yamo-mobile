@@ -268,6 +268,12 @@ describe('DynamicForm', () => {
     expect(screen.queryByText('Accepter la demande')).toBeNull();
   });
 
+  it('un titre de navigation servi vide (une barre sans titre) : le titre reste en tête du contenu', async () => {
+    await render(<DynamicForm definition={{ ...everyType, navigation_title: '', title: 'Rendre indisponible le mardi 22 décembre' }} onSubmit={jest.fn()} hideTitle />);
+
+    expect(screen.getByTestId('form-title')).toHaveTextContent('Rendre indisponible le mardi 22 décembre');
+  });
+
   it('sans titre ni sous-titre, n’affiche aucun en-tête', async () => {
     await render(<DynamicForm definition={everyType} onSubmit={jest.fn()} />);
 

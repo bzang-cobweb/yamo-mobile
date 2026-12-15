@@ -310,7 +310,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           (décision 2026-11-22-formulaire-titre-navigation). Sinon, avec le titre dans la barre du haut, le sous-titre prend
           le style de titre mesuré, 18 en gras (décisions 2026-11-22-formulaire-sous-titre-style-titre et
           2026-11-22-formulaire-titre-plus-petit) ; sans barre, le grand titre et le sous-titre en gris. */}
-      {hideTitle && definition.navigation_title ? (
+      {/* Servi vide (`''`), une barre sans titre : le titre reste en tête du contenu (« enlever le titre du panel »). */}
+      {hideTitle && typeof definition.navigation_title === 'string' ? (
         (definition.title !== null || definition.subtitle !== null) && (
           <View style={styles.header}>
             {definition.title !== null && (

@@ -9,7 +9,7 @@ import { TEST_I18N } from '@/shared/i18n/test-messages';
 
 import { AuthContext } from '../context/AuthContext';
 import { CodeScreen } from '../screens/CodeScreen';
-import { ProfileFormScreen } from '../screens/ProfileFormScreen';
+import { formTitle, ProfileFormScreen } from '../screens/ProfileFormScreen';
 import { verificationService } from '../services/VerificationService';
 import type { AuthContextValue } from '../types';
 import { currentToast, hideToast } from '@/shared/components/Toast';
@@ -304,5 +304,13 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
     await waitFor(() => expect(currentToast()?.message).toBe('Rechargé.'));
     expect(mockRefetch).toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('formTitle', () => {
+  it('le titre de navigation, sinon le titre ; servi vide, une barre sans titre (« enlever le titre du panel »)', () => {
+    expect(formTitle({ navigation_title: 'Barre', title: 'Titre' })).toBe('Barre');
+    expect(formTitle({ navigation_title: null, title: 'Titre' })).toBe('Titre');
+    expect(formTitle({ navigation_title: '', title: 'Titre' })).toBe('');
   });
 });

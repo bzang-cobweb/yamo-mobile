@@ -116,8 +116,15 @@ export function ProfileFormScreen({
   );
 }
 
-/** Le titre d'un formulaire dans une barre : son titre de navigation, sinon son titre. */
+/**
+ * Le titre d'un formulaire dans une barre : son titre de navigation, sinon son titre. Un titre de navigation servi vide
+ * (`''`, et non `null`) : une barre sans titre (« enlever le titre du panel »).
+ */
 export function formTitle(definition: { navigation_title?: string | null; title?: string | null } | undefined): string {
+  if (definition?.navigation_title === '') {
+    return '';
+  }
+
   return definition?.navigation_title || definition?.title || '';
 }
 
