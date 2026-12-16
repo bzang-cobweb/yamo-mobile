@@ -163,7 +163,7 @@ export type ListItem = {
    * Le statut ; `position: 'right'` : à droite du titre et du sous-titre, centré en hauteur, plutôt que sur sa ligne
    * au-dessus du titre (les cartes du calendrier, décision 2026-12-07-calendrier-statut-a-droite).
    */
-  tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean; position?: 'right' | 'left' | 'top_right' | 'bottom' | string } | null;
+  tag?: { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' | string; on_image?: boolean; position?: 'right' | 'left' | 'top_right' | 'bottom' | 'above' | string } | null;
   /** Un texte avant le statut, sur sa ligne, en gras (« Demande de séjour », décision 2026-12-08-cartes-type-avant-statut) ; absent : rien. */
   tag_text?: string | null;
   /** Une deuxième pastille, à côté du statut : l'affichage (décision 2026-12-05-deux-pastilles). */

@@ -274,13 +274,18 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Le statut en bas du texte, sous la dernière ligne (la pastille « Administrateur » d'un membre, décision web
   // 2026-12-14-pastille-administrateur-en-bas).
   const tagBottom = item.tag?.position === 'bottom' && !tagOnImage ? item.tag : null;
-  const plainTag = item.tag && !tagOnImage && !tagRight && !tagFloating && !tagBottom ? item.tag : null;
+  // À côté d'une image, le statut juste au-dessus du nom, dans la colonne du texte (« Mes partenaires », décision web
+  // 2026-12-16-mes-partenaires-pastille-avant-le-nom).
+  const tagAbove = item.tag?.position === 'above' && !tagOnImage && side ? item.tag : null;
+  const plainTag = item.tag && !tagOnImage && !tagRight && !tagFloating && !tagBottom && !tagAbove ? item.tag : null;
   const badge = tonedTag && (!hasPhoto || side) ? tonedTag : null;
   // Une deuxième pastille servie, à côté du statut (l'affichage d'une offre ou d'un partenaire, décision
   // 2026-12-05-deux-pastilles) ; sur une carte à photo, dans cette ligne au-dessus du titre.
   // Le statut en bas : la seconde pastille l'y suit (« Mes partenaires », décision web 2026-12-14-mes-partenaires-statut-sous-le-nom).
-  const secondTag = tagBottom ? null : (item.second_tag ?? null);
+  // Au-dessus du nom, de même.
+  const secondTag = tagBottom || tagAbove ? null : (item.second_tag ?? null);
   const secondTagBottom = tagBottom ? (item.second_tag ?? null) : null;
+  const secondTagAbove = tagAbove ? (item.second_tag ?? null) : null;
   // Le texte servi avant le statut, sur sa ligne, en gras et noir (« Demande de séjour », décision
   // 2026-12-08-cartes-type-avant-statut).
   const tagText = plainTag && item.tag_text ? item.tag_text : null;
@@ -556,6 +561,12 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             {/* Le statut avant le titre ; à côté d'une image, sur sa propre ligne, au-dessus (décision
                 2026-12-03-statut-ligne-entiere). */}
             {!side && tagsRow}
+            {tagAbove && (
+              <View style={styles.tagAbove} testID={`${prefix}-tag-above-${item.id}`}>
+                <StatusTag tag={tagAbove} testID={`${prefix}-tag-${item.id}`} />
+                {secondTagAbove && <StatusTag tag={secondTagAbove} testID={`${prefix}-second-tag-${item.id}`} />}
+              </View>
+            )}
             {/* Le statut à droite, sur la ligne du titre ; le sous-titre dessous sur toute la largeur (décision
                 2026-12-08-statut-flottant). */}
             {tagRight ? (
@@ -719,6 +730,7 @@ const styles = StyleSheet.create({
   sideBody: { flex: 1, gap: Spacing.two },
   avatarBody: { gap: Spacing.half },
   tagBottom: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginTop: Spacing.one },
+  tagAbove: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginBottom: Spacing.one },
   delete: { padding: Spacing.one },
   // Le texte et la corbeille à sa droite.
   head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
