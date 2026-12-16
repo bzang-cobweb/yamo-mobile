@@ -20,11 +20,6 @@ type Props = {
   searchFrom?: number;
   /** Au plus ce nombre d'options cochées : atteint, les autres ne se cochent plus (les places libres d'un pack). */
   max?: number | null;
-  /**
-   * En lecture seule (servi : `readonly`) : les options s'affichent, sans coche ni toucher (« affiche les packs mais pas
-   * possible de les sélectionner », décision web 2026-12-16-prendre-un-pack-depuis-une-offre).
-   */
-  readonly?: boolean;
   /** Préfixe des testID (`field-<nom>`). */
   testIDPrefix: string;
 };
@@ -40,7 +35,7 @@ type Props = {
  */
 export const SEARCH_FROM = 10;
 
-export function OptionsList({ options, values, onChange, searchable = false, searchFrom = SEARCH_FROM, max = null, readonly = false, testIDPrefix }: Props) {
+export function OptionsList({ options, values, onChange, searchable = false, searchFrom = SEARCH_FROM, max = null, testIDPrefix }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const [query, setQuery] = useState('');
@@ -93,9 +88,9 @@ export function OptionsList({ options, values, onChange, searchable = false, sea
           <Pressable
             key={option.value}
             testID={`${testIDPrefix}-option-${option.value}`}
-            accessibilityRole={readonly ? undefined : 'checkbox'}
-            accessibilityState={readonly ? undefined : { checked, disabled: locked }}
-            disabled={locked || readonly}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked, disabled: locked }}
+            disabled={locked}
             onPress={() => toggle(option.value)}
             // Cochée : un fond et une bordure violets, bien visibles (« la sélection n'est pas très visible »).
             style={({ pressed }) => [
@@ -115,18 +110,16 @@ export function OptionsList({ options, values, onChange, searchable = false, sea
                 </ThemedText>
               )}
             </View>
-            {/* Un rond (un seul choix) ou un carré (plusieurs), plein et violet une fois coché ; en lecture seule, aucun. */}
-            {!readonly && (
-              <View
-                testID={`${testIDPrefix}-option-${option.value}-mark`}
-                style={[
-                  styles.mark,
-                  single && styles.markRound,
-                  { borderColor: checked ? theme.primary : theme.textSecondary, backgroundColor: checked ? theme.primary : 'transparent' },
-                ]}>
-                {checked && <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={14} weight="bold" tintColor={theme.onPrimary} />}
-              </View>
-            )}
+            {/* Un rond (un seul choix) ou un carré (plusieurs), plein et violet une fois coché. */}
+            <View
+              testID={`${testIDPrefix}-option-${option.value}-mark`}
+              style={[
+                styles.mark,
+                single && styles.markRound,
+                { borderColor: checked ? theme.primary : theme.textSecondary, backgroundColor: checked ? theme.primary : 'transparent' },
+              ]}>
+              {checked && <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={14} weight="bold" tintColor={theme.onPrimary} />}
+            </View>
           </Pressable>
         );
       })}
