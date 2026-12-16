@@ -1,8 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FormSheet } from '@/features/form/components/FormSheet';
+import { showToast } from '@/shared/components/Toast';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
@@ -22,6 +24,9 @@ export function SpaceScreen() {
   const menu = useProfileSubMenu(SPACE_MENU);
   const { refetch } = menu;
   const hasUser = user !== null;
+  // Un formulaire servi `opens_in: 'sheet'` dans un panneau, comme dans la page d'une offre : « Mes packs » sans pack ouvre
+  // « Les packs » (décision web 2026-12-16-mes-packs-sans-pack-ouvre-les-packs).
+  const [sheetForm, setSheetForm] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -35,9 +40,20 @@ export function SpaceScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <ScrollView contentContainerStyle={styles.content} testID="space-screen">
-          {menu.data === undefined ? <ActivityIndicator testID="space-loading" /> : <ProfileMenuLinks items={menu.data.data} grouped={menu.data.grouped === true} />}
+          {menu.data === undefined ? <ActivityIndicator testID="space-loading" /> : <ProfileMenuLinks items={menu.data.data} grouped={menu.data.grouped === true} onOpenForm={setSheetForm} />}
         </ScrollView>
       </SafeAreaView>
+      {/* Envoyé : le panneau se ferme, le message s'affiche, l'espace se recharge (« Mes packs » et son nombre). */}
+      <FormSheet
+        link={sheetForm}
+        onClose={() => setSheetForm(null)}
+        onDone={(message) => {
+          setSheetForm(null);
+          showToast(message);
+          void refetch();
+        }}
+        testID="space-form-sheet"
+      />
     </ThemedView>
   );
 }

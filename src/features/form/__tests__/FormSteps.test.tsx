@@ -118,6 +118,20 @@ describe('DynamicForm à étapes', () => {
     expect(screen.queryByTestId('form-description')).toBeNull();
   });
 
+  it('`submit_when_filled` : le bouton de l’étape une fois le champ rempli', async () => {
+    const steps = [{ ...register.steps![0], submit_when_filled: 'name' }, ...register.steps!.slice(1)];
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, steps }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.queryByTestId('form-submit')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
+    await fireEvent.changeText(screen.getByTestId('field-name'), '');
+    expect(screen.queryByTestId('form-submit')).toBeNull();
+  });
+
   it('`step_progress: false` : pas de « Étape 1 sur 3 »', async () => {
     await render(
       <I18nContext.Provider value={TEST_I18N}>

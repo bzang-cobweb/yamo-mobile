@@ -107,8 +107,12 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   const [step, setStep] = useState(0);
   const isLastStep = steps.length === 0 || step === steps.length - 1;
   // Une étape intermédiaire garde « Suivant » : seul l'envoi final peut être caché.
-  const showSubmit = !(submitHidden && isLastStep);
   const currentStep = steps[step];
+  // Une étape peut attendre qu'un champ soit rempli pour montrer son bouton (`submit_when_filled`, « afficher le bouton
+  // prendre ce pack seulement si un pack est sélectionné », décision web 2026-12-16-les-packs-en-panneau).
+  const awaited = currentStep?.submit_when_filled ? values[currentStep.submit_when_filled] : undefined;
+  const awaitedEmpty = Boolean(currentStep?.submit_when_filled) && (awaited === undefined || awaited === null || awaited === '' || (Array.isArray(awaited) && awaited.length === 0));
+  const showSubmit = !(submitHidden && isLastStep) && !awaitedEmpty;
   // Les champs de l'étape, dans l'ordre où l'étape les cite.
   const visibleFields = (
     currentStep

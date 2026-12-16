@@ -19,6 +19,12 @@ const mockRefetch = jest.fn();
 const mockUseSubMenu = jest.fn((_menu: string) => ({ data: mockMenu, refetch: mockRefetch }));
 jest.mock('../hooks/useProfileSubMenu', () => ({ useProfileSubMenu: (menu: string) => mockUseSubMenu(menu) }));
 jest.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+// Le panneau d'un formulaire, testé à part : ici, le lien qu'il reçoit.
+jest.mock('@/features/form/components/FormSheet', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return { FormSheet: ({ link }: { link: string | null }) => (link === null ? null : <Text testID="space-form-sheet">{link}</Text>) };
+});
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
 
@@ -61,6 +67,16 @@ describe('SpaceScreen', () => {
     expect(mockRefetch).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('profile-link-favorites'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'offer.wishlists' } });
+  });
+
+  it('un lien servi `form` + `opens_in: sheet` ouvre son formulaire dans un panneau (« Mes packs » sans pack)', async () => {
+    mockMenu = { title: 'Mon espace', data: [{ key: 'my_packs', label: 'Mes packs', form: 'subscription.pack.choose_plan', opens_in: 'sheet', description: 'Aucun pack' }] };
+    await show();
+
+    expect(screen.queryByTestId('space-form-sheet')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-link-my_packs'));
+    expect(screen.getByTestId('space-form-sheet')).toHaveTextContent('/profile/subscription.pack.choose_plan');
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('un indicateur tant que le menu n’est pas arrivé', async () => {

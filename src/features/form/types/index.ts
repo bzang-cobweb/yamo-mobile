@@ -300,6 +300,8 @@ export type FormStep = {
   next_label?: string | null;
   /** Vrai : son bouton sous ses champs, dans le contenu, au lieu de la barre fixe du bas (décision web 2026-12-16-prendre-un-pack-depuis-une-offre). */
   inline_submit?: boolean;
+  /** Son bouton seulement une fois ce champ rempli (une option choisie) ; absent : toujours (décision web 2026-12-16-les-packs-en-panneau). */
+  submit_when_filled?: string | null;
 };
 
 export type FormResponse = { data: FormDefinition };
