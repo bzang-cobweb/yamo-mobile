@@ -6,6 +6,7 @@ import { useFormDefinition } from '@/features/form/hooks/useFormDefinition';
 import { BottomSheet, SheetLayer } from '@/shared/components/BottomSheet';
 import { FixedFooterLayout } from '@/shared/components/FixedFooterLayout';
 import { ToastHost } from '@/shared/components/Toast';
+import { BackStackProvider, useBack, useCurrentFormStep } from '@/shared/navigation/BackStack';
 import { Spacing } from '@/shared/theme/theme';
 
 import { formTitle, ProfileForm, profileContentStyle } from '@/features/auth/screens/ProfileFormScreen';
@@ -84,7 +85,20 @@ export function FormSheet({ link, ...props }: Props) {
   return kept === null ? null : <LoadedFormSheet key={shown ?? ''} {...kept} {...props} visible={link !== null} onHidden={hide} />;
 }
 
-function LoadedFormSheet({
+/**
+ * Ses propres retours d'étape : un formulaire à étapes du panneau ne s'inscrit pas dans ceux de l'écran dessous, et la
+ * flèche de l'en-tête du panneau revient à l'étape précédente dès la deuxième (« il n'y a pas de flèche retour sur le
+ * header », décision web 2026-12-16-prendre-un-pack-depuis-une-offre).
+ */
+function LoadedFormSheet(props: Omit<Props, 'link'> & { form: string; record?: string; visible?: boolean; onHidden?: () => void }) {
+  return (
+    <BackStackProvider>
+      <FormSheetBody {...props} />
+    </BackStackProvider>
+  );
+}
+
+function FormSheetBody({
   form,
   record,
   onClose,
@@ -104,6 +118,10 @@ function LoadedFormSheet({
   // (« prendre un pack reste sur le formulaire après avoir pris le pack »). Dans un panneau qui sait déjà fermer (une liste
   // en panneau, `ListSheet`), le sien l'emporte : tout se ferme.
   const inherited = useContext(SuccessHandlersContext);
+  // À partir de la deuxième étape, la flèche ; à la première, la croix seule.
+  const step = useCurrentFormStep();
+  const back = useBack();
+  const onBack = step !== null && step > 0 ? back : undefined;
   const content = (
     <SuccessHandlersContext.Provider value={{ close: onDone, ...inherited }}>
       <FixedFooterLayout contentStyle={styles.content} fit={fitContent} testID={`${testID}-scroll`}>
@@ -114,11 +132,11 @@ function LoadedFormSheet({
 
   // Dans la fenêtre d'un autre panneau : son bandeau des messages sert aussi.
   return inline ? (
-    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
+    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
       {content}
     </SheetLayer>
   ) : (
-    <BottomSheet visible title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onClose={onClose} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
+    <BottomSheet visible title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={onClose} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
       {content}
     </BottomSheet>
   );

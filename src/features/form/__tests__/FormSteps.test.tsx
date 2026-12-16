@@ -11,6 +11,12 @@ import type { FormDefinition, FormFieldDefinition } from '../types';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('../services/FormService', () => ({ formService: { validateStep: jest.fn() } }));
+// La barre fixe de l'écran, pour un test ; aucune sinon.
+let mockFooter: { set: jest.Mock; reveal: jest.Mock } | null = null;
+jest.mock('@/shared/components/FixedFooterLayout', () => ({
+  ...jest.requireActual('@/shared/components/FixedFooterLayout'),
+  useFixedFooter: () => mockFooter,
+}));
 
 function field(overrides: Partial<FormFieldDefinition> & Pick<FormFieldDefinition, 'name' | 'type'>): FormFieldDefinition {
   return { label: overrides.name, placeholder: null, help: null, required: false, readonly: false, depends_on: null, default: null, options: [], ...overrides };
@@ -58,6 +64,68 @@ describe('DynamicForm à étapes', () => {
     expect(screen.queryByTestId('field-email')).toBeNull();
     expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
     expect(screen.queryByTestId('form-previous')).toBeNull();
+  });
+
+  it('une étape peut servir le libellé de son bouton (« Prendre ce pack ») ; la dernière garde celui de l’envoi', async () => {
+    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    const steps = [{ ...register.steps![0], next_label: 'Prendre ce pack' }, ...register.steps!.slice(1)];
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, steps }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Prendre ce pack');
+
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    // L'étape suivante, sans libellé servi : « Suivant ».
+    await waitFor(() => expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant'));
+  });
+
+  it('`inline_submit` : le bouton de cette étape sous ses champs, celui des autres dans la barre fixe', async () => {
+    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    const steps = [{ ...register.steps![0], inline_submit: true }, ...register.steps!.slice(1)];
+    const footer = { set: jest.fn(), reveal: jest.fn() };
+    mockFooter = footer;
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, steps }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    // Dans le contenu : la barre ne reçoit pas de bouton.
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
+    expect(footer.set.mock.calls.filter(([, node]) => node !== null)).toHaveLength(0);
+
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    // L'étape suivante : son bouton dans la barre.
+    await waitFor(() => expect(footer.set.mock.calls.some(([, node]) => node !== null)).toBe(true));
+    mockFooter = null;
+  });
+
+  it('`intro_first_step` : le sous-titre et la description à la première étape seulement', async () => {
+    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, subtitle: '2 packs disponibles', description: 'Aucune place.', intro_first_step: true }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByTestId('form-subtitle')).toHaveTextContent('2 packs disponibles');
+    expect(screen.getByTestId('form-description')).toHaveTextContent('Aucune place.');
+
+    await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await waitFor(() => expect(screen.getByTestId('form-step-title')).toHaveTextContent('Vous joindre'));
+    expect(screen.queryByTestId('form-subtitle')).toBeNull();
+    expect(screen.queryByTestId('form-description')).toBeNull();
+  });
+
+  it('`step_progress: false` : pas de « Étape 1 sur 3 »', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, step_progress: false }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.queryByTestId('form-step-progress')).toBeNull();
+    expect(screen.getByTestId('form-step-title')).toHaveTextContent('Vous');
   });
 
   it('les champs d’une étape suivent l’ordre de l’étape, pas celui du formulaire', async () => {

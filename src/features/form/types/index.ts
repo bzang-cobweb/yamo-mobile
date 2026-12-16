@@ -193,6 +193,10 @@ export type FormDefinition = {
   fields: FormFieldDefinition[];
   /** Étapes, dans l'ordre ; vide (ou absent) pour un formulaire d'un seul tenant. */
   steps?: FormStep[];
+  /** `false` : pas de « Étape 2 sur 3 » au-dessus des étapes (décision web 2026-12-16-prendre-un-pack-depuis-une-offre). */
+  step_progress?: boolean;
+  /** Vrai : le sous-titre et la description à la première étape seulement (décision web 2026-12-16-prendre-un-pack-depuis-une-offre). */
+  intro_first_step?: boolean;
   /** Liens sous le formulaire, chacun ouvre un autre formulaire (« Vérifier mon adresse ») ; vide ou absent : aucun (décision 2026-11-27-formulaire-liens). */
   links?: FormLink[];
   /**
@@ -292,6 +296,10 @@ export type FormStep = {
   fields: string[];
   /** Ses conditions, toutes à remplir ; une étape cachée est sautée (décision 2026-12-06-vente-arbitrages-audit). */
   visible_when?: VisibilityCondition[];
+  /** Le libellé de son bouton vers l'étape suivante (« Prendre ce pack ») ; absent : « Suivant » (décision web 2026-12-16-prendre-un-pack-depuis-une-offre). */
+  next_label?: string | null;
+  /** Vrai : son bouton sous ses champs, dans le contenu, au lieu de la barre fixe du bas (décision web 2026-12-16-prendre-un-pack-depuis-une-offre). */
+  inline_submit?: boolean;
 };
 
 export type FormResponse = { data: FormDefinition };

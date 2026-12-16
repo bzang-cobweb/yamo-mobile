@@ -267,6 +267,26 @@ describe('la recherche d’une liste à partir d’un nombre d’options (« pas
   });
 });
 
+describe('une liste en lecture seule (décision web 2026-12-16-prendre-un-pack-depuis-une-offre)', () => {
+  it('`readonly` : les options s’affichent, sans coche, et ne se cochent pas', async () => {
+    const onChange = jest.fn();
+    const definition: FormFieldDefinition = {
+      ...field('select', true),
+      name: 'packs',
+      type: 'multiselect',
+      display: 'list',
+      readonly: true,
+      options: [{ value: '1', label: 'Les stars', hint: '1/1 offre' }],
+    };
+    await show(<MultiSelectField field={definition} value={[]} onChange={onChange} />);
+
+    expect(screen.getByTestId('field-packs-option-1-hint')).toHaveTextContent('1/1 offre');
+    expect(screen.queryByTestId('field-packs-option-1-mark')).toBeNull();
+    await fireEvent.press(screen.getByTestId('field-packs-option-1'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('le nombre maximal de choix (décision web 2026-12-15-selecteur-dans-le-panneau)', () => {
   it('`max_selected` atteint : les autres options, grisées, ne se cochent plus ; décocher reste possible', async () => {
     const onChange = jest.fn();

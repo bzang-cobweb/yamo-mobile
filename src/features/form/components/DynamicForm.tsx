@@ -199,7 +199,9 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   // le veut sous les champs (`submit.inline`, décision 2026-11-28-bouton-dans-le-contenu) ; le défilement vers une
   // étape ou une erreur passe toujours par elle.
   const layout = useFixedFooter();
-  const footer = definition.submit.inline === true ? null : layout;
+  // Une étape peut aussi le vouloir dans le contenu (`inline_submit`, « mettre le bouton prendre un nouveau pack dans la
+  // zone de contenu », décision web 2026-12-16-prendre-un-pack-depuis-une-offre) ; les autres gardent la barre.
+  const footer = definition.submit.inline === true || currentStep?.inline_submit === true ? null : layout;
   const footerId = useId();
   const root = useRef<RevealTarget>(null);
   const fieldViews = useRef<Record<string, RevealTarget | null>>({});
@@ -207,7 +209,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   const submitRef = useRef<() => Promise<void>>(async () => undefined);
   const [revealError, setRevealError] = useState(0);
   const busy = submitting || uploading;
-  const buttonLabel = submitting ? t('form.submitting') : isLastStep ? definition.submit.label : t('form.next');
+  // Une étape peut servir le libellé de son bouton (« Prendre ce pack ») ; sinon « Suivant ».
+  const buttonLabel = submitting ? t('form.submitting') : isLastStep ? definition.submit.label : (currentStep?.next_label ?? t('form.next'));
 
   useEffect(() => {
     submitRef.current = submit;
@@ -301,6 +304,12 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
     }
   }
 
+  // Le sous-titre et la description à la première étape seulement, si le serveur le veut (`intro_first_step`, décision
+  // web 2026-12-16-prendre-un-pack-depuis-une-offre) : « 2 packs disponibles » ne se répète pas au-dessus des formules.
+  const introHidden = definition.intro_first_step === true && step > 0;
+  const subtitle = introHidden ? null : definition.subtitle;
+  const description = introHidden ? null : definition.description;
+
   return (
     <View ref={root} collapsable={false} style={styles.form} testID={`form-${definition.name}`}>
       {/* Une personne en tête : sa photo ou ses initiales, bordée de vert en ligne, et son nom (décision
@@ -312,36 +321,36 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           2026-11-22-formulaire-titre-plus-petit) ; sans barre, le grand titre et le sous-titre en gris. */}
       {/* Servi vide (`''`), une barre sans titre : le titre reste en tête du contenu (« enlever le titre du panel »). */}
       {hideTitle && typeof definition.navigation_title === 'string' ? (
-        (definition.title !== null || definition.subtitle !== null) && (
+        (definition.title !== null || subtitle !== null) && (
           <View style={styles.header}>
             {definition.title !== null && (
               <ThemedText accessibilityRole="header" style={[styles.contentTitle, titleAlign]} testID="form-title">
                 {definition.title}
               </ThemedText>
             )}
-            {definition.subtitle !== null && (
+            {subtitle !== null && (
               <ThemedText themeColor="textSecondary" style={titleAlign} testID="form-subtitle">
-                {definition.subtitle}
+                {subtitle}
               </ThemedText>
             )}
           </View>
         )
       ) : (
-        ((!hideTitle && definition.title !== null) || definition.subtitle !== null) && (
+        ((!hideTitle && definition.title !== null) || subtitle !== null) && (
           <View style={styles.header}>
             {!hideTitle && definition.title !== null && (
               <ThemedText type="subtitle" accessibilityRole="header" style={titleAlign} testID="form-title">
                 {definition.title}
               </ThemedText>
             )}
-            {definition.subtitle !== null &&
+            {subtitle !== null &&
               (hideTitle ? (
                 <ThemedText accessibilityRole="header" style={[styles.contentTitle, titleAlign]} testID="form-subtitle">
-                  {definition.subtitle}
+                  {subtitle}
                 </ThemedText>
               ) : (
                 <ThemedText themeColor="textSecondary" style={titleAlign} testID="form-subtitle">
-                  {definition.subtitle}
+                  {subtitle}
                 </ThemedText>
               ))}
           </View>
@@ -356,9 +365,9 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
         </ThemedText>
       ) : null}
       {/* Une description sous la note, en gris : le titre du logement (décision 2026-11-22-formulaire-description). */}
-      {definition.description ? (
+      {description ? (
         <ThemedText themeColor="textSecondary" style={titleAlign} testID="form-description">
-          {definition.description}
+          {description}
         </ThemedText>
       ) : null}
       {/* Un avis à lire, comme une carte (décision web 2026-12-10-avis-lecture-carte). */}
@@ -366,9 +375,12 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
 
       {currentStep && (
         <View style={styles.header}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.progress} testID="form-step-progress">
-            {t('form.stepOf', { current: step + 1, total: steps.length })}
-          </ThemedText>
+          {/* « Étape 2 sur 3 », sauf si le serveur n'en veut pas (`step_progress: false`). */}
+          {definition.step_progress !== false && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.progress} testID="form-step-progress">
+              {t('form.stepOf', { current: step + 1, total: steps.length })}
+            </ThemedText>
+          )}
           {currentStep.title !== null && (
             <ThemedText type="subtitle" accessibilityRole="header" style={titleAlign} testID="form-step-title">
               {currentStep.title}

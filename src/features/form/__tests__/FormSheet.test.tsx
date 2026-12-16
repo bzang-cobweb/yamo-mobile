@@ -15,17 +15,27 @@ jest.mock('react-native-safe-area-context', () => ({
 // Le formulaire lui-même est testé à part : ici, le panneau qui le porte.
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  const { useContext } = jest.requireActual<typeof import('react')>('react');
+  const { useContext, useState } = jest.requireActual<typeof import('react')>('react');
   const { SuccessHandlersContext } = jest.requireActual<typeof import('@/features/auth/utils/after-success')>('@/features/auth/utils/after-success');
+  const { useBackStep, useFormStep } = jest.requireActual<typeof import('@/shared/navigation/BackStack')>('@/shared/navigation/BackStack');
 
-  // Un envoi dont la suite servie est `close` : le formulaire appelle le « fermer » du panneau qui l'entoure.
+  // Un envoi dont la suite servie est `close` : le formulaire appelle le « fermer » du panneau qui l'entoure. Deux étapes,
+  // comme `DynamicForm` : son étape, et le retour à la précédente.
   function ProfileForm({ form }: { form: string }) {
     const handlers = useContext(SuccessHandlersContext);
+    const [step, setStep] = useState(0);
+    useFormStep(step);
+    useBackStep(step > 0, () => setStep(step - 1));
 
     return (
-      <Pressable testID="served-form-close" onPress={() => handlers.close?.('Pack demandé')}>
-        <Text testID="served-form">{form}</Text>
-      </Pressable>
+      <>
+        <Pressable testID="served-form-close" onPress={() => handlers.close?.('Pack demandé')}>
+          <Text testID="served-form">{form}</Text>
+        </Pressable>
+        <Pressable testID="served-form-next" onPress={() => setStep(step + 1)}>
+          <Text testID="served-form-step">{step}</Text>
+        </Pressable>
+      </>
     );
   }
 
@@ -50,6 +60,21 @@ async function show() {
 
   return StyleSheet.flatten(screen.getByTestId('sheet').props.style);
 }
+
+describe('FormSheet : la flèche de retour d’un formulaire à étapes (décision web 2026-12-16-prendre-un-pack-depuis-une-offre)', () => {
+  it('à partir de la deuxième étape, la flèche de l’en-tête revient à la précédente ; à la première, aucune', async () => {
+    mockFit = undefined;
+    mockClosable = undefined;
+    await show();
+
+    expect(screen.queryByTestId('sheet-back')).toBeNull();
+    await fireEvent.press(screen.getByTestId('served-form-next'));
+    expect(screen.getByTestId('served-form-step')).toHaveTextContent('1');
+    await fireEvent.press(screen.getByTestId('sheet-back'));
+    expect(screen.getByTestId('served-form-step')).toHaveTextContent('0');
+    expect(screen.queryByTestId('sheet-back')).toBeNull();
+  });
+});
 
 describe('FormSheet : la hauteur servie par le formulaire (décision 2026-12-01-panneau-hauteur-servie)', () => {
   it('la suite `close` d’un envoi ferme le panneau, avec son message (« prendre un pack reste sur le formulaire »)', async () => {
