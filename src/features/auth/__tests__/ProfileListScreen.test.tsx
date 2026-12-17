@@ -856,6 +856,21 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-item-7-status')).toBeTruthy();
   });
 
+  it('à côté d\u2019une image, la ligne des pastilles ne garde la place du menu ⋮ que s\u2019il a des entrées (décision web 2026-12-17-pastilles-sans-place-du-menu)', async () => {
+    const tags = { tag: { label: 'Expire dans 3 jours', tone: 'success' }, second_tag: { label: 'Paiement en attente', tone: 'warning' } };
+    mockList = {
+      ...list([
+        item('7', { image: 'https://api.test/storage/7.jpg', image_layout: 'side', edit: null, delete: null, ...tags }),
+        item('8', { image: 'https://api.test/storage/8.jpg', image_layout: 'side', ...tags }),
+      ]),
+      menu: true,
+    };
+    await renderScreen();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-tags-7').props.style).paddingRight).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-list-tags-8').props.style).paddingRight).toBeGreaterThan(0);
+  });
+
   it('un menu sans entrée ne prend pas le haut à droite de la photo : le rond vert y va (décision web 2026-12-12-mes-offres-non-lus-en-rond)', async () => {
     mockList = { ...list([item('7', { image: 'https://api.test/storage/7.jpg', edit: null, delete: null, tag: { label: 'Publiée', tone: 'success', on_image: true }, unread_count: 3 })]), menu: true };
     await renderScreen();

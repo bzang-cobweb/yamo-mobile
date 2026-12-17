@@ -289,8 +289,11 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // Le texte servi avant le statut, sur sa ligne, en gras et noir (« Demande de séjour », décision
   // 2026-12-08-cartes-type-avant-statut).
   const tagText = plainTag && item.tag_text ? item.tag_text : null;
+  // La place du bouton ⋮ n'est gardée que s'il paraît : une liste à menu dont la carte n'a aucune entrée (« Mes
+  // partenaires ») laisse ses pastilles sur toute la ligne (décision web 2026-12-17-pastilles-sans-place-du-menu).
+  const hasMenuEntries = menu && (Boolean(edit) || (item.actions ?? []).length > 0 || (removable && Boolean(item.delete)));
   const tagsRow = (plainTag || badge || secondTag) && (
-    <View style={[styles.tags, side && styles.sideTags, side && menu && styles.besideMenu]} testID={`${prefix}-tags-${item.id}`}>
+    <View style={[styles.tags, side && styles.sideTags, side && hasMenuEntries && styles.besideMenu]} testID={`${prefix}-tags-${item.id}`}>
       {tagText && (
         <ThemedText type="smallBold" testID={`${prefix}-tag-text-${item.id}`}>
           {tagText}
