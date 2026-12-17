@@ -8,6 +8,8 @@ import { FormSheet } from '../components/FormSheet';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+const mockShowToast = jest.fn();
+jest.mock('@/shared/components/Toast', () => ({ ...jest.requireActual('@/shared/components/Toast'), showToast: (...args: unknown[]) => mockShowToast(...args) }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -29,6 +31,8 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
 
     return (
       <>
+        {/* Un envoi dont la suite servie est `next` : le formulaire que désigne la réponse. */}
+        <Pressable testID="served-form-follow" onPress={() => handlers.next?.('/profile/subscription.confirmation?record=12', 'Abonnement choisi.')} />
         <Pressable testID="served-form-close" onPress={() => handlers.close?.('Pack demandé')}>
           <Text testID="served-form">{form}</Text>
         </Pressable>
@@ -73,6 +77,32 @@ describe('FormSheet : la flèche de retour d’un formulaire à étapes (décisi
     await fireEvent.press(screen.getByTestId('sheet-back'));
     expect(screen.getByTestId('served-form-step')).toHaveTextContent('0');
     expect(screen.queryByTestId('sheet-back')).toBeNull();
+  });
+});
+
+describe('FormSheet : l’étape servie après l’envoi (suite `next`, décision web 2026-12-17-etape-apres-envoi)', () => {
+  it('le formulaire que désigne la réponse prend la place du formulaire envoyé, dans le même panneau, qui reste ouvert', async () => {
+    mockFit = undefined;
+    mockClosable = undefined;
+    const onDone = jest.fn();
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FormSheet link="/profile/subscription.extend?record=partner.5" onClose={jest.fn()} onDone={onDone} testID="sheet" />
+      </I18nContext.Provider>,
+    );
+    expect(screen.getByTestId('served-form')).toHaveTextContent('subscription.extend');
+
+    await fireEvent.press(screen.getByTestId('served-form-follow'));
+
+    expect(screen.getByTestId('served-form')).toHaveTextContent('subscription.confirmation');
+    expect(screen.getByTestId('sheet')).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    // Le message tout de suite, pas à la fermeture.
+    expect(mockShowToast).toHaveBeenCalledWith('Abonnement choisi.');
+    // Fermé ensuite : une fin d'envoi, sans message, l'écran dessous se relit (« Paiement en attente » sur la page du
+    // partenaire).
+    await fireEvent.press(screen.getByTestId('sheet-close'));
+    expect(onDone).toHaveBeenCalledWith('');
   });
 });
 

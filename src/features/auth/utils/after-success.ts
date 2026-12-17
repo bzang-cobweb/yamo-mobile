@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import { createContext, useContext } from 'react';
 import { Alert } from 'react-native';
 
@@ -19,7 +20,9 @@ import { backToProfile, backWithNotice } from './profile-notice';
  * - `profile` : retour au profil, avec le message ;
  * - `sign-out` : le message, puis la déconnexion ;
  * - `close` : le panneau qui montre la liste ou le formulaire se ferme, avec le message ; hors d'un panneau, le message
- *   seul (décision 2026-12-01-panneau-favoris-servi).
+ *   seul (décision 2026-12-01-panneau-favoris-servi) ;
+ * - `next` : le formulaire que désigne la réponse s'ouvre à la place de celui envoyé, dans le même panneau ou le même
+ *   écran ; le message est sur lui (décision web 2026-12-17-etape-apres-envoi). Sans lien : comme `close`.
  * Une réponse défi passe d'abord par la page du code (`verifyByCode`) : rien ne suit si elle est fermée avant.
  */
 
@@ -34,6 +37,8 @@ export type SuccessHandlers = {
   reload?: () => void;
   /** Fermer le panneau affiché, avec le message ; absent (hors d'un panneau) : le message seul. */
   close?: (message: string) => void;
+  /** Ouvrir le formulaire `link` à la place de celui envoyé ; par défaut, l'écran remplacé. */
+  next?: (link: string, message: string) => void;
 };
 
 /** Les suites qu'un écran (un panneau) remplace pour les formulaires qu'il affiche ; absentes : celles par défaut. */
@@ -47,6 +52,7 @@ export function useSuccessHandlers(): SuccessHandlers {
   return {
     back: backWithNotice,
     profile: backToProfile,
+    next: (link) => router.replace(link as Href),
     signOut: async (message) => {
       Alert.alert(message);
       // `sign-out` suit la suppression du compte : l'appareil l'oublie (décision 2026-11-28-app-memoire-effacee).
@@ -60,7 +66,21 @@ export function useSuccessHandlers(): SuccessHandlers {
 }
 
 /** Exécute la suite servie. */
-export async function afterSuccess(success: Success, handlers: SuccessHandlers): Promise<void> {
+export async function afterSuccess(success: Success, handlers: SuccessHandlers, next: string | null = null): Promise<void> {
+  if (success.action === 'next') {
+    if (next !== null && handlers.next) {
+      handlers.next(next, success.message);
+
+      return;
+    }
+    if (handlers.close) {
+      handlers.close(success.message);
+    } else {
+      handlers.back(success.message);
+    }
+
+    return;
+  }
   if (success.action === 'stay') {
     showToast(success.message);
 
@@ -105,5 +125,5 @@ export async function submitAndFollow(submission: ProfileSubmission, body: FormV
     return;
   }
 
-  await afterSuccess(submission.success, handlers);
+  await afterSuccess(submission.success, handlers, result.kind === 'next' ? result.link : null);
 }

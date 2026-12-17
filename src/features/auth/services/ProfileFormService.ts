@@ -12,7 +12,7 @@ const METHODS = ['POST', 'PATCH', 'PUT', 'DELETE'] as const;
  * formulaire, décision 2026-11-28-actions-sous-formulaire ; `close` : fermer le panneau, décision
  * 2026-12-01-panneau-favoris-servi.
  */
-const ACTIONS = ['profile', 'sign-out', 'back', 'stay', 'reload', 'close'] as const;
+const ACTIONS = ['profile', 'sign-out', 'back', 'stay', 'reload', 'close', 'next'] as const;
 
 /**
  * Envoi d'un formulaire du profil, ou du retrait d'un item d'une liste, tel que
@@ -30,6 +30,11 @@ export type ProfileSubmitResult =
   | { kind: 'challenge'; challenge: Challenge }
   /** Le compte modifié. */
   | { kind: 'user'; user: User }
+  /**
+   * Le formulaire suivant, que la réponse désigne (`next`, un lien `/profile/…`) : ouvert à la place de celui envoyé
+   * (suite `next`, décision web 2026-12-17-etape-apres-envoi).
+   */
+  | { kind: 'next'; link: string }
   /** Rien à mettre à jour (réponse vide). */
   | { kind: 'none' };
 
@@ -78,6 +83,10 @@ export class ProfileFormService {
 
     if (isChallenge(response)) {
       return { kind: 'challenge', challenge: response };
+    }
+    const next = (response as { next?: unknown } | null)?.next;
+    if (typeof next === 'string' && next.startsWith('/profile/')) {
+      return { kind: 'next', link: next };
     }
 
     return isUserResponse(response) ? { kind: 'user', user: response.data } : { kind: 'none' };

@@ -42,6 +42,9 @@ describe('ProfileFormService.submit : méthode et point d’API de la définitio
     ['le compte modifié', { data: { id: 1, full_name: 'Jeanne' } }, 'user'],
     ['une réponse vide', undefined, 'none'],
     ['une autre réponse', { data: { enabled: true } }, 'none'],
+    // Le formulaire suivant, que l'envoi désigne (décision web 2026-12-17-etape-apres-envoi).
+    ['le formulaire suivant', { next: '/profile/subscription.confirmation?record=12' }, 'next'],
+    ['un lien suivant qui n’est pas un formulaire', { next: 'https://example.test' }, 'none'],
   ])('%s', async (_name, response, kind) => {
     const client = { request: jest.fn().mockResolvedValue(response) };
 

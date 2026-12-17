@@ -163,13 +163,17 @@ export function ProfileForm({
   // Les suites de l'écran qui l'entoure (`close` d'un panneau) restent valables sous lui, `back` et `profile` en plus.
   const inherited = useContext(SuccessHandlersContext);
 
-  async function succeed({ success }: ProfileSubmission) {
-    await afterSuccess(success, {
-      ...handlers,
-      reload: () => {
-        void definition.refetch().then(() => setGeneration((current) => current + 1));
+  async function succeed({ success }: ProfileSubmission, next: string | null = null) {
+    await afterSuccess(
+      success,
+      {
+        ...handlers,
+        reload: () => {
+          void definition.refetch().then(() => setGeneration((current) => current + 1));
+        },
       },
-    });
+      next,
+    );
   }
 
   async function start(values: FormValues): Promise<Challenge | null> {
@@ -187,7 +191,7 @@ export function ProfileForm({
       setUser(result.user);
     }
 
-    await succeed(submission);
+    await succeed(submission, result.kind === 'next' ? result.link : null);
 
     return null;
   }

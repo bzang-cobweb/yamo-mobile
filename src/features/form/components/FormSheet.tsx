@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { showToast } from '@/shared/components/Toast';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -99,8 +100,8 @@ function LoadedFormSheet(props: Omit<Props, 'link'> & { form: string; record?: s
 }
 
 function FormSheetBody({
-  form,
-  record,
+  form: servedForm,
+  record: servedRecord,
   onClose,
   onDone,
   inline = false,
@@ -108,6 +109,14 @@ function FormSheetBody({
   onHidden,
   testID = 'form-sheet',
 }: Omit<Props, 'link'> & { form: string; record?: string; visible?: boolean; onHidden?: () => void }) {
+  // Le formulaire montré : celui ouvert, puis celui que l'envoi désigne (suite `next`, décision web
+  // 2026-12-17-etape-apres-envoi), dans le même panneau.
+  const [{ form, record }, setShown] = useState<{ form: string; record?: string }>({ form: servedForm, record: servedRecord });
+  // Passé à l'étape suivante : l'envoi a eu lieu ; fermer le panneau est alors une fin d'envoi (`onDone`, l'écran dessous
+  // se relit), pas un abandon.
+  const [sent, setSent] = useState(false);
+  // Le message a déjà paru en passant à l'étape suivante : la fermeture relit seulement l'écran dessous, sans message.
+  const close = sent ? () => onDone('') : onClose;
   const definition = useFormDefinition(form, record);
   // La hauteur que sert le formulaire : la sienne, ou la taille maximale par défaut (décision 2026-12-01-panneau-hauteur-servie).
   const fitContent = definition.data?.fit_content === true;
@@ -123,20 +132,37 @@ function FormSheetBody({
   const back = useBack();
   const onBack = step !== null && step > 0 ? back : undefined;
   const content = (
-    <SuccessHandlersContext.Provider value={{ close: onDone, ...inherited }}>
+    <SuccessHandlersContext.Provider
+      value={{
+        close: onDone,
+        ...inherited,
+        // L'étape suivante servie : ce formulaire-ci laisse sa place, le panneau reste ouvert.
+        next: (link, message) => {
+          const following = formLink(link);
+          if (following === null) {
+            onDone(message);
+
+            return;
+          }
+          // Le message de l'envoi, tout de suite, dans le panneau (« la notification n'apparaît qu'à la fermeture »).
+          showToast(message);
+          setSent(true);
+          setShown(following);
+        },
+      }}>
       <FixedFooterLayout contentStyle={styles.content} fit={fitContent} testID={`${testID}-scroll`}>
-        <ProfileForm form={form} record={record} onDone={({ message }) => onDone(message)} />
+        <ProfileForm key={`${form}?${record ?? ''}`} form={form} record={record} onDone={({ message }) => onDone(message)} />
       </FixedFooterLayout>
     </SuccessHandlersContext.Provider>
   );
 
   // Dans la fenêtre d'un autre panneau : son bandeau des messages sert aussi.
   return inline ? (
-    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={onClose} fitContent={fitContent} closable={closable} testID={testID}>
+    <SheetLayer visible={visible} onHidden={onHidden} title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={close} fitContent={fitContent} closable={closable} testID={testID}>
       {content}
     </SheetLayer>
   ) : (
-    <BottomSheet visible title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={onClose} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
+    <BottomSheet visible title={formTitle(definition.data)} subtitle={definition.data?.navigation_subtitle ?? null} onBack={onBack} onClose={close} fitContent={fitContent} closable={closable} overlay={<ToastHost announce={false} />} testID={testID}>
       {content}
     </BottomSheet>
   );
