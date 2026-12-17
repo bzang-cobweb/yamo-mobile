@@ -102,6 +102,8 @@ export function ProfileFormScreen({
     // La barre du haut : le titre de navigation, sinon le titre (décision 2026-11-22-formulaire-titre-navigation).
     <ProfileScreenShell
       title={formTitle(definition.data)}
+      // Sous le titre, comme dans un panneau (le nom du partenaire, décision web 2026-12-17-abonnement-partenaire-toujours-en-page).
+      subtitle={definition.data?.navigation_subtitle ?? null}
       onDismiss={!page && modal.first ? modal.close : undefined}
       onCloseAll={page || modal.first ? undefined : modal.close}
       // Sans croix si le formulaire le sert (décision 2026-12-01-sans-croix-servi).
