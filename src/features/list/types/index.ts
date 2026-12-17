@@ -210,7 +210,8 @@ export type ListDefinition = {
    * décision 2026-12-05-lien-sous-la-recherche) ; absent : aucun. */
   /** `list` et `filter` : une liste ouverte avec ses filtres déjà choisis (les invitations d'un partenaire, décision web
    *  2026-12-13-membres-invitations-en-attente). */
-  top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number; list?: string | null; filter?: Record<string, string> | null } | null;
+  /** `opens_in: 'sheet'` avec `list` : la liste dans un panneau par-dessus, comme le menu ⋮ (décision web 2026-12-17-invitations-en-panneau). */
+  top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number; list?: string | null; filter?: Record<string, string> | null; opens_in?: 'sheet' | 'page' | null } | null;
   /**
    * Bouton de la barre fixe en bas : un formulaire à ouvrir (lié à `record`, s'il y en a un), ou un écran de l'app
    * (`/`) ; `null` (ou absent) : aucun.

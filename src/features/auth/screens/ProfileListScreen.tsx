@@ -439,7 +439,12 @@ export function ProfileListScreen({
                   count: topLink.count,
                   // Le geste commun des actions servies : un écran, une liste avec ses filtres (décision web
                   // 2026-12-15-composant-icone-action).
-                  onPress: () => pressAction(toItemAction({ label: topLink.label, link: topLink.link, list: topLink.list ?? null, filter: topLink.filter ?? undefined })),
+                  // Une liste servie `opens_in: sheet` : dans un panneau, comme celles du menu ⋮ (décision web
+                  // 2026-12-17-invitations-en-panneau).
+                  onPress: () =>
+                    topLink.opens_in === 'sheet' && topLink.list
+                      ? setHeaderList({ list: topLink.list, filter: topLink.filter ?? {} })
+                      : pressAction(toItemAction({ label: topLink.label, link: topLink.link, list: topLink.list ?? null, filter: topLink.filter ?? undefined })),
                 }
               : null
         }

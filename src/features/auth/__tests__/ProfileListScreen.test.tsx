@@ -1020,6 +1020,15 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(router.push).toHaveBeenCalledWith('/lists/partner.invitations');
   });
 
+  it('un lien sous la recherche servi `opens_in: sheet` ouvre sa liste dans un panneau, sans changer d’écran (décision web 2026-12-17-invitations-en-panneau)', async () => {
+    mockList = list([], { create: null, top_link: { label: 'Invitations en attente', link: '/lists/partner.invitations', count: 1, list: 'partner.invitations', filter: { partner: '17' }, opens_in: 'sheet' } });
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-create'));
+    expect(screen.getByTestId('profile-list-header-list')).toHaveTextContent('partner.invitations:{"partner":"17"}');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('le lien de création lié à un enregistrement, avec son icône : son formulaire en panneau, sans changer d’écran (décision web 2026-12-14-inviter-sous-la-recherche)', async () => {
     // Le formulaire du panneau, chargé.
     const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
