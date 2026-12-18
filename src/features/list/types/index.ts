@@ -62,6 +62,9 @@ export type ListItemAction = {
   filter?: Record<string, string>;
   /** Un panneau de l'app, par-dessus la liste, titré du libellé : son nom (`partner.statistics`) et l'enregistrement montré (décision 2026-11-27-action-panneau). */
   panel?: { name: string; record: string } | null;
+  /** Avec `panel` : sous son titre, le sous-titre du panneau (le titre de l'annonce d'un avis, décision web
+   *  2026-12-18-avis-cartes-sous-titre-du-panneau) ; absent : aucun. */
+  subtitle?: string | null;
   /**
    * Avec `form` : `sheet`, le formulaire s'ouvre dans un panneau à la hauteur qu'il sert, par-dessus l'écran (les boutons
    * des cartes du calendrier, décision 2026-12-07-calendrier-boutons-en-panneau) ; sinon, sa page.

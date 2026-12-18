@@ -222,6 +222,24 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('offer-photo-1')).toBeTruthy();
   });
 
+  it('la pastille de la photo, en haut à gauche ; sans photos, avec les autres pastilles (décision web 2026-12-18-page-annonce-statut-sur-photo)', async () => {
+    mockSubMenu = {
+      title: 'Annonce',
+      header: { photos: ['http://api.test/a.jpg'], image_tag: { label: 'Publiée', tone: 'success' }, tags: [{ label: 'Expire le 3 mars 2027', tone: 'success' }], title: 'Studio' },
+      data: [],
+    };
+    await show();
+
+    expect(screen.getByTestId('profile-submenu-header-image-tag')).toHaveTextContent('Publiée');
+    expect(StyleSheet.flatten(screen.getByTestId('profile-submenu-header-image-tag').props.style)).toMatchObject({ position: 'absolute', left: expect.any(Number) });
+    expect(screen.getAllByTestId(/^profile-submenu-header-tag-/).map((tag) => tag.props.children)).toHaveLength(1);
+
+    mockSubMenu = { title: 'Annonce', header: { photos: [], image_tag: { label: 'Brouillon', tone: 'neutral' }, tags: [], title: 'Studio' }, data: [] };
+    await show();
+    expect(screen.queryByTestId('profile-submenu-header-image-tag')).toBeNull();
+    expect(screen.getByTestId('profile-submenu-header-tag-0')).toHaveTextContent('Brouillon');
+  });
+
   it('une liste servie en panneau (« Avis » d’une réservation, décision web 2026-12-18-page-reservation-avis)', async () => {
     mockSubMenu = {
       title: 'Séjour',

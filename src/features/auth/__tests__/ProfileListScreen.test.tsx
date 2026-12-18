@@ -691,6 +691,20 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style)).toMatchObject({ flex: 1 });
   });
 
+  it('le panneau d’une carte montre son sous-titre servi (le titre de l’annonce d’un avis, décision web 2026-12-18-avis-cartes-sous-titre-du-panneau)', async () => {
+    mockList = list([
+      item('7', { tap: { label: 'Votre avis', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/offer.review.show?record=7.given' }, subtitle: 'Studio meublé à Akwa' } }),
+      item('8', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/partner.member?record=3.7' } } }),
+    ]);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('profile-list-item-7'));
+    expect(screen.getByTestId('profile-list-panel-header')).toHaveTextContent('Votre avisStudio meublé à Akwa');
+    await fireEvent.press(screen.getByTestId('profile-list-panel-close'));
+    await fireEvent.press(screen.getByTestId('profile-list-item-8'));
+    expect(screen.queryByTestId('profile-list-panel-subtitle')).toBeNull();
+  });
+
   it('une personne : sa photo ronde, sinon ses initiales dans un cercle (décision 2026-12-05-membres-initiales)', async () => {
     mockList = list([
       item('7', { image: null, image_layout: 'avatar', initials: 'PE' }),

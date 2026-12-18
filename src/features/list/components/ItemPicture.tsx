@@ -42,8 +42,10 @@ export function ItemPicture({
   menuTopRight?: boolean;
   testID: string;
 }) {
-  // Une croix en haut à droite, à la place du cœur, qui retire l'item aussitôt.
+  // Une croix qui retire l'item aussitôt : en haut à droite, ou en haut à gauche quand le cœur est servi aussi
+  // (« Récemment consultés », décision web 2026-12-18-recents-croix-et-coeur).
   const cross = item.delete?.on_image && remove ? remove : null;
+  const crossLeft = Boolean(cross && item.favorite);
 
   // Le haut à droite : le cœur, la croix, le menu de la carte ou le statut (sauf à gauche).
   const tagOnLeft = tagLeft || Boolean(item.favorite) || tag?.position === 'left';
@@ -56,9 +58,9 @@ export function ItemPicture({
   return (
     <View style={styles.wrap} testID={`${testID}-picture`}>
       <ItemPhoto uri={item.image} placeholder contain={item.image_fit === 'contain'} testID={`${testID}-photo`} />
-      {item.favorite && !cross && <FavoriteHeart favorite={item.favorite} testID={`${testID}-favorite`} />}
+      {item.favorite && <FavoriteHeart favorite={item.favorite} testID={`${testID}-favorite`} />}
       {cross && (
-        <ActionIcon action={cross} hitSlop={Spacing.two} style={({ pressed }) => [styles.cross, pressed && styles.pressed]} testID={`${testID}-remove`}>
+        <ActionIcon action={cross} hitSlop={Spacing.two} style={({ pressed }) => [styles.cross, crossLeft && styles.crossLeft, pressed && styles.pressed]} testID={`${testID}-remove`}>
           <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} tintColor="#000000" />
         </ActionIcon>
       )}
@@ -91,5 +93,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
+  // Avec le cœur à droite : la croix en haut à gauche.
+  crossLeft: { right: undefined, left: Spacing.two },
   pressed: { opacity: 0.7 },
 });

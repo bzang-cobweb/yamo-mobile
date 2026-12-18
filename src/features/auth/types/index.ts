@@ -155,6 +155,9 @@ export type ProfileSubMenuHeader = {
    *  2026-12-18-reserves-app-espaces-et-galerie). */
   photos?: string[] | null;
   gallery?: string[] | null;
+  /** Une pastille posée sur la photo, en haut à gauche (le statut d'une annonce, décision web
+   *  2026-12-18-page-annonce-statut-sur-photo) ; sans photos, avec les autres pastilles. */
+  image_tag?: { label: string; tone: string } | null;
   /** Sans `image`, sa place avec l'icône d'image manquante (décision 2026-12-05-page-partenaire-logo). */
   image_placeholder?: boolean;
   /** `rounded` : l'image en rectangle aux coins arrondis, comme la photo des panneaux d'avis ; ronde sinon (décision 2026-12-10-avis-photo-et-regle). */

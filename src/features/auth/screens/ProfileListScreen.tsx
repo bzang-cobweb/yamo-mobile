@@ -492,6 +492,8 @@ export function ProfileListScreen({
       <BottomSheet
         visible={panel !== null}
         title={panel?.label ?? ''}
+        // Son sous-titre servi (le titre de l'annonce d'un avis, décision web 2026-12-18-avis-cartes-sous-titre-du-panneau).
+        subtitle={panel?.subtitle ?? null}
         fitContent={panel?.panel ? fitsPanel(panel.panel.name) : false}
         onClose={() => {
           setPanel(null);

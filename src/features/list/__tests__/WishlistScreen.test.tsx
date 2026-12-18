@@ -136,7 +136,12 @@ function recent(): ListDefinition {
     search: null,
     next_cursor: null,
     columns: 2,
-    items: [offer('11', { delete: cross('11') }), offer('12', { delete: cross('12') }), offer('13', { delete: cross('13') })],
+    items: [
+      // Le cœur des favoris aussi (décision web 2026-12-18-recents-croix-et-coeur).
+      offer('11', { delete: cross('11'), favorite: { active: false, remove: { method: 'DELETE', endpoint: '/v1/offers/11/favorite', destructive: false, success: { action: 'stay', message: '' } }, list: 'offer.wishlist-picker', filter: { offer: '11' } } }),
+      offer('12', { delete: cross('12') }),
+      offer('13', { delete: cross('13') }),
+    ],
   };
 }
 
@@ -220,6 +225,12 @@ describe('WishlistScreen (décision 2026-11-27-listes-de-favoris)', () => {
     // Pas de bouton « Retirer » sous la carte : la croix, sur la photo.
     expect(screen.queryByTestId('profile-list-delete-11')).toBeNull();
     expect(screen.getByTestId('profile-list-item-11-remove').props.accessibilityLabel).toBe('Retirer');
+    // Avec le cœur : la croix en haut à gauche, le cœur en haut à droite ; sans cœur, la croix à droite.
+    const crossStyle = (id: string) => StyleSheet.flatten(screen.getByTestId(`profile-list-item-${id}-remove`).props.style);
+    expect(screen.getByTestId('profile-list-item-11-favorite')).toBeTruthy();
+    expect(crossStyle('11')).toMatchObject({ left: expect.any(Number) });
+    expect(crossStyle('11').right).toBeUndefined();
+    expect(crossStyle('12')).toMatchObject({ right: expect.any(Number) });
 
     await fireEvent.press(screen.getByTestId('profile-list-item-12-remove'));
 

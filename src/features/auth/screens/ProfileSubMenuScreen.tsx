@@ -13,7 +13,7 @@ import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
 import { PhotoCarousel } from '@/features/offer/components/PhotoCarousel';
 import { ProgressBar } from '@/shared/components/ProgressBar';
-import { StatusTag } from '@/shared/components/StatusTag';
+import { STATUS_ON_IMAGE_LEFT, StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { showToast } from '@/shared/components/Toast';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -140,12 +140,15 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
   // Des photos servies : le carrousel de la fiche, sur toute la largeur de l'en-tête, qui ouvre la galerie.
   const [photosWidth, setPhotosWidth] = useState(0);
   const photos = header.photos ?? [];
+  // Sans photos, la pastille de la photo rejoint les autres, en tête.
+  const tags = [...(photos.length === 0 && header.image_tag ? [header.image_tag] : []), ...(header.tags ?? [])];
 
   return (
     <View style={styles.header} testID="profile-submenu-header">
       {photos.length > 0 ? (
         <View style={styles.photos} onLayout={(event) => setPhotosWidth(event.nativeEvent.layout.width)} testID="profile-submenu-header-photos">
           {photosWidth > 0 && <PhotoCarousel photos={photos} gallery={header.gallery ?? undefined} width={photosWidth} />}
+          {header.image_tag && <StatusTag tag={header.image_tag} style={STATUS_ON_IMAGE_LEFT} testID="profile-submenu-header-image-tag" />}
         </View>
       ) : header.image ? (
         <Image source={{ uri: header.image }} contentFit={rounded ? 'cover' : 'contain'} style={[shape, !square && { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
@@ -179,9 +182,9 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
           {header.subtitle}
         </ThemedText>
       )}
-      {header.tags && header.tags.length > 0 && (
+      {tags.length > 0 && (
         <View style={styles.tags}>
-          {header.tags.map((tag, index) => (
+          {tags.map((tag, index) => (
             <StatusTag key={`${tag.label}-${index}`} tag={tag} testID={`profile-submenu-header-tag-${index}`} />
           ))}
         </View>
