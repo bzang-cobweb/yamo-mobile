@@ -148,7 +148,7 @@ describe('HomeScreen', () => {
     mockReloadRecent.mockClear();
     await show();
 
-    expect(screen.getAllByTestId(/^home-(recent|featured|carousel-[^-]+)$/).map((element) => element.props.testID)).toEqual(['home-recent', 'home-featured', 'home-carousel-Douala']);
+    expect(screen.getAllByTestId(/^home-(recent|featured|carousel-[^-]+)$/).map((element) => element.props.testID)).toEqual(['home-featured', 'home-carousel-Douala', 'home-recent']);
     expect(screen.getByTestId('home-recent')).toHaveTextContent(/^Récemment consultés/);
     expect(screen.getByTestId('home-recent-item-12')).toBeTruthy();
     // Rechargé à chaque retour sur l'accueil : une fiche ouverte entre-temps.

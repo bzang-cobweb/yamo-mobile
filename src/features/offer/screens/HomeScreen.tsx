@@ -99,10 +99,6 @@ export function HomeScreen() {
       testID="home-screen"
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
-      {recent && recent.items.length > 0 && (
-        // Les dernières fiches ouvertes, qui défilent de côté comme une région ; la flèche ouvre la liste entière.
-        <OfferCarousel title={recent.title} link={recent.link} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
-      )}
       {featured.length > 0 && (
         // Pas un carrousel : les cartes des villes, deux par ligne, toutes visibles (décision 2026-11-25-bloc-a-la-une).
         <View style={styles.section} testID="home-featured">
@@ -147,6 +143,11 @@ export function HomeScreen() {
           />
         </View>
       ))}
+      {recent && recent.items.length > 0 && (
+        // Les dernières fiches ouvertes, qui défilent de côté comme une région ; la flèche ouvre la liste entière. Juste
+        // avant les partenaires (décision 2026-12-18-accueil-recents-avant-partenaires).
+        <OfferCarousel title={recent.title} link={recent.link} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
+      )}
       <PartnersStrip partners={partners.data?.partners ?? []} become={partners.data?.become ?? null} />
     </ScrollView>
   );
