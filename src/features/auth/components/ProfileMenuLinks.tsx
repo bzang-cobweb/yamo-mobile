@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ListSheet } from '@/features/list/components/ListSheet';
 import { setFilterValues } from '@/features/list/utils/filters';
 import { MemberSheet, memberIdOf } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -82,8 +83,14 @@ export function ProfileMenuLinks({
   // La page d'un membre ouverte dans un panneau (`/members/{id}` marqué `opens_in: 'sheet'`, décision web
   // 2026-12-12-profil-en-panneau).
   const [memberSheet, setMemberSheet] = useState<{ id: string; title: string } | null>(null);
+  // Une liste servie `opens_in: 'sheet'` (« Avis » de la page d'une réservation, décision web
+  // 2026-12-18-page-reservation-avis) : dans un panneau, avec ses filtres déjà choisis.
+  const [listSheet, setListSheet] = useState<{ list: string; filter: Record<string, string> } | null>(null);
   // Les liens montrés qui ouvrent un groupe : un titre au-dessus quand le groupe change.
   const groupStarts = grouped ? firstOfGroups(items.filter((item) => menuHref(item) !== null || item.info === true)) : new Set<string>();
+  // Le premier groupe garde son air ; les suivants s'écartent davantage du précédent (« augmenter l'espace entre espace
+  // client et espace annonceur », décision web 2026-12-18-reserves-app-espaces-et-galerie).
+  const firstGroup = groupStarts.values().next().value ?? null;
 
   return (
     <View style={styles.links}>
@@ -107,7 +114,9 @@ export function ProfileMenuLinks({
               ? () => onOpenForm(sheetForm)
               : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
                 ? () => onOpenSheet(item.menu as string)
-                : undefined;
+                : item.opens_in === 'sheet' && isName(item.list)
+                  ? () => setListSheet({ list: item.list as string, filter: item.filter ?? {} })
+                  : undefined;
         const setFilters = filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined;
         // Vers un autre écran : le panneau qui contient ces lignes se ferme d'abord.
         const leave = onOpen === undefined ? onLeave : undefined;
@@ -130,7 +139,7 @@ export function ProfileMenuLinks({
           link
         ) : (
           <Fragment key={item.key}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupTitle} testID={`profile-group-${group.key}`}>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={[styles.groupTitle, item.key !== firstGroup && styles.nextGroupTitle]} testID={`profile-group-${group.key}`}>
               {group.label}
             </ThemedText>
             {link}
@@ -138,6 +147,9 @@ export function ProfileMenuLinks({
         );
       })}
       <MemberSheet member={memberSheet} onClose={() => setMemberSheet(null)} />
+      {listSheet && (
+        <ListSheet visible list={listSheet.list} filter={listSheet.filter} onClose={() => setListSheet(null)} onDone={() => setListSheet(null)} testID="profile-link-list-sheet" />
+      )}
     </View>
   );
 }
@@ -146,4 +158,6 @@ const styles = StyleSheet.create({
   links: { gap: Spacing.two },
   // Un peu plus d'air au-dessus d'un titre de groupe que entre deux liens.
   groupTitle: { marginTop: Spacing.two },
+  // Entre deux groupes, plus d'air encore.
+  nextGroupTitle: { marginTop: Spacing.four },
 });

@@ -11,6 +11,7 @@ import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
+import { PhotoCarousel } from '@/features/offer/components/PhotoCarousel';
 import { ProgressBar } from '@/shared/components/ProgressBar';
 import { StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -136,10 +137,17 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
   // 2026-12-14-page-partenaire-logo-carre).
   const square = header.image_shape === 'square';
   const shape = square ? [styles.squareImage, { borderColor: theme.backgroundSelected }] : rounded ? styles.roundedImage : styles.image;
+  // Des photos servies : le carrousel de la fiche, sur toute la largeur de l'en-tête, qui ouvre la galerie.
+  const [photosWidth, setPhotosWidth] = useState(0);
+  const photos = header.photos ?? [];
 
   return (
     <View style={styles.header} testID="profile-submenu-header">
-      {header.image ? (
+      {photos.length > 0 ? (
+        <View style={styles.photos} onLayout={(event) => setPhotosWidth(event.nativeEvent.layout.width)} testID="profile-submenu-header-photos">
+          {photosWidth > 0 && <PhotoCarousel photos={photos} gallery={header.gallery ?? undefined} width={photosWidth} />}
+        </View>
+      ) : header.image ? (
         <Image source={{ uri: header.image }} contentFit={rounded ? 'cover' : 'contain'} style={[shape, !square && { backgroundColor: theme.backgroundElement }]} testID="profile-submenu-header-image" />
       ) : (
         // Sans image, sa place avec l'icône d'image manquante, comme une carte sans logo (décision 2026-12-05-page-partenaire-logo).
@@ -446,6 +454,8 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: Spacing.one },
   image: { width: 72, height: 72, borderRadius: 36, marginBottom: Spacing.one },
   roundedImage: { width: 160, height: 107, borderRadius: 8, marginBottom: Spacing.one },
+  // Toute la largeur, aux coins arrondis comme la photo seule.
+  photos: { alignSelf: 'stretch', borderRadius: 8, overflow: 'hidden', marginBottom: Spacing.one },
   squareImage: { width: 96, height: 96, borderRadius: 12, borderWidth: 1, overflow: 'hidden', marginBottom: Spacing.one },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   emptyImage: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

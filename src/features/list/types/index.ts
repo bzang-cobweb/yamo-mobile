@@ -211,6 +211,9 @@ export type ListDefinition = {
   /** `list` et `filter` : une liste ouverte avec ses filtres déjà choisis (les invitations d'un partenaire, décision web
    *  2026-12-13-membres-invitations-en-attente). */
   /** `opens_in: 'sheet'` avec `list` : la liste dans un panneau par-dessus, comme le menu ⋮ (décision web 2026-12-17-invitations-en-panneau). */
+  /** Sous « Filtres », dans leur panneau : le titre d'une liste privée (« Mes réservations », décision web
+   *  2026-12-18-filtres-sous-titre-liste) ; absent : rien. */
+  filters_subtitle?: string | null;
   top_link?: { label: string; link: string; icon?: { ios: string; android: string } | null; count?: number; list?: string | null; filter?: Record<string, string> | null; opens_in?: 'sheet' | 'page' | null } | null;
   /**
    * Bouton de la barre fixe en bas : un formulaire à ouvrir (lié à `record`, s'il y en a un), ou un écran de l'app

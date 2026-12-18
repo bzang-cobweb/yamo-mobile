@@ -67,6 +67,8 @@ export function ListSheet({ visible, list, filter, onClose, onDone, keepTouches 
       <BottomSheet
         visible={visible}
         title={ready ? (definition.data?.title ?? '') : ''}
+        // Son sous-titre servi (le titre de l'annonce sous « Avis », décision web 2026-12-18-page-reservation-avis).
+        subtitle={ready ? (definition.data?.subtitle ?? null) : null}
         // Formulaire ouvert, le retour d'Android le ferme seul.
         onClose={form ? () => setForm(null) : onClose}
         keepTouches={keepTouches}

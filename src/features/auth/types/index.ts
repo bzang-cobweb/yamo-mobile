@@ -150,6 +150,11 @@ export type ProfileMenuItem = {
 /** L'en-tête servi d'un sous-menu, comme le profil : une image, un titre, une ligne, des pastilles (décision 2026-12-05-page-partenaire). */
 export type ProfileSubMenuHeader = {
   image?: string | null;
+  /** Toutes les photos, à la place de `image` : en carrousel, ouvertes en galerie plein écran (`gallery`, en grand),
+   *  comme la fiche d'une annonce (la page d'une annonce, d'une réservation ; décision web
+   *  2026-12-18-reserves-app-espaces-et-galerie). */
+  photos?: string[] | null;
+  gallery?: string[] | null;
   /** Sans `image`, sa place avec l'icône d'image manquante (décision 2026-12-05-page-partenaire-logo). */
   image_placeholder?: boolean;
   /** `rounded` : l'image en rectangle aux coins arrondis, comme la photo des panneaux d'avis ; ronde sinon (décision 2026-12-10-avis-photo-et-regle). */

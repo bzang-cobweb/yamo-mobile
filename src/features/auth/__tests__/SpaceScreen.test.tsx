@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
@@ -101,6 +102,10 @@ describe('SpaceScreen', () => {
     await show();
 
     expect(screen.getAllByTestId(/^profile-group-/).map((title) => title.props.children)).toEqual(['Voyageur', 'Hôte', 'Partenaires']);
+    // Plus d'air entre deux groupes qu'au-dessus du premier (décision web 2026-12-18-reserves-app-espaces-et-galerie).
+    const marginTop = (key: string) => StyleSheet.flatten(screen.getByTestId(`profile-group-${key}`).props.style).marginTop;
+    expect(marginTop('host')).toBeGreaterThan(marginTop('traveler'));
+    expect(marginTop('partner')).toBe(marginTop('host'));
 
     mockMenu = { ...mockMenu, grouped: false };
     await show();

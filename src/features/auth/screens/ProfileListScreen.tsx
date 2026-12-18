@@ -454,7 +454,7 @@ export function ProfileListScreen({
       {definition.footer && (
         <FixedButtonBar label={definition.footer.label} onPress={() => definition.footer && pressFooter(definition.footer)} testID="profile-list-footer" />
       )}
-      <FilterSheet list={list} visible={filtersOpen} onClose={() => setFiltersOpen(false)} />
+      <FilterSheet list={list} visible={filtersOpen} subtitle={definition?.filters_subtitle ?? null} onClose={() => setFiltersOpen(false)} />
       {/* Envoyé : le panneau se ferme, le message s'affiche, la liste (et son titre) se recharge. */}
       <FormSheet
         link={headerForm}

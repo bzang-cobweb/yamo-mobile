@@ -1583,6 +1583,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
         create: null,
         footer: { label: 'Rechercher un logement', form: null, link: '/search' },
         filters: [{ name: 'status', type: 'segmented', label: 'Statut', placeholder: null, help: null, required: false, default: 'any', options: [] }],
+        filters_subtitle: 'Mes réservations',
       });
       await renderScreen();
 
@@ -1591,6 +1592,8 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       // Les filtres dans le panneau qui monte du bas (décision 2026-11-25-filtres-en-panneau).
       await fireEvent.press(screen.getByText('Filtres'));
       expect(screen.getByTestId('filter-sheet')).toBeTruthy();
+      // Sous « Filtres », le titre servi d'une liste privée (décision web 2026-12-18-filtres-sous-titre-liste).
+      expect(screen.getByTestId('filter-sheet-subtitle')).toHaveTextContent('Mes réservations');
     });
 
     it('un avis disposé comme sur la fiche : le prénom, les étoiles · la date, le commentaire (décision 2026-11-25-liste-avis-generique)', async () => {

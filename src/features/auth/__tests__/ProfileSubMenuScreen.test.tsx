@@ -34,6 +34,11 @@ jest.mock('@/features/form/components/FormSheet', () => {
 
   return { FormSheet: ({ link }: { link: string | null }) => (link === null ? null : <Text testID="form-sheet">{link}</Text>) };
 });
+jest.mock('@/features/list/components/ListSheet', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return { ListSheet: ({ list, filter }: { list: string; filter?: Record<string, string> }) => <Text testID="list-sheet">{`${list} ${JSON.stringify(filter ?? {})}`}</Text> };
+});
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
 
@@ -201,6 +206,32 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-header-link')).toHaveTextContent(/^Ajouter un logo$/);
     await fireEvent.press(screen.getByTestId('profile-submenu-header-link'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.partner', record: '4.logo' } });
+  });
+
+  it('des photos servies : le carrousel de la fiche, qui ouvre la galerie, à la place de l’image (décision web 2026-12-18-reserves-app-espaces-et-galerie)', async () => {
+    mockSubMenu = {
+      title: 'Annonce',
+      header: { image: 'http://api.test/a-list.jpg', photos: ['http://api.test/a.jpg', 'http://api.test/b.jpg'], gallery: ['http://api.test/a-web.jpg', 'http://api.test/b-web.jpg'], image_shape: 'rounded', title: 'Studio' },
+      data: [],
+    };
+    await show();
+
+    expect(screen.queryByTestId('profile-submenu-header-image')).toBeNull();
+    await fireEvent(screen.getByTestId('profile-submenu-header-photos'), 'layout', { nativeEvent: { layout: { width: 320, height: 180, x: 0, y: 0 } } });
+    expect(screen.getByTestId('offer-photo-0')).toBeTruthy();
+    expect(screen.getByTestId('offer-photo-1')).toBeTruthy();
+  });
+
+  it('une liste servie en panneau (« Avis » d’une réservation, décision web 2026-12-18-page-reservation-avis)', async () => {
+    mockSubMenu = {
+      title: 'Séjour',
+      data: [{ key: 'offer_reviews', label: 'Avis', description: '4,5 · 12 avis', list: 'offer.booking.reviews', filter: { offer: '3' }, opens_in: 'sheet' }],
+    };
+    await show();
+
+    await fireEvent.press(screen.getByTestId('profile-link-offer_reviews'));
+    expect(screen.getByTestId('list-sheet')).toHaveTextContent('offer.booking.reviews {"offer":"3"}');
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('un logo carré, entier, aux coins arrondis, avec ou sans logo (décision web 2026-12-14-page-partenaire-logo-carre)', async () => {
