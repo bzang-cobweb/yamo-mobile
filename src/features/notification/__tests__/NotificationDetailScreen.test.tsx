@@ -178,12 +178,12 @@ describe('NotificationDetailScreen', () => {
     const member = jest.spyOn(offerService, 'member').mockResolvedValue({ title: 'Profil', name: 'Membre', initials: 'ME', photo: null, since: '', description: null, facts: [], offers: null });
     await fireEvent.press(screen.getByTestId('notification-history-0-actor'));
     expect(await screen.findByTestId('member-sheet')).toBeTruthy();
-    expect(member).toHaveBeenLastCalledWith('37');
+    expect(member).toHaveBeenLastCalledWith('37', true);
     expect(router.push).not.toHaveBeenCalledWith('/members/37');
     await fireEvent.press(screen.getByTestId('member-sheet-close'));
     await fireEvent.press(screen.getByTestId('notification-history-1-actor'));
     await screen.findByTestId('member-sheet');
-    expect(member).toHaveBeenLastCalledWith('4');
+    expect(member).toHaveBeenLastCalledWith('4', true);
     await fireEvent.press(screen.getByTestId('member-sheet-close'));
     // Les autres : leur photo en petit (ici leurs initiales), leur nom et la date dessous ; le lecteur : ni photo ni nom,
     // sa date et ses coches en bas (décisions 2026-12-09-fil-entete-auteur et 2026-12-09-fil-date-sur-les-siens).

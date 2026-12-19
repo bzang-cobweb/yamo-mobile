@@ -16,7 +16,8 @@ export function MemberSheet({ member, onClose }: { member: { id: string; title?:
 }
 
 function MemberSheetContent({ id, onClose }: { id: string; title?: string; onClose: () => void }) {
-  const query = useMember(id);
+  // La fiche du panneau, que le serveur sert plus courte (décision web 2026-12-19-panneau-membre-sans-description).
+  const query = useMember(id, true);
 
   return (
     <BottomSheet visible title="" onClose={onClose} fitContent testID="member-sheet">

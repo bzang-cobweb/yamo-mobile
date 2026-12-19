@@ -48,7 +48,7 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     await show();
 
     expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
-    expect(member).toHaveBeenCalledWith('37');
+    expect(member).toHaveBeenCalledWith('37', false);
     expect(screen.getByText('Profil')).toBeTruthy();
     // Sans photo, l'icône d'utilisateur, plus les initiales (décision web 2026-12-12-profil-en-panneau).
     expect(screen.getByTestId('avatar-icon')).toBeTruthy();

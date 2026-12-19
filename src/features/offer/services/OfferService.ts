@@ -65,9 +65,12 @@ export class OfferService {
     return (await this.client.get<{ data: OfferCalendarDayPanel }>(`/v1/offers/${encodeURIComponent(id)}/calendar/${encodeURIComponent(date)}`)).data;
   }
 
-  /** `GET /api/v1/members/{id}` — la page publique d'un membre (décision 2026-11-19-page-membre). */
-  async member(id: string): Promise<MemberProfile> {
-    return (await this.client.get<{ data: MemberProfile }>(`/v1/members/${encodeURIComponent(id)}`)).data;
+  /**
+   * `GET /api/v1/members/{id}` — la page publique d'un membre (décision 2026-11-19-page-membre) ; `panel` : la fiche de son
+   * panneau, que le serveur sert plus courte (décision web 2026-12-19-panneau-membre-sans-description).
+   */
+  async member(id: string, panel = false): Promise<MemberProfile> {
+    return (await this.client.get<{ data: MemberProfile }>(`/v1/members/${encodeURIComponent(id)}${panel ? '?panel=1' : ''}`)).data;
   }
 }
 
