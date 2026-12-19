@@ -26,6 +26,7 @@ import { AuthSheetHost } from '@/features/auth/components/AuthSheet';
 import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { ConnectivityGate } from '@/shared/components/ConnectivityGate';
 import { ToastHost } from '@/shared/components/Toast';
+import { ServedSheetHost } from '@/shared/navigation/ServedSheetHost';
 import { bindQueriesToNetwork, useIsOnline } from '@/shared/network/connectivity';
 import { Spacing } from '@/shared/theme/theme';
 
@@ -169,6 +170,9 @@ function RootNavigator() {
       )}
       {/* Se connecter ou s'inscrire, dans un panneau ouvert depuis n'importe quel écran (décision 2026-11-28-app-connexion-panneau). */}
       {!isLoading && country.country !== null && <AuthSheetHost />}
+      {/* Les panneaux que le serveur sert `opens_in: sheet`, depuis un écran qui ne sait pas les ouvrir lui-même (contrat web
+          2026-12-19-ouverture-servie-partout). */}
+      {!isLoading && country.country !== null && <ServedSheetHost />}
       {/* Le bandeau des messages qui suivent une action, par-dessus tous les écrans (décision 2026-11-21-bandeau-messages). */}
       <ToastHost />
     </ConnectivityGate>

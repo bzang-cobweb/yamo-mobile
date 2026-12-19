@@ -44,7 +44,7 @@ export type ListSectionTab = {
 
 /** Le bouton de la barre fixe en bas d'une liste. */
 /** `opens_in` `sheet` : son formulaire dans un panneau, pas une page (« Ajouter des offres », décision web 2026-12-15-selecteur-dans-le-panneau). */
-export type ListFooter = { label: string; form: string | null; link: string | null; record?: string; opens_in?: 'sheet' | 'page' | null };
+export type ListFooter = { label: string; form: string | null; link: string | null; record?: string; opens_in?: 'sheet' | 'page' | 'modal' | null };
 
 /**
  * Un bouton sur la carte (décision 2026-11-19-contrat-reservations-logements-profil) :
@@ -118,7 +118,8 @@ export type ListItem = {
   /** Note moyenne (1 à 5) et nombre de notes ; `null` : aucune (décision 2026-11-19-contrat-avis-offres). */
   /** `show_count` : la note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris). */
   /** `single_star` : une seule étoile au lieu de cinq, comme les autres pastilles (« Mon espace », décision 2026-12-04-note-une-etoile). */
-  rating: { average: number; count: number; show_count?: boolean; single_star?: boolean } | null;
+  /** `show_value` : dans un avis, la note en chiffre après les étoiles, « (4,5) » (décision web 2026-12-19-avis-note-toujours). */
+  rating: { average: number; count: number; show_count?: boolean; single_star?: boolean; show_value?: boolean } | null;
   /** Phrase mise en avant, en gras sur sa ligne ; `null` : aucune. */
   highlight: string | null;
   /** Dans une carte d'avis, une ligne grise sous le titre de l'offre : le titre saisi sous le titre composé (décision web 2026-12-10-avis-titre-compose). */
@@ -157,8 +158,11 @@ export type ListItem = {
   framed?: boolean;
   /** Le sous-titre coupé à ce nombre de lignes, la suite en « … » (décision 2026-11-24-mes-partenaires-cartes) ; absent : entier. */
   subtitle_lines?: number | null;
-  /** Toucher l'item ouvre ce formulaire, lié à l'enregistrement `record`. */
-  edit: { form: string; record: string } | null;
+  /** Toucher l'item ouvre ce formulaire, lié à l'enregistrement `record`, là où le serveur le dit (`opens_in`, contrat web
+   *  2026-12-19-ouverture-servie-partout) ; sans indication, en modale. */
+  edit: { form: string; record: string; opens_in?: string | null } | null;
+  /** Comment s'ouvre `link` (une page servie, une liste, un profil) ; sans indication, en page. */
+  opens_in?: string | null;
   /** Boutons de la carte ; vide ou absent : aucun. */
   actions?: ListItemAction[];
   /** Pastille de couleur (un statut) ; `null` (ou absent) : aucune (décision 2026-11-19-contrat-reservations-logements-profil). */

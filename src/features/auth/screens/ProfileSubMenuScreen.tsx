@@ -4,11 +4,12 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ActionIcon } from '@/shared/components/ActionIcon';
+import { ActionHost, ActionIcon } from '@/shared/components/ActionIcon';
 import { SubmitButton } from '@/features/form/components/DynamicForm';
 import { FormSheet } from '@/features/form/components/FormSheet';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { BarAction } from '@/shared/components/BarAction';
+import { formSheetLink, openServed, resolveServed, type ServedTarget } from '@/shared/navigation/served';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useFixedFooter } from '@/shared/components/FixedFooterLayout';
@@ -54,8 +55,13 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
       right={
         submenu.data?.bar_action || (submenu.data?.menu && submenu.data.menu.length > 0) ? (
           <View style={styles.barRight}>
-            {submenu.data?.bar_action && <BarAction action={submenu.data.bar_action} testID={`profile-submenu-bar-${submenu.data.bar_action.key}`} />}
-            {submenu.data?.menu && submenu.data.menu.length > 0 && <SubMenuActions actions={submenu.data.menu} title={submenu.data.title} onDone={() => void refetch()} />}
+            {submenu.data?.bar_action && (
+              // Son formulaire en panneau, dans celui de cette page (contrat web 2026-12-19-ouverture-servie-partout).
+              <ActionHost onSheet={setSheetForm} onDone={() => void refetch()}>
+                <BarAction action={submenu.data.bar_action} testID={`profile-submenu-bar-${submenu.data.bar_action.key}`} />
+              </ActionHost>
+            )}
+            {submenu.data?.menu && submenu.data.menu.length > 0 && <SubMenuActions actions={submenu.data.menu} title={submenu.data.title} onDone={() => void refetch()} onSheet={setSheetForm} onMenuSheet={setSheetMenu} />}
           </View>
         ) : undefined
       }>
@@ -106,7 +112,7 @@ export function ProfileSubMenuScreen({ menu }: { menu: string }) {
  * Un sous-menu servi dans un panneau, à sa hauteur maximale : son titre dans la barre, ses lignes dessous, qui défilent
  * (décisions 2026-12-07-statistiques-en-panneau et 2026-12-07-statistiques-panneau-hauteur-max).
  */
-function SubMenuSheet({ menu, onClose, onDone }: { menu: string; onClose: () => void; onDone: (message: string) => void }) {
+export function SubMenuSheet({ menu, onClose, onDone }: { menu: string; onClose: () => void; onDone: (message: string) => void }) {
   const submenu = useProfileSubMenu(menu);
   // Le formulaire de son bouton du bas, par-dessus (« Confirmer » des conflits, décision 2026-12-08-accepter-conflits-en-panneau).
   const [sheetForm, setSheetForm] = useState<string | null>(null);
@@ -221,37 +227,45 @@ function useServedEntry(onDone: () => void, onSheet?: (link: string) => void, on
     }
   }
 
-  /** Un sous-menu à ouvrir en panneau, si l'écran sait le faire. */
-  function sheetMenu(entry: ProfileSubMenuAction | ProfileSubMenuFooter): string | null {
-    return 'menu' in entry && entry.menu && 'opens_in' in entry && entry.opens_in === 'sheet' && onMenuSheet ? entry.menu : null;
+  /** Ce que l'entrée ouvre (un formulaire, une page servie, un lien), et comment le serveur le dit. */
+  function target(entry: ProfileSubMenuAction | ProfileSubMenuFooter): ServedTarget | null {
+    const form = 'form' in entry && entry.form ? entry.form : null;
+    const menu = 'menu' in entry && entry.menu ? entry.menu : null;
+    if (!form && !menu && !entry.link) {
+      return null;
+    }
+
+    return { form, record: 'record' in entry ? (entry.record ?? null) : null, menu, link: entry.link ?? null, opens_in: 'opens_in' in entry ? (entry.opens_in ?? null) : null };
   }
 
   function knows(entry: ProfileSubMenuAction | ProfileSubMenuFooter): boolean {
-    return Boolean(('form' in entry && entry.form) || entry.link) || sheetMenu(entry) !== null || profileSubmission(entry) !== null;
+    const served = target(entry);
+
+    return (served !== null && resolveServed(served) !== null) || profileSubmission(entry) !== null;
   }
 
   function run(entry: ProfileSubMenuAction | ProfileSubMenuFooter) {
-    // Un sous-menu dans un panneau (décision 2026-12-08-accepter-conflits-en-panneau).
-    const menu = sheetMenu(entry);
-    if (menu !== null && onMenuSheet) {
-      onMenuSheet(menu);
+    // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) : un formulaire ou une page servie en
+    // panneau, dans celui de cet écran s'il en a un (décisions 2026-12-08-page-demande-boutons-en-panneau et
+    // 2026-12-08-accepter-conflits-en-panneau), sinon dans celui de la racine ; sans indication, un formulaire en modale.
+    const served = target(entry);
+    if (served !== null && openServed(served, {
+      sheet: (resolved) => {
+        if (resolved.kind === 'form' && onSheet) {
+          onSheet(formSheetLink(resolved));
 
-      return;
-    }
-    if ('form' in entry && entry.form) {
-      // Un formulaire servi en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
-      if ('opens_in' in entry && entry.opens_in === 'sheet' && onSheet) {
-        onSheet(`/forms/${encodeURIComponent(entry.form)}${entry.record ? `?record=${encodeURIComponent(entry.record)}` : ''}`);
+          return true;
+        }
+        if (resolved.kind === 'page' && onMenuSheet) {
+          onMenuSheet(resolved.page);
 
-        return;
-      }
-      router.push({ pathname: '/forms/[form]', params: { form: entry.form, ...(entry.record ? { record: entry.record } : {}) } });
+          return true;
+        }
 
-      return;
-    }
-    if (entry.link) {
-      router.push(entry.link as Href);
-
+        return false;
+      },
+      onDone,
+    })) {
       return;
     }
     if (!entry.confirm) {
@@ -373,10 +387,23 @@ function FooterButtons({
  * (`link`), ou, après sa confirmation, envoie sa demande ; `back` revient à l'écran précédent avec le message, sinon le
  * message et la page relue. En rouge si elle est destructive. Une entrée que l'app ne sait pas faire est ignorée.
  */
-function SubMenuActions({ actions, title, onDone }: { actions: ProfileSubMenuAction[]; title: string; onDone: () => void }) {
+function SubMenuActions({
+  actions,
+  title,
+  onDone,
+  onSheet,
+  onMenuSheet,
+}: {
+  actions: ProfileSubMenuAction[];
+  title: string;
+  onDone: () => void;
+  onSheet?: (link: string) => void;
+  onMenuSheet?: (menu: string) => void;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const { knows, run } = useServedEntry(onDone);
+  // Ses formulaires et pages servies en panneau, dans ceux de cette page (contrat web 2026-12-19-ouverture-servie-partout).
+  const { knows, run } = useServedEntry(onDone, onSheet, onMenuSheet);
   const known = actions.filter(knows);
 
   if (known.length === 0) {

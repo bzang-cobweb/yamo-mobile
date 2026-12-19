@@ -8,6 +8,7 @@ import { BottomSheet, SheetLayer } from '@/shared/components/BottomSheet';
 import { FixedFooterLayout } from '@/shared/components/FixedFooterLayout';
 import { ToastHost } from '@/shared/components/Toast';
 import { BackStackProvider, useBack, useCurrentFormStep } from '@/shared/navigation/BackStack';
+import { formSheetLink, openServed, type OpensIn } from '@/shared/navigation/served';
 import { Spacing } from '@/shared/theme/theme';
 
 import { formTitle, ProfileForm, profileContentStyle } from '@/features/auth/screens/ProfileFormScreen';
@@ -24,25 +25,28 @@ export function formLink(link: string): { form: string; record?: string } | null
 }
 
 /** Où le serveur dit d'ouvrir un lien : dans un panneau ou sur une page (décision 2026-12-06-ouverture-servie). */
-export type OpensIn = 'sheet' | 'page';
+export type { OpensIn } from '@/shared/navigation/served';
 
 /**
- * Ouvre un lien servi là où le serveur le dit (`opens_in`) : `sheet`, un formulaire du profil, par `openSheet` ; sinon
- * une page (un formulaire : sa page `/forms/[form]`). Sans indication : `fallback`, ce que faisait l'app avant.
+ * Ouvre un lien servi là où le serveur le dit (`opens_in`, contrat web 2026-12-19-ouverture-servie-partout) : un
+ * formulaire en panneau par `openSheet`, le reste par l'ouvreur unique (`openServed`). Sans indication : `fallback`, ce
+ * que faisait cet endroit avant (`sheet`, sinon un formulaire en modale et le reste en page).
  */
 export function openServedLink(link: string, opensIn: OpensIn | null | undefined, openSheet: (link: string) => void, fallback: OpensIn = 'page'): void {
-  const form = formLink(link);
-  if ((opensIn ?? fallback) === 'sheet' && form !== null) {
-    openSheet(link);
+  openServed(
+    { link, opens_in: opensIn ?? null },
+    {
+      fallback: fallback === 'sheet' ? 'sheet' : undefined,
+      sheet: (target) => {
+        if (target.kind !== 'form') {
+          return false;
+        }
+        openSheet(formSheetLink(target));
 
-    return;
-  }
-  if (form !== null) {
-    router.push({ pathname: '/forms/[form]', params: form.record ? { form: form.form, record: form.record } : { form: form.form } });
-
-    return;
-  }
-  router.push(link as Href);
+        return true;
+      },
+    },
+  );
 }
 
 type Props = {

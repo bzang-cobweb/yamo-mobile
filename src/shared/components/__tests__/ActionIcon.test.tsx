@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Text } from 'react-native';
 
 import { ActionHost, ActionIcon, deleteAction } from '../ActionIcon';
+import { resetServedSheets, servedSheets } from '@/shared/navigation/served';
 
 const mockPush = jest.fn();
 const mockSubmitAndFollow = jest.fn(() => Promise.resolve());
@@ -37,7 +38,7 @@ describe('ActionIcon (décision web 2026-12-15-composant-icone-action)', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("sans hôte, le même formulaire s'ouvre en page", async () => {
+  it("sans hôte, le même formulaire s'ouvre dans le panneau de la racine (contrat web 2026-12-19-ouverture-servie-partout)", async () => {
     await render(
       <ActionIcon action={{ label: 'Retirer', form: { form: 'subscription.pack.remove_offer', record: '2.7' }, opens_in: 'sheet' }} testID="icon">
         <Text>x</Text>
@@ -46,7 +47,9 @@ describe('ActionIcon (décision web 2026-12-15-composant-icone-action)', () => {
 
     await fireEvent.press(screen.getByTestId('icon'));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'subscription.pack.remove_offer', record: '2.7' } });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(servedSheets().map((sheet) => sheet.target)).toEqual([{ kind: 'form', form: 'subscription.pack.remove_offer', record: '2.7' }]);
+    resetServedSheets();
   });
 
   it('un lien ouvre son écran', async () => {

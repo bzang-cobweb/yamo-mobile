@@ -352,7 +352,7 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     await show();
 
     await fireEvent.press(screen.getByTestId('offer-publisher-action'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.message', record: '1' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.message', record: '1' } });
     expect(screen.queryByTestId('offer-publisher-action-form')).toBeNull();
   });
 
@@ -376,7 +376,7 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     await show();
 
     await fireEvent.press(screen.getByText('Awa'));
-    expect(router.push).toHaveBeenLastCalledWith('/members/7');
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/members/[id]', params: { id: '7' } });
     expect(screen.getAllByTestId('offer-publisher-row-link')).toHaveLength(1);
   });
 
@@ -701,7 +701,8 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     mockState = { data: { ...OFFER, booking: { ...booking, opens_in: 'page' } }, isPending: false, error: null };
     await show();
     await fireEvent.press(screen.getByTestId('offer-booking'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking', record: OFFER.id } });
+    // `page` : une vraie page (contrat web 2026-12-19-ouverture-servie-partout).
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.booking', record: OFFER.id } });
     expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 
@@ -710,7 +711,7 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'page' } } }, isPending: false, error: null };
     await show();
     await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.review', record: OFFER.id } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.review', record: OFFER.id } });
     expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 

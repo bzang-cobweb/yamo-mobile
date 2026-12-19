@@ -20,6 +20,7 @@ import { STATUS_ON_IMAGE, StatusTag } from '@/shared/components/StatusTag';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
+import { openServed } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -451,7 +452,7 @@ function TextSection({ text, note, collapsible = false, title = '', testID }: { 
  * Une ligne « libellé — valeur », des caractéristiques comme des règles ; une valeur servie avec un lien de l'app s'y
  * ouvre (le nom de l'annonceur vers sa page, décision web 2026-12-19-fiche-annonceur-lien-profil).
  */
-function FactRow({ fact, testID }: { fact: { label: string; value: string; link?: string | null }; testID: string }) {
+function FactRow({ fact, testID }: { fact: { label: string; value: string; link?: string | null; opens_in?: string | null }; testID: string }) {
   const link = fact.link && ITEM_LINK.test(fact.link) ? fact.link : null;
 
   return (
@@ -461,7 +462,7 @@ function FactRow({ fact, testID }: { fact: { label: string; value: string; link?
       </ThemedText>
       {/* Une valeur longue (les équipements) passe à la ligne ; le libellé reste visible. */}
       {link ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push(link as Href)} style={styles.factValue} testID={`${testID}-link`}>
+        <Pressable accessibilityRole="link" onPress={() => openServed({ link, opens_in: fact.opens_in ?? null })} style={styles.factValue} testID={`${testID}-link`}>
           <ThemedText type="small" themeColor="primary" style={styles.factLink}>
             {fact.value}
           </ThemedText>
@@ -493,7 +494,8 @@ const styles = StyleSheet.create({
   text: { gap: Spacing.one, paddingVertical: Spacing.one },
   factLabel: { flexShrink: 0, maxWidth: '45%' },
   factValue: { flexShrink: 1, textAlign: 'right' },
-  factLink: { textAlign: 'right', textDecorationLine: 'underline' },
+  // La couleur suffit, sans soulignement (« ne pas souligner les liens la couleur suffit »).
+  factLink: { textAlign: 'right' },
   error: { color: ERROR_COLOR },
   separated: { borderTopWidth: 1, paddingTop: Spacing.three },
   bar: { borderTopWidth: 1, paddingTop: Spacing.three, paddingHorizontal: Spacing.four },

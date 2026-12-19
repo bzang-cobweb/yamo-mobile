@@ -1020,7 +1020,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.getByTestId('profile-list-create')).toHaveTextContent('Invitations en attente', { exact: false });
     expect(screen.getByTestId('profile-list-create-badge')).toHaveTextContent('2');
     await fireEvent.press(screen.getByTestId('profile-list-create'));
-    expect(router.push).toHaveBeenCalledWith('/pages/invitations.received');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/pages/[page]', params: { page: 'invitations.received' } });
   });
 
   it('un lien sous la recherche vers une liste servie l’ouvre avec ses filtres choisis (décision web 2026-12-13-membres-invitations-en-attente)', async () => {
@@ -1031,7 +1031,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     await fireEvent.press(screen.getByTestId('profile-list-create'));
     expect(setValues).toHaveBeenCalledWith('partner.invitations', { partner: '17' });
     setValues.mockRestore();
-    expect(router.push).toHaveBeenCalledWith('/lists/partner.invitations');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'partner.invitations' } });
   });
 
   it('un lien sous la recherche servi `opens_in: sheet` ouvre sa liste dans un panneau, sans changer d’écran (décision web 2026-12-17-invitations-en-panneau)', async () => {
@@ -1535,7 +1535,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await renderScreen();
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
-      expect(router.push).toHaveBeenLastCalledWith('/lists/subscription.pricing.offer');
+      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/lists/[list]', params: { list: 'subscription.pricing.offer' } });
     });
 
     it('le bouton du bas servi `opens_in: sheet` : son formulaire dans un panneau, pas une page (décision web 2026-12-15-selecteur-dans-le-panneau)', async () => {
@@ -1639,8 +1639,15 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-1').props.style)).toMatchObject({ borderWidth: 0, borderTopWidth: 1, padding: 0 });
       // Pas les étoiles des autres cartes, en bas à droite.
       expect(screen.queryByTestId('profile-list-item-1-reviews')).toBeNull();
-      // Sur la fiche d'une offre, pas de chiffre après les étoiles.
+      // Sans `show_value` ni cadre (un serveur plus ancien), pas de chiffre après les étoiles.
       expect(screen.queryByTestId('profile-list-item-1-rating-value')).toBeNull();
+    });
+
+    it('un avis sans cadre avec `show_value` : la note en chiffre après les étoiles (décision web 2026-12-19-avis-note-toujours)', async () => {
+      mockList = list([item('1', { title: 'Paul', subtitle: 'Parfait.', rating: { average: 4.5, count: 1, show_value: true }, layout: 'review' })]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-item-1-rating-value')).toHaveTextContent('(4,5)');
     });
 
     it('un avis avec son auteur comme sur « Messages » : l’en-tête photo, nom, date (décision web 2026-12-10-avis-auteur-comme-messages)', async () => {

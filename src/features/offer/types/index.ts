@@ -72,7 +72,7 @@ export type OfferSection = {
   title: string;
   open: boolean;
   /** `link` : la valeur mène à cet écran (le nom de l'annonceur vers sa page, décision web 2026-12-19-fiche-annonceur-lien-profil). */
-  rows?: { label: string; value: string; link?: string | null }[];
+  rows?: { label: string; value: string; link?: string | null; opens_in?: string | null }[];
   text?: string;
   note?: string | null;
   /** Un bouton sous le contenu (« Envoyer un message » dans « Éditeur », décision 2026-11-26-messages-editeur) ; absent : aucun. */
@@ -200,7 +200,9 @@ export type MemberProfile = {
   /** « Membre depuis mars 2026 ». */
   since: string;
   description: string | null;
-  facts: { label: string; value: string }[];
+  /** `list` + `filter` (ou `link`) et `opens_in` : la valeur mène à ses avis (« Note comme client », décision web
+   *  2026-12-19-profil-notes-vers-les-avis). */
+  facts: { label: string; value: string; link?: string | null; list?: string | null; filter?: Record<string, string> | null; opens_in?: string | null }[];
   /**
    * Ses biens, en carrousel comme l'accueil (décision 2026-12-07-afficher-mes-biens) : ses 10 plus récents ; `link`, la
    * liste entière, s'il en a plus. `null` (ou absent) : rien à montrer.

@@ -3,8 +3,9 @@ import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListSheet } from '@/features/list/components/ListSheet';
+import { formSheetLink, openServed } from '@/shared/navigation/served';
 import { setFilterValues } from '@/features/list/utils/filters';
-import { MemberSheet, memberIdOf } from '@/features/offer/components/MemberSheet';
+import { MemberSheet } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
@@ -20,24 +21,20 @@ function isName(name: unknown): name is string {
 }
 
 /** Route ouverte par un lien du menu : un écran, son formulaire, sa liste ou son sous-menu. */
-export function menuHref({ form, list, menu, page, link, record, params }: ProfileMenuItem): Href | null {
+export function menuHref({ form, list, menu, page, link, record, params, opens_in }: ProfileMenuItem): Href | null {
   // Un écran servi tel quel, une notification (décision 2026-12-05-page-partenaire).
   if (isName(link)) {
     return link as Href;
   }
 
-  // Un formulaire lié à un enregistrement, avec ses paramètres (une seule étape, décision 2026-12-05-page-partenaire).
-  if (isName(form) && (isName(record) || (params && Object.keys(params).length > 0))) {
-    return { pathname: '/forms/[form]', params: { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) } };
-  }
-
-  // Un formulaire marqué `page` : en page, avec la flèche de retour (décision 2026-11-29-notifications-et-preferences-en-page).
-  if (isName(form) && page === true) {
-    return { pathname: '/forms/page/[form]', params: { form } };
-  }
-
+  // Un formulaire, en vraie page (`opens_in: page`, ou l'ancien `page: true` : décision
+  // 2026-11-29-notifications-et-preferences-en-page) ou en modale (sans indication, ou `modal`), avec son enregistrement et
+  // ses paramètres (contrat web 2026-12-19-ouverture-servie-partout).
   if (isName(form)) {
-    return { pathname: '/forms/[form]', params: { form } };
+    const inPage = opens_in === 'page' || (opens_in !== 'modal' && page === true);
+    const query = { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) };
+
+    return { pathname: inPage ? '/forms/page/[form]' : '/forms/[form]', params: query };
   }
 
   if (isName(menu)) {
@@ -48,15 +45,6 @@ export function menuHref({ form, list, menu, page, link, record, params }: Profi
 }
 
 /** Les liens d'un menu du profil, dans l'ordre servi, chacun avec son icône (décision 2026-11-27-menu-profil-icones-sous-menus). */
-/** Le lien d'un formulaire servi `opens_in: 'sheet'`, tel que `FormSheet` l'ouvre (`/forms/<formulaire>?record=…`). */
-function sheetFormLink({ form, record }: ProfileMenuItem): string | null {
-  if (!isName(form)) {
-    return null;
-  }
-
-  return `/forms/${form}${isName(record) ? `?record=${encodeURIComponent(record)}` : ''}`;
-}
-
 /** Les clés des liens qui ouvrent un groupe, dans l'ordre servi. */
 function firstOfGroups(items: ProfileMenuItem[]): Set<string> {
   return new Set(items.filter((item, index) => item.group !== undefined && item.group.key !== items[index - 1]?.group?.key).map((item) => item.key));
@@ -105,18 +93,34 @@ export function ProfileMenuLinks({
         // Une liste avec ses filtres déjà choisis (les membres d'un partenaire, décision
         // 2026-12-05-page-partenaire-membres-historique-statistiques) : les filtres d'abord, puis la liste.
         const filter = isName(item.list) && item.filter ? item.filter : null;
-        const sheetForm = item.opens_in === 'sheet' && onOpenForm ? sheetFormLink(item) : null;
-        // Un sous-menu servi en panneau (décision 2026-12-07-statistiques-en-panneau).
+        // En panneau, quand le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) : un profil (décision web
+        // 2026-12-12-profil-en-panneau), un formulaire (décision 2026-12-08-bloc-avis-toujours), une page servie (décision
+        // 2026-12-07-statistiques-en-panneau), une liste et ses filtres (décision web 2026-12-18-page-reservation-avis) ; dans
+        // le panneau de cet écran s'il en a un, sinon dans celui de la racine.
         const onOpen =
-          item.opens_in === 'sheet' && memberIdOf(item.link) !== null
-            ? () => setMemberSheet({ id: memberIdOf(item.link) as string, title: item.label })
-            : sheetForm !== null && onOpenForm
-              ? () => onOpenForm(sheetForm)
-              : item.opens_in === 'sheet' && isName(item.menu) && onOpenSheet
-                ? () => onOpenSheet(item.menu as string)
-                : item.opens_in === 'sheet' && isName(item.list)
-                  ? () => setListSheet({ list: item.list as string, filter: item.filter ?? {} })
-                  : undefined;
+          item.opens_in === 'sheet'
+            ? () =>
+                openServed(
+                  { link: item.link ?? null, form: item.form ?? null, record: item.record ?? null, params: item.params ?? null, menu: item.menu ?? null, list: item.list ?? null, filter: item.filter ?? null, opens_in: 'sheet' },
+                  {
+                    sheet: (target) => {
+                      if (target.kind === 'member') {
+                        setMemberSheet({ id: target.id, title: item.label });
+                      } else if (target.kind === 'form' && onOpenForm) {
+                        onOpenForm(formSheetLink(target));
+                      } else if (target.kind === 'page' && onOpenSheet) {
+                        onOpenSheet(target.page);
+                      } else if (target.kind === 'list') {
+                        setListSheet({ list: target.list, filter: target.filter });
+                      } else {
+                        return false;
+                      }
+
+                      return true;
+                    },
+                  },
+                )
+            : undefined;
         const setFilters = filter && isName(item.list) ? () => setFilterValues(item.list as string, filter) : undefined;
         // Vers un autre écran : le panneau qui contient ces lignes se ferme d'abord.
         const leave = onOpen === undefined ? onLeave : undefined;

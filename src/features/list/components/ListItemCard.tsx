@@ -15,6 +15,7 @@ import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
+import { openServed } from '@/shared/navigation/served';
 import { Spacing } from '@/shared/theme/theme';
 import { ViewsCount } from '@/shared/components/ViewsCount';
 
@@ -217,9 +218,9 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                     <Stars value={item.rating.average} emptyColor={`${theme.textSecondary}66`} />
                   </View>
                 )}
-                {/* La note en chiffre après les étoiles, « (4,5) », dans une carte d'avis (« Vos avis », « Avis sur vous »,
-                    décision web 2026-12-10-avis-note-chiffre) ; pas sur la fiche d'une offre. */}
-                {item.rating && item.framed === true && (
+                {/* La note en chiffre après les étoiles, « (4,5) », quand le serveur la demande (`show_value`, décision web
+                    2026-12-19-avis-note-toujours) ; d'un serveur plus ancien, dans une carte d'avis encadrée seulement. */}
+                {item.rating && (item.rating.show_value ?? item.framed === true) && (
                   <ThemedText type="small" testID={`${prefix}-item-${item.id}-rating-value`}>
                     ({item.rating.average.toLocaleString(locale, { maximumFractionDigits: 1 })})
                   </ThemedText>
@@ -409,7 +410,8 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
 
   function openEdit() {
     if (edit) {
-      router.push({ pathname: '/forms/[form]', params: { form: edit.form, record: edit.record } });
+      // Là où le serveur le dit, sans indication en modale (contrat web 2026-12-19-ouverture-servie-partout).
+      openServed({ form: edit.form, record: edit.record, opens_in: edit.opens_in ?? null });
     }
   }
 
@@ -417,7 +419,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
   // sinon, le formulaire s'il y en a un.
   function openLink() {
     if (link) {
-      router.push(link as Href);
+      openServed({ link, opens_in: item.opens_in ?? null });
     }
   }
 

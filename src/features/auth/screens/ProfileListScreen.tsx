@@ -24,7 +24,8 @@ import { ActionPanel, fitsPanel, knowsPanel } from '@/features/list/components/A
 import { FilterSheet } from '@/features/list/components/FilterSheet';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
-import { FormSheet, formLink } from '@/features/form/components/FormSheet';
+import { FormSheet } from '@/features/form/components/FormSheet';
+import { formSheetLink, openServed, type ResolvedTarget } from '@/shared/navigation/served';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -161,32 +162,40 @@ export function ProfileListScreen({
   // Une liste servie ouverte par le menu du haut, dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau).
   const [headerList, setHeaderList] = useState<{ list: string; filter: Record<string, string> } | null>(null);
 
+  /** Un formulaire ou une liste en panneau, par-dessus cet écran (son formulaire du haut, sa liste du haut). */
+  function openHere(target: Exclude<ResolvedTarget, { kind: 'screen' }>): boolean {
+    if (target.kind === 'form') {
+      setHeaderForm(formSheetLink(target));
+
+      return true;
+    }
+    if (target.kind === 'list') {
+      setHeaderList({ list: target.list, filter: target.filter });
+
+      return true;
+    }
+
+    return false;
+  }
+
   /** Une action du menu du haut : son formulaire, ou son envoi après confirmation ; « back » referme l'écran. */
   function pressHeaderAction(action: ListItemAction) {
-    // Un écran servi : la page d'un formulaire (« Ajouter » de « Mes offres », décision
-    // 2026-12-02-mes-offres-ajouter-en-menu), ou un écran de l'app.
-    const page = action.link ? formLink(action.link) : null;
-    if (page) {
-      // Servi `opens_in: page` : une vraie page, avec sa flèche (« Ajouter », décision web 2026-12-19-routes-forms-et-pages) ;
-      // sinon sa modale.
-      router.push({ pathname: action.opens_in === 'page' ? '/forms/page/[form]' : '/forms/[form]', params: page.record ? { form: page.form, record: page.record } : { form: page.form } });
+    // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication, comme avant : un lien en
+    // page (un formulaire en modale, « Ajouter » de « Mes offres », décision 2026-12-02-mes-offres-ajouter-en-menu), une
+    // liste (« Tarifs », décision 2026-12-04-tarifs-en-panneau) ou un formulaire lié (« Renommer », décision
+    // 2026-12-01-renommer-en-panneau) dans un panneau de cet écran.
+    if (action.link) {
+      openServed({ link: action.link, opens_in: action.opens_in ?? null }, { sheet: openHere, onDone: () => void reload() });
 
       return;
     }
-    if (action.link && ITEM_LINK.test(action.link)) {
-      router.push(action.link as Href);
-
-      return;
-    }
-    // Une liste servie dans un panneau (« Tarifs » de « Mes offres », décision 2026-12-04-tarifs-en-panneau).
     if (action.list) {
-      setHeaderList({ list: action.list, filter: action.filter ?? {} });
+      openServed({ list: action.list, filter: action.filter ?? {}, opens_in: action.opens_in ?? null }, { fallback: 'sheet', sheet: openHere, onDone: () => void reload() });
 
       return;
     }
-    // Son formulaire (« Renommer ») dans un panneau, à la hauteur qu'il sert (décision 2026-12-01-renommer-en-panneau).
     if (action.form) {
-      setHeaderForm(`/forms/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
+      openServed({ form: action.form.form, record: action.form.record, opens_in: action.opens_in ?? null }, { fallback: 'sheet', sheet: openHere, onDone: () => void reload() });
 
       return;
     }
@@ -250,12 +259,12 @@ export function ProfileListScreen({
     // 2026-12-15-selecteur-dans-le-panneau).
     if (footer.form && footer.opens_in === 'sheet') {
       setHeaderForm(`/forms/${encodeURIComponent(footer.form)}${footer.record ? `?record=${encodeURIComponent(footer.record)}` : ''}`);
-    } else if (footer.form && footer.opens_in === 'page') {
+    } else if (footer.form && (footer.opens_in === 'page' || footer.opens_in === 'modal')) {
       openListFooter(footer);
     } else if (footer.form) {
       openForm({ form: footer.form, record: footer.record });
     } else {
-      openListFooter(footer);
+      openListFooter(footer, { sheet: openHere, onDone: () => void reload() });
     }
   }
 

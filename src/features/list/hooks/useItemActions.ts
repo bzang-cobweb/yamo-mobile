@@ -3,10 +3,10 @@ import { Alert } from 'react-native';
 
 import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after-success';
-import { APP_LINK } from '@/features/notification/components/NotificationText';
 import { ApiError } from '@/shared/api/errors';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { formSheetLink, openServed, type OpenServedOptions } from '@/shared/navigation/served';
 
 import type { ListItemAction } from '../types';
 import { setFilterValues } from '../utils/filters';
@@ -44,40 +44,36 @@ export function useItemActions({ onDone, onPanel, onSheet }: Options) {
 
       return;
     }
+    // Le seul geste de l'app pour ce que sert le serveur (contrat web 2026-12-19-ouverture-servie-partout) : là où le
+    // serveur le dit ; sans indication, un formulaire en modale, le reste en page, comme avant. Un formulaire en panneau
+    // s'ouvre dans celui de l'écran s'il en a un, sinon dans l'hôte de la racine.
+    const sheet = (target: Parameters<NonNullable<OpenServedOptions['sheet']>>[0]) => {
+      if (target.kind !== 'form' || !onSheet) {
+        return false;
+      }
+      onSheet(formSheetLink(target));
+
+      return true;
+    };
     if (action.form) {
-      if (action.opens_in === 'sheet' && onSheet) {
-        // Sans enregistrement (« Les packs » du « + » de « Mes packs »), le formulaire seul.
-        onSheet(`/forms/${encodeURIComponent(action.form.form)}${action.form.record ? `?record=${encodeURIComponent(action.form.record)}` : ''}`);
-
-        return;
-      }
-      // Servi `opens_in: page` : une vraie page, avec sa flèche (« + » de « Mes partenaires », décision web
-      // 2026-12-19-mes-packs-icone-plus) ; sinon sa modale.
-      router.push({ pathname: action.opens_in === 'page' ? '/forms/page/[form]' : '/forms/[form]', params: action.form.record ? { form: action.form.form, record: action.form.record } : { form: action.form.form } });
+      // Sans enregistrement (« Les packs » du « + » de « Mes packs »), le formulaire seul.
+      openServed({ form: action.form.form, record: action.form.record || null, opens_in: action.opens_in ?? null }, { sheet, onDone: () => void onDone() });
 
       return;
     }
-    // Une liste avec ses filtres déjà choisis, sans écran à part (« Demandes » d'un logement, la liste des demandes
-    // reçues, ce logement choisi : décision 2026-11-21-demandes-comme-mes-reservations).
-    if (!action.link && action.list && action.filter) {
+    // Un onglet avec ses filtres déjà choisis (« Notifications » d'un logement, décision 2026-11-21-lien-notifications) :
+    // les filtres d'abord, puis l'onglet, que l'on rejoint.
+    if (action.link && action.filter && action.list && APP_SCREEN.test(action.link) && !action.link.startsWith('/lists/')) {
       setFilterValues(action.list, action.filter);
-      router.push({ pathname: '/lists/[list]', params: { list: action.list } });
+      router.navigate(action.link as Href);
 
       return;
     }
-    if (action.link) {
-      // Un écran avec ses filtres déjà choisis (« Notifications » d'un logement, décision 2026-11-21-lien-notifications) :
-      // les filtres d'abord, puis l'écran, un onglet que l'on rejoint ; une liste (`/lists/…`) avec les siens aussi.
-      if (action.filter && action.list) {
-        setFilterValues(action.list, action.filter);
-      }
-      if (action.filter && action.list && APP_SCREEN.test(action.link)) {
-        router.navigate(action.link as Href);
-      } else if (APP_LINK.test(action.link)) {
-        // Un écran de l'app, avec au plus un paramètre (« Calendrier » ouvert sur un jour, `?day=`) : la même règle que
-        // les liens des notifications (décision 2026-12-03-actions-carte-app-link).
-        router.push(action.link as Href);
-      }
+    // Une liste avec ses filtres déjà choisis (« Demandes » d'un logement, décision 2026-11-21-demandes-comme-mes-reservations),
+    // un écran de l'app (« Calendrier » ouvert sur un jour, `?day=`, décision 2026-12-03-actions-carte-app-link), une page
+    // servie, un profil.
+    if (action.link || (action.list && action.filter)) {
+      openServed({ link: action.link ?? null, list: action.list ?? null, filter: action.filter ?? null, opens_in: action.opens_in ?? null }, { sheet, onDone: () => void onDone() });
 
       return;
     }

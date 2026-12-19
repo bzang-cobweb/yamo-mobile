@@ -7,6 +7,7 @@ import { NetworkError } from '@/shared/api/errors';
 import { BackHeader } from '@/shared/components/BackHeader';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
+import { openServed } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -90,7 +91,19 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
         {member.facts.map((fact) => (
           <View key={fact.label} style={styles.fact} testID={`member-fact-${fact.label}`}>
             <ThemedText themeColor="textSecondary">{fact.label}</ThemedText>
-            <ThemedText type="smallBold">{fact.value}</ThemedText>
+            {fact.list || fact.link ? (
+              // Une note qui mène à ses avis, là où le serveur le dit (décision web 2026-12-19-profil-notes-vers-les-avis).
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => openServed({ link: fact.link ?? null, list: fact.list ?? null, filter: fact.filter ?? null, opens_in: fact.opens_in ?? null })}
+                testID={`member-fact-${fact.label}-link`}>
+                <ThemedText type="smallBold" themeColor="primary" >
+                  {fact.value}
+                </ThemedText>
+              </Pressable>
+            ) : (
+              <ThemedText type="smallBold">{fact.value}</ThemedText>
+            )}
           </View>
         ))}
       </View>
@@ -102,7 +115,7 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
             link={member.offers.link}
             items={member.offers.items}
             cardWidth={cardWidth}
-            sheet={member.offers.opens_in === 'sheet' && member.offers.list && member.offers.filter ? { list: member.offers.list, filter: member.offers.filter } : null}
+            target={{ link: member.offers.link, list: member.offers.list ?? null, filter: member.offers.filter ?? null, opens_in: member.offers.opens_in ?? null }}
             testID="member-offers"
           />
         </View>

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -7,9 +6,9 @@ import { FormSheet, openServedLink } from '@/features/form/components/FormSheet'
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { showToast } from '@/shared/components/Toast';
 import { APP_LINK } from '@/features/notification/components/NotificationText';
-import { setFilterValues } from '@/features/list/utils/filters';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
+import { openServed } from '@/shared/navigation/served';
 import { Spacing } from '@/shared/theme/theme';
 
 import type { OfferSectionAction } from '../types';
@@ -34,9 +33,9 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
     if (user === null) {
       openAuthSheet();
     } else if (action.list && action.filter) {
-      // Une liste avec ses filtres déjà choisis, comme une action de carte (« Messages » de sa propre annonce).
-      setFilterValues(action.list, action.filter);
-      router.push({ pathname: '/lists/[list]', params: { list: action.list } });
+      // Une liste avec ses filtres déjà choisis, là où le serveur le dit ; sans indication, en page (contrat web
+      // 2026-12-19-ouverture-servie-partout).
+      openServed({ list: action.list, filter: action.filter, opens_in: action.opens_in ?? null });
     } else {
       // Là où le serveur le dit ; sans indication, un formulaire en panneau, comme avant (décision 2026-12-06-ouverture-servie).
       openServedLink(action.link, action.opens_in, setForm, 'sheet');
