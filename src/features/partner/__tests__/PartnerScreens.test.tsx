@@ -139,6 +139,14 @@ describe('la page « Partenaires »', () => {
 });
 
 describe('la page d’un partenaire', () => {
+  it('ouverte depuis le carrousel de l’accueil : le clic le dit (décision web 2026-12-20-statistiques-carrousel-partenaires)', async () => {
+    mockOne = { isPending: false, isError: false, error: null, data: wouri };
+    mockClick.mockClear();
+    await show(<PartnerDetailScreen id="3" fromHome />);
+
+    expect(mockClick).toHaveBeenCalledWith('3', 'home');
+  });
+
   it('son nom, sa description, et son bouton qui compte un clic et ouvre son lien', async () => {
     mockOne = { isPending: false, isError: false, error: null, data: wouri };
     mockClick.mockClear();

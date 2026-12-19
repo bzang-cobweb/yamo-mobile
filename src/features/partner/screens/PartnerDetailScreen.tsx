@@ -18,14 +18,15 @@ import { openPartner } from '../utils/openPartner';
  * panneau « Info » d'une notification de partenaire) ; en bas, son bouton (son libellé, sinon « Visiter le site »), qui
  * compte un clic et ouvre son lien. Sans lien, pas de bouton.
  */
-export function PartnerDetailScreen({ id }: { id: string }) {
+export function PartnerDetailScreen({ id, fromHome = false }: { id: string; fromHome?: boolean }) {
   const { t } = useI18n();
   const query = usePartner(id);
   // Ouvrir sa page, par n'importe quel lien, compte un clic ; l'API ne le compte pas pour ses comptes (décision
   // 2026-11-25-clic-a-l-ouverture). Une fois par ouverture ; une erreur réseau ne gêne pas la page.
   useEffect(() => {
-    void partnerService.click(id).catch(() => undefined);
-  }, [id]);
+    // Depuis le carrousel de l'accueil : compté aussi là (décision web 2026-12-20-statistiques-carrousel-partenaires).
+    void (fromHome ? partnerService.click(id, 'home') : partnerService.click(id)).catch(() => undefined);
+  }, [id, fromHome]);
   const partner = query.data;
 
   return (

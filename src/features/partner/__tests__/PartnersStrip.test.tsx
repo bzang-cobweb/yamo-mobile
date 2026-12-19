@@ -61,7 +61,7 @@ describe('PartnersStrip', () => {
     await show([wouri]);
 
     await fireEvent.press(screen.getByTestId('home-partner-3'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/partners/[id]', params: { id: '3' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/partners/[id]', params: { id: '3', from: 'home' } });
     // Le logo ne compte pas le clic : la page le fait (décision 2026-11-25-clic-a-l-ouverture).
     expect(mockClick).not.toHaveBeenCalled();
 

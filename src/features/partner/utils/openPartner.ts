@@ -15,8 +15,9 @@ export function openPartner(partner: Pick<Partner, 'website'>) {
 
 /**
  * Un partenaire touché dans le carrousel de l'accueil ou la page « Partenaires » : sa page, qui compte le clic
- * (décision 2026-11-25-clic-a-l-ouverture).
+ * (décision 2026-11-25-clic-a-l-ouverture) ; depuis le carrousel de l'accueil (`from: 'home'`), compté aussi là (décision
+ * web 2026-12-20-statistiques-carrousel-partenaires).
  */
-export function openPartnerDetail(id: string) {
-  router.push({ pathname: '/partners/[id]', params: { id } });
+export function openPartnerDetail(id: string, from?: 'home') {
+  router.push({ pathname: '/partners/[id]', params: from ? { id, from } : { id } });
 }

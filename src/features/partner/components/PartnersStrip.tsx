@@ -63,7 +63,7 @@ export function PartnersStrip({ partners, become = null }: Props) {
             testID={`home-partner-${partner.id}`}
             accessibilityRole="link"
             accessibilityLabel={partner.name}
-            onPress={() => openPartnerDetail(partner.id)}
+            onPress={() => openPartnerDetail(partner.id, 'home')}
             style={({ pressed }) => pressed && styles.pressed}>
             <PartnerLogo partner={partner} size={LOGO_SIZE} framed={false} testID={`home-partner-${partner.id}`} />
           </Pressable>

@@ -21,9 +21,12 @@ export class PartnerService {
     return (await this.client.get<{ data: Partner }>(`/v1/partners/${encodeURIComponent(id)}`)).data;
   }
 
-  /** `POST /api/v1/partners/{id}/click` — un toucher sur un partenaire compte un clic. */
-  async click(id: string): Promise<void> {
-    await this.client.post(`/v1/partners/${encodeURIComponent(id)}/click`);
+  /**
+   * `POST /api/v1/partners/{id}/click` — un toucher sur un partenaire compte un clic ; `from: 'home'`, depuis le carrousel
+   * de l'accueil (décision web 2026-12-20-statistiques-carrousel-partenaires).
+   */
+  async click(id: string, from?: 'home'): Promise<void> {
+    await (from ? this.client.post(`/v1/partners/${encodeURIComponent(id)}/click`, { from }) : this.client.post(`/v1/partners/${encodeURIComponent(id)}/click`));
   }
 }
 

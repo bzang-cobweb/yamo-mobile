@@ -4,7 +4,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { PartnerDetailScreen } from '@/features/partner/screens/PartnerDetailScreen';
 
 export default function PartnerDetailRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `from=home` : ouverte depuis le carrousel de l'accueil (décision web 2026-12-20-statistiques-carrousel-partenaires).
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
 
-  return <PartnerDetailScreen id={String(id)} />;
+  return <PartnerDetailScreen id={String(id)} fromHome={from === 'home'} />;
 }
