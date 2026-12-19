@@ -10,6 +10,12 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 
 /** La taille des étoiles d'une carte réduite, celle de sa police. */
 
+/**
+ * La zone de mise en avant de l'accueil d'où la carte est ouverte, servie dans son lien (`/offers/12?from=featured`) : la
+ * fiche la renvoie avec son ouverture (décision web 2026-12-20-statistiques-zones-mises-en-avant).
+ */
+const ZONE_LINK = /^\/offers\/\d+\?from=(featured|boosted)$/;
+
 type Props = {
   item: ListItem;
   /** Préfixe des `testID` : `browse-item`, `home-item`… */
@@ -37,7 +43,8 @@ export function OfferCard({ item, testIDPrefix, style, compact = false, onOpen }
       accessibilityRole="link"
       onPress={() => {
         onOpen?.();
-        router.push({ pathname: '/offers/[id]', params: { id: item.id } });
+        const from = ZONE_LINK.exec(item.link ?? '')?.[1];
+        router.push({ pathname: '/offers/[id]', params: from ? { id: item.id, from } : { id: item.id } });
       }}
       style={({ pressed }) => [styles.card, { borderColor: theme.backgroundSelected }, style, pressed && styles.pressed]}>
       {/* La photo au-dessus du titre ; sans photo, un emplacement neutre ; le cœur d'un membre connecté. */}

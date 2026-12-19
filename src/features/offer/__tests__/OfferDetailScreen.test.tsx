@@ -176,6 +176,19 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     expect(mockClick).toHaveBeenCalledWith(OFFER.id);
   });
 
+  it('ouverte depuis une zone de mise en avant : le clic dit la zone (décision web 2026-12-20-statistiques-zones-mises-en-avant)', async () => {
+    mockClick.mockClear();
+    await render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <OfferDetailScreen id="7" from="featured" />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(mockClick).toHaveBeenCalledWith('7', 'featured');
+  });
+
   it('montre photos, titre, prix (sans libellé), description, caractéristiques et date', async () => {
     await show();
 

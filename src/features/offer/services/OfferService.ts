@@ -29,8 +29,9 @@ export class OfferService {
    * `POST /api/v1/offers/{id}/click` — une carte de l'accueil ou de la recherche touchée compte un clic ; pas pour son
    * propriétaire (décision 2026-11-25-compteurs-offres).
    */
-  async click(id: string): Promise<void> {
-    await this.client.post(`/v1/offers/${encodeURIComponent(id)}/click`);
+  async click(id: string, from?: 'featured' | 'boosted'): Promise<void> {
+    // `from` : la zone de mise en avant de l'accueil d'où elle est ouverte (décision web 2026-12-20-statistiques-zones-mises-en-avant).
+    await (from ? this.client.post(`/v1/offers/${encodeURIComponent(id)}/click`, { from }) : this.client.post(`/v1/offers/${encodeURIComponent(id)}/click`));
   }
 
   /** `GET /api/v1/offers/{id}` — la fiche, ouverte sans connexion. */

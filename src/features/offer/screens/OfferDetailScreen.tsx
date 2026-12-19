@@ -43,7 +43,7 @@ import type { OfferDetail } from '../types';
  * Au retour du formulaire d'avis, ou après le retrait du sien, la fiche et les
  * listes se rechargent, et le message de l'API s'affiche.
  */
-export function OfferDetailScreen({ id }: { id: string }) {
+export function OfferDetailScreen({ id, from }: { id: string; from?: 'featured' | 'boosted' }) {
   const { t } = useI18n();
   const theme = useTheme();
   const query = useOfferDetail(id);
@@ -51,8 +51,10 @@ export function OfferDetailScreen({ id }: { id: string }) {
   // Ouvrir la fiche, par n'importe quel lien, compte un clic ; l'API ne le compte pas pour son propriétaire (décision
   // 2026-11-25-clic-a-l-ouverture). Une fois par ouverture ; une erreur réseau ne gêne pas la fiche.
   useEffect(() => {
-    void offerService.click(id).catch(() => undefined);
-  }, [id]);
+    // Ouverte depuis une zone de mise en avant de l'accueil : comptée aussi là (décision web
+    // 2026-12-20-statistiques-zones-mises-en-avant).
+    void (from ? offerService.click(id, from) : offerService.click(id)).catch(() => undefined);
+  }, [id, from]);
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth, MaxContentWidth / 2);
   const offer = query.data;

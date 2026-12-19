@@ -102,6 +102,17 @@ describe('HomeScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/offers/[id]', params: { id: '8' } });
   });
 
+  it('une carte servie depuis une zone de mise en avant ouvre la fiche avec sa zone (décision web 2026-12-20-statistiques-zones-mises-en-avant)', async () => {
+    mockState = { isPending: false, isError: false, error: null, data: [{ title: 'Douala', filter: { region: '34' }, items: [{ ...item('1', 'Studio · Douala'), link: '/offers/1?from=boosted' }] }] };
+    mockFeatured = [{ ...item('7', 'Villa · Bonapriso'), link: '/offers/7?from=featured' }];
+    await show();
+
+    await fireEvent.press(screen.getByTestId('home-featured-item-7'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/offers/[id]', params: { id: '7', from: 'featured' } });
+    await fireEvent.press(screen.getByTestId('home-item-1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/offers/[id]', params: { id: '1', from: 'boosted' } });
+  });
+
   it('sans offre « À la une » : pas de bloc', async () => {
     mockState = { isPending: false, isError: false, error: null, data: [{ title: 'Douala', filter: { region: '34' }, items: [item('1', 'Studio · Douala')] }] };
     mockFeatured = [];
