@@ -62,7 +62,7 @@ describe('DynamicForm à étapes', () => {
     expect(screen.queryByTestId('form-step-subtitle')).toBeNull();
     expect(screen.getByTestId('field-name')).toBeOnTheScreen();
     expect(screen.queryByTestId('field-email')).toBeNull();
-    expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer');
     expect(screen.queryByTestId('form-previous')).toBeNull();
   });
 
@@ -78,7 +78,7 @@ describe('DynamicForm à étapes', () => {
 
     await fireEvent.press(screen.getByTestId('form-submit'));
     // L'étape suivante, sans libellé servi : « Suivant ».
-    await waitFor(() => expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant'));
+    await waitFor(() => expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer'));
   });
 
   it('`inline_submit` : le bouton de cette étape sous ses champs, celui des autres dans la barre fixe', async () => {
@@ -92,7 +92,7 @@ describe('DynamicForm à étapes', () => {
       </I18nContext.Provider>,
     );
     // Dans le contenu : la barre ne reçoit pas de bouton.
-    expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer');
     expect(footer.set.mock.calls.filter(([, node]) => node !== null)).toHaveLength(0);
 
     await fireEvent.press(screen.getByTestId('form-submit'));
@@ -127,7 +127,7 @@ describe('DynamicForm à étapes', () => {
     );
     expect(screen.queryByTestId('form-submit')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');
-    expect(screen.getByTestId('form-submit')).toHaveTextContent('Suivant');
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Continuer');
     await fireEvent.changeText(screen.getByTestId('field-name'), '');
     expect(screen.queryByTestId('form-submit')).toBeNull();
   });

@@ -1,3 +1,4 @@
+import type { ServedBarAction } from '@/shared/components/BarAction';
 import type { FormFieldDefinition, FormSubmit } from '@/features/form/types';
 import type { Views } from '@/shared/components/ViewsCount';
 
@@ -235,6 +236,9 @@ export type ListDefinition = {
   columns?: number;
   /** Le menu ⋮ de la barre du haut (« Renommer », « Supprimer » une liste de favoris, décision 2026-11-27-listes-de-favoris) ; absent : aucun. */
   header_actions?: ListItemAction[];
+  /** Une icône servie dans la barre du haut, à gauche du menu ⋮ (« + » de « Mes packs », décision web
+   *  2026-12-19-mes-packs-icone-plus) ; absente : aucune. */
+  bar_action?: ServedBarAction | null;
   /** Texte d'aide du champ de recherche ; `null` : liste non cherchable (décision 2026-11-18-recherche-dans-la-liste). */
   search: string | null;
   /** Filtres proposés, en champs de formulaire (`?filter[nom]=valeur`) ; vide ou absent : aucun (décision 2026-11-19-contrat-filtres-vitrine). */

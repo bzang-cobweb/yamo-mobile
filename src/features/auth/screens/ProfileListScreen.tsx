@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { BackHeader } from '@/shared/components/BackHeader';
+import { BarAction } from '@/shared/components/BarAction';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
@@ -518,9 +519,23 @@ export function ProfileListScreen({
     </ActionHost>
   );
 
-  // Avec un menu du haut : le même cadre, le menu ⋮ à droite de la barre (le retour reste à gauche).
-  return headerMenu ? (
-    <MenuShell title={definition.title} subtitle={definition.subtitle ?? null} right={headerMenu}>
+  // L'icône servie de la barre (« + » de « Mes packs »), avant le menu ⋮ : son formulaire dans le panneau du haut.
+  const barAction = bare ? null : (definition.bar_action ?? null);
+  const right =
+    barAction || headerMenu ? (
+      <View style={styles.barRight}>
+        {barAction && (
+          <ActionHost onSheet={setHeaderForm} onDone={reload}>
+            <BarAction action={barAction} testID={`profile-list-bar-${barAction.key}`} />
+          </ActionHost>
+        )}
+        {headerMenu}
+      </View>
+    ) : null;
+
+  // Avec un menu du haut ou une icône : le même cadre, à droite de la barre (le retour reste à gauche).
+  return right ? (
+    <MenuShell title={definition.title} subtitle={definition.subtitle ?? null} right={right}>
       {body}
     </MenuShell>
   ) : (
@@ -560,6 +575,7 @@ function FitShell({ children }: PropsWithChildren<{ title: string; scrolls?: boo
 }
 
 const styles = StyleSheet.create({
+  barRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   center: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   error: { color: ERROR_COLOR },
   // À gauche, par défaut : le nombre d'éléments trouvés (demande du 2026-12-10, remplace la décision 2026-11-25-nombre-centre).

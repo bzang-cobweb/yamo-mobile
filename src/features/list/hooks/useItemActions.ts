@@ -46,11 +46,14 @@ export function useItemActions({ onDone, onPanel, onSheet }: Options) {
     }
     if (action.form) {
       if (action.opens_in === 'sheet' && onSheet) {
-        onSheet(`/forms/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
+        // Sans enregistrement (« Les packs » du « + » de « Mes packs »), le formulaire seul.
+        onSheet(`/forms/${encodeURIComponent(action.form.form)}${action.form.record ? `?record=${encodeURIComponent(action.form.record)}` : ''}`);
 
         return;
       }
-      router.push({ pathname: '/forms/[form]', params: { form: action.form.form, record: action.form.record } });
+      // Servi `opens_in: page` : une vraie page, avec sa flèche (« + » de « Mes partenaires », décision web
+      // 2026-12-19-mes-packs-icone-plus) ; sinon sa modale.
+      router.push({ pathname: action.opens_in === 'page' ? '/forms/page/[form]' : '/forms/[form]', params: action.form.record ? { form: action.form.form, record: action.form.record } : { form: action.form.form } });
 
       return;
     }

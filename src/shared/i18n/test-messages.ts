@@ -85,7 +85,7 @@ export const TEST_MESSAGES: Messages = {
   'auth.welcomeNote.email': 'Nous allons vous envoyer un code par e-mail pour vous connecter.',
   'auth.welcomeNote.sms': 'Nous allons vous envoyer un code par SMS pour vous connecter.',
   'auth.notYou': "Ce n'est pas vous ?",
-  'form.next': 'Suivant',
+  'form.next': 'Continuer',
   'form.previous': 'Précédent',
   'form.stepOf': 'Étape :current sur :total',
   'form.loading': 'Chargement du formulaire…',
