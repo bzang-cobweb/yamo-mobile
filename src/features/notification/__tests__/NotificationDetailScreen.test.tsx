@@ -604,7 +604,7 @@ describe('NotificationDetailScreen', () => {
     await fireEvent.press(await screen.findByTestId('notification-detail-open-button'));
     expect(screen.getByTestId('notification-detail-open-button')).toHaveTextContent('Traiter la demande');
     expect(screen.queryByTestId('notification-detail-open-secondary')).toBeNull();
-    expect(router.push).toHaveBeenLastCalledWith('/lists/offer.bookings.received');
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/lists/[list]', params: { list: 'offer.bookings.received' } });
   });
 
   it('dans le fil d’un partenaire, un membre touché ouvre son panneau de membre servi (décision web 2026-12-14-fil-partenaire-panneau-membre)', async () => {

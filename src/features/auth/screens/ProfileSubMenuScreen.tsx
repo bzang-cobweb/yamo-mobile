@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -22,7 +22,7 @@ import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
-import { menuHref, ProfileMenuLinks } from '../components/ProfileMenuLinks';
+import { menuHref, menuTarget, ProfileMenuLinks } from '../components/ProfileMenuLinks';
 import { useProfileSubMenu } from '../hooks/useProfileSubMenu';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
 import type { ProfileSubMenu, ProfileSubMenuAction, ProfileSubMenuFooter, ProfileSubMenuHeader } from '../types';
@@ -169,7 +169,12 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
       )}
       {/* Sous l'image, son lien (« Modifier le logo »), comme sous la photo du profil. */}
       {header.link && href && (
-        <Pressable accessibilityRole="button" onPress={() => router.push(href)} hitSlop={8} testID="profile-submenu-header-link">
+        <Pressable
+          accessibilityRole="button"
+          // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication, comme avant.
+          onPress={() => header.link && openServed(menuTarget(header.link))}
+          hitSlop={8}
+          testID="profile-submenu-header-link">
           <ThemedText type="linkPrimary">{header.link.label}</ThemedText>
         </Pressable>
       )}

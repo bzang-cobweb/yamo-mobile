@@ -62,6 +62,6 @@ describe('SummaryLineRow : un téléphone ou un e-mail masqué (décision 2026-1
 
     await fireEvent.press(screen.getByTestId('info-line-member-value'));
 
-    expect(onOpen).toHaveBeenCalledWith('/members/3');
+    expect(onOpen).toHaveBeenCalledWith('/members/3', undefined);
   });
 });

@@ -146,7 +146,7 @@ export function HomeScreen() {
       {recent && recent.items.length > 0 && (
         // Les dernières fiches ouvertes, qui défilent de côté comme une région ; la flèche ouvre la liste entière. Juste
         // avant les partenaires (décision 2026-12-18-accueil-recents-avant-partenaires).
-        <OfferCarousel title={recent.title} link={recent.link} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
+        <OfferCarousel title={recent.title} link={recent.link} target={{ link: recent.link, opens_in: recent.opens_in ?? null }} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
       )}
       <PartnersStrip partners={partners.data?.partners ?? []} become={partners.data?.become ?? null} />
     </ScrollView>

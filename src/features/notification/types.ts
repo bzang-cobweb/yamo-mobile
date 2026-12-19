@@ -28,6 +28,9 @@ export type AppNotification = {
   link_label: string | null;
   /** Un second bouton, à gauche du premier (« Annuler » → `/forms/offer.booking.cancel?record=9`), ou absent. */
   secondary_link?: string | null;
+  /** Comment `link` et `secondary_link` s'ouvrent (contrat web 2026-12-19-ouverture-servie-partout) ; absent : comme avant. */
+  link_opens_in?: string | null;
+  secondary_link_opens_in?: string | null;
   secondary_link_label?: string | null;
   /** Lue ; pour la carte d'une demande, toutes ses étapes le sont. */
   /** Du fil d'un groupe (un partenaire), lu par tous ses membres ; faux : d'un destinataire seul (décision 2026-11-27-notification-group). */
@@ -89,7 +92,7 @@ export type AppNotification = {
 /** L'en-tête de la page d'une notification : un titre, en lien vers `link` s'il y en a un, et un sous-titre. */
 /** `tag` : le statut d'un partenaire, sous le titre de la barre, pour ses comptes (décision 2026-12-03-statut-sous-le-titre). */
 /** `title_style` `title` : le titre en grand, comme celui d'une page (le nom d'un pack dans son fil). */
-export type NotificationHeading = { title: string; subtitle: string | null; link: string | null; tag?: StatusTagValue | null; title_style?: 'title' | null };
+export type NotificationHeading = { title: string; subtitle: string | null; link: string | null; opens_in?: string | null; tag?: StatusTagValue | null; title_style?: 'title' | null };
 
 /** Une demande, en léger : son offre et ses lignes à afficher. */
 export type NotificationBooking = {
@@ -151,7 +154,7 @@ export type NotificationPage = {
 
 /** Une ligne d'une demande ; `link` : un écran de l'app ouvert par la valeur (le nom de l'hôte ou du membre → `/members/12`). */
 /** Une ligne d'une page de notification, libellé et valeur ; `link` : un écran de l'app ouvert par la valeur. */
-export type SummaryLine = { key: string; label: string; value: string; link?: string | null };
+export type SummaryLine = { key: string; label: string; value: string; link?: string | null; opens_in?: string | null };
 
 /** Une ligne d'une demande. */
 export type BookingLine = SummaryLine;
@@ -161,6 +164,8 @@ export type NotificationMenuEntry = {
   key: string;
   label: string;
   link: string | null;
+  /** Comment `link` s'ouvre (`page`, `sheet`, `modal`, contrat web 2026-12-19-ouverture-servie-partout) ; absent : comme avant. */
+  opens_in?: string | null;
   /** L'enregistrement que désigne l'entrée (`partner` : l'identifiant du partenaire) ; `null` (ou absent) : aucun. */
   record?: string | null;
   /** Ce que dit son panneau quand il n'a rien à montrer (« Aucune modification enregistrée. ») ; `null` (ou absent) : rien (décision 2026-11-27-menu-entrees-vides). */

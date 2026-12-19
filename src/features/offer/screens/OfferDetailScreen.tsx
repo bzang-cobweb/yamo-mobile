@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -351,7 +351,8 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
           <Pressable
             testID="offer-edit"
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/forms/[form]', params: { form: edit.form, record: offer.id } })}
+            // Là où le serveur le dit ; sans indication, sa modale (contrat web 2026-12-19-ouverture-servie-partout).
+            onPress={() => openServed({ form: edit.form, record: offer.id, opens_in: edit.opens_in ?? null })}
             style={({ pressed }) => [styles.bookButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
             <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
               {edit.label}

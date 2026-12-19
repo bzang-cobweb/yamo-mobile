@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState, type ReactElement } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -21,6 +21,7 @@ import { showToast } from '@/shared/components/Toast';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
+import { openServed } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -309,7 +310,7 @@ function CalendarEntryRow({ entry }: { entry: OfferCalendarEntry }) {
     <Pressable
       accessibilityRole={link ? 'link' : undefined}
       disabled={!link}
-      onPress={() => link && router.push(link as Href)}
+      onPress={() => link && openServed({ link, opens_in: entry.opens_in ?? null })}
       style={({ pressed }) => [styles.entryRow, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}
       testID={`offer-calendar-entry-${entry.id}`}>
       <View style={[styles.entryBar, { backgroundColor: color }]} testID={`offer-calendar-entry-${entry.id}-bar`} />
@@ -345,7 +346,7 @@ function CalendarOfferRow({ offer }: { offer: OfferCalendarDayOffer }) {
     <Pressable
       accessibilityRole={link ? 'link' : undefined}
       disabled={!link}
-      onPress={() => link && router.push(link as Href)}
+      onPress={() => link && openServed({ link, opens_in: offer.opens_in ?? null })}
       style={({ pressed }) => [styles.offerRow, { borderColor: theme.backgroundSelected }, pressed && styles.pressed]}
       testID={`offer-calendar-offer-${offer.id}`}>
       {offer.image ? (

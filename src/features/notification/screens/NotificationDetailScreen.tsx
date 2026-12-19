@@ -1,9 +1,9 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FormSheet, formLink } from '@/features/form/components/FormSheet';
+import { FormSheet } from '@/features/form/components/FormSheet';
 import { PartnerDetails } from '@/features/partner/components/PartnerDetails';
 import { PartnerMembers } from '@/features/partner/components/PartnerMembers';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
@@ -17,10 +17,11 @@ import { showToast } from '@/shared/components/Toast';
 import { StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
+import { formSheetLink, openServed, resolveServed, type ResolvedTarget } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
-import { MemberSheet, memberIdOf } from '@/features/offer/components/MemberSheet';
+import { MemberSheet } from '@/features/offer/components/MemberSheet';
 
 import { DetailBoxes } from '../components/DetailBoxes';
 import { NotificationConversation } from '../components/NotificationConversation';
@@ -88,16 +89,30 @@ export function NotificationDetailScreen({ id }: { id: string }) {
 
   // Un formulaire servi (un membre d'un partenaire touché dans son fil, décision web
   // 2026-12-14-fil-partenaire-panneau-membre) : dans le panneau des formulaires.
-  function go(link: string) {
-    const member = memberIdOf(link);
-    if (member !== null) {
-      setMemberSheet({ id: member });
-    } else if (formLink(link) !== null) {
-      setForm(link);
-    } else if (APP_LINK.test(link)) {
-      router.push(link as Href);
-    }
+  function go(link: string, opensIn?: string | null) {
+    // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication, comme avant : un
+    // formulaire ou un profil dans un panneau de ce fil, un écran de l'app en page.
+    const resolved = resolveServed({ link });
+    const fallback = resolved?.kind === 'form' || resolved?.kind === 'member' ? 'sheet' : undefined;
+    openServed({ link, opens_in: opensIn ?? null }, { fallback, sheet: openHere, onDone: () => void refetch() });
   }
+
+  /** Un formulaire ou un profil dans un panneau de ce fil ; le reste dans l'hôte de la racine. */
+  function openHere(target: Exclude<ResolvedTarget, { kind: 'screen' }>): boolean {
+    if (target.kind === 'form') {
+      setForm(formSheetLink(target));
+
+      return true;
+    }
+    if (target.kind === 'member') {
+      setMemberSheet({ id: target.id });
+
+      return true;
+    }
+
+    return false;
+  }
+
 
   // Le menu « ⋮ » de la barre du haut et son panneau « Info » : le titre, le sous-titre et les lignes (décision
   // 2026-11-27-notification-menu-info).
@@ -126,7 +141,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   const menuEntries = (notification?.menu ?? []).flatMap((entry) => {
     if (entry.link && APP_LINK.test(entry.link)) {
       const link = entry.link;
-      return [{ key: entry.key, label: entry.label, onPress: () => act(link) }];
+      return [{ key: entry.key, label: entry.label, onPress: () => act(link, entry.opens_in) }];
     }
     if (entry === infoEntry) {
       return [{ key: entry.key, label: entry.label, onPress: () => setInfo(true) }];
@@ -144,19 +159,13 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   });
 
   // Un lien suivi depuis un panneau du menu le ferme d'abord : il couvrirait l'écran ouvert.
-  function openFromInfo(link: string) {
+  function openFromInfo(link: string, opensIn?: string | null) {
     setInfo(false);
     setLinesOpen(false);
-    go(link);
+    go(link, opensIn);
   }
 
-  function act(link: string) {
-    if (formLink(link) !== null) {
-      setForm(link);
-    } else {
-      go(link);
-    }
-  }
+  const act = go;
 
   // L'heure seule le jour même (décision 2026-11-20-suivi-conversation).
   // La date complète, formatée par le serveur (décision 2026-11-25-dates-formatees-serveur).
@@ -282,11 +291,11 @@ export function NotificationDetailScreen({ id }: { id: string }) {
           {notification?.link && APP_LINK.test(notification.link) && (
             <FixedButtonBar
               label={notification.link_label ?? t('notifications.open')}
-              onPress={() => notification.link && act(notification.link)}
+              onPress={() => notification.link && act(notification.link, notification.link_opens_in)}
               // « Annuler », à gauche, tant que le membre peut annuler sa demande (décision 2026-11-21-annuler-depuis-le-detail).
               secondary={
                 notification.secondary_link && notification.secondary_link_label && APP_LINK.test(notification.secondary_link)
-                  ? { label: notification.secondary_link_label, onPress: () => notification.secondary_link && act(notification.secondary_link) }
+                  ? { label: notification.secondary_link_label, onPress: () => notification.secondary_link && act(notification.secondary_link, notification.secondary_link_opens_in) }
                   : null
               }
               testID="notification-detail-open"
@@ -310,7 +319,7 @@ export function NotificationDetailScreen({ id }: { id: string }) {
                     <ThemedText
                       type="smallBold"
                       accessibilityRole={notification.heading.link ? 'link' : undefined}
-                      onPress={notification.heading.link ? () => notification.heading?.link && openFromInfo(notification.heading.link) : undefined}
+                      onPress={notification.heading.link ? () => notification.heading?.link && openFromInfo(notification.heading.link, notification.heading.opens_in) : undefined}
                       style={[styles.infoCentered, styles.linkOnly, notification.heading.title_style === 'title' && styles.infoTitleLarge]}
                       testID="notification-detail-info-title">
                       {notification.heading.title}

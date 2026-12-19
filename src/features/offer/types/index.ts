@@ -55,7 +55,7 @@ export type OfferDetail = {
     opens_in?: OpensIn;
   } | null;
   /** Pour son auteur, à la place de la réservation : « Modifier » et le formulaire de l'offre (décision 2026-11-19-fiche-bouton-modifier). */
-  edit?: { label: string; form: string } | null;
+  edit?: { label: string; form: string; opens_in?: string | null } | null;
   /** Pour son auteur, à la place du prix : « Retirer », sa confirmation et l'envoi (décision 2026-11-22-retirer-depuis-la-fiche). */
   delete?: ListItemDelete | null;
 };
@@ -185,10 +185,10 @@ export type OfferCalendarDayPanel = {
 };
 
 /** Une demande dans l'agenda d'un jour : le nom, le type et les dates, le statut ; la ligne ouvre la page de la demande. */
-export type OfferCalendarEntry = { id: string; title: string; subtitle: string | null; status: { label: string; tone: string } | null; link: string | null };
+export type OfferCalendarEntry = { id: string; title: string; subtitle: string | null; status: { label: string; tone: string } | null; link: string | null; opens_in?: string | null };
 
 /** Une offre un jour donné : sa photo, son titre, son titre composé, ses pastilles ; le lien de son calendrier sur ce jour. */
-export type OfferCalendarDayOffer = { id: string; title: string; subtitle: string | null; image: string | null; link: string; tags: { label: string; tone: string }[] };
+export type OfferCalendarDayOffer = { id: string; title: string; subtitle: string | null; image: string | null; link: string; opens_in?: string | null; tags: { label: string; tone: string }[] };
 
 /** La page publique d'un membre (décision 2026-11-19-page-membre) : jamais ses coordonnées. */
 export type MemberProfile = {
@@ -227,6 +227,8 @@ export type HomeCarousel = {
 export type HomeRecent = {
   title: string;
   link: string;
+  /** Comment s'ouvre `link` (contrat web 2026-12-19-ouverture-servie-partout) ; absent : en page. */
+  opens_in?: string | null;
   items: ListItem[];
 };
 

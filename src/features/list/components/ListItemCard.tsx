@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -110,7 +109,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     <ThemedText
       type="small"
       accessibilityRole="link"
-      onPress={() => close() || router.push(subtitleLink as Href)}
+      onPress={() => close() || openServed({ link: subtitleLink, opens_in: item.link_opens_in ?? null })}
       style={[styles.subtitleLink, { color: theme.primary }]}
       testID={`${prefix}-subtitle-link-${item.id}`}>
       {item.subtitle}
@@ -125,7 +124,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
     <ThemedText
       type="smallBold"
       accessibilityRole="link"
-      onPress={() => close() || router.push(titleLink as Href)}
+      onPress={() => close() || openServed({ link: titleLink, opens_in: item.link_opens_in ?? null })}
       // Le lien sur le texte seul, pas sur toute la ligne (décision 2026-11-22-liens-sur-le-texte).
       style={[styles.subtitleLink, { color: theme.primary }]}
       testID={`${prefix}-title-link-${item.id}`}>
@@ -327,7 +326,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
       accessibilityRole="link"
       accessibilityLabel={`${t('list.view')} ${item.title}`}
       hitSlop={Spacing.two}
-      onPress={() => close() || router.push(viewLink as Href)}
+      onPress={() => close() || openServed({ link: viewLink, opens_in: item.link_opens_in ?? null })}
       style={({ pressed }) => pressed && styles.pressed}
       testID={`${prefix}-view-icon-${item.id}`}>
       <SymbolView name={{ ios: 'eye', android: 'visibility', web: 'visibility' }} tintColor={theme.text} size={20} />

@@ -208,7 +208,7 @@ export type FormDefinition = {
 };
 
 /** Un lien sous un formulaire : son texte et le formulaire qu'il ouvre (`/forms/[form]`). */
-export type FormLink = { label: string; form: string };
+export type FormLink = { label: string; form: string; opens_in?: string | null };
 
 /**
  * Un formulaire qu'une action ouvre à la place du contenu courant : l'app appelle `GET forms/{name}` avec `params` en

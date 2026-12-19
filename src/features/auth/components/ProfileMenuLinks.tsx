@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListSheet } from '@/features/list/components/ListSheet';
-import { formSheetLink, openServed } from '@/shared/navigation/served';
+import { formSheetLink, openServed, type ServedTarget } from '@/shared/navigation/served';
 import { setFilterValues } from '@/features/list/utils/filters';
 import { MemberSheet } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -18,6 +18,14 @@ import { ProfileMenuLink } from './ProfileMenuLink';
  */
 function isName(name: unknown): name is string {
   return typeof name === 'string' && name !== '';
+}
+
+/**
+ * Une ligne de menu, en cible servie (contrat web 2026-12-19-ouverture-servie-partout) : l'ancien `page: true` d'un
+ * formulaire vaut `opens_in: page`.
+ */
+export function menuTarget({ form, list, menu, link, record, params, opens_in, page }: ProfileMenuItem): ServedTarget {
+  return { form: form ?? null, list: list ?? null, menu: menu ?? null, link: link ?? null, record: record ?? null, params: params ?? null, opens_in: opens_in ?? (form && page === true ? 'page' : null) };
 }
 
 /** Route ouverte par un lien du menu : un écran, son formulaire, sa liste ou son sous-menu. */

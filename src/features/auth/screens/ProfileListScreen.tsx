@@ -1,4 +1,4 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +25,7 @@ import { FilterSheet } from '@/features/list/components/FilterSheet';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet } from '@/features/form/components/FormSheet';
-import { formSheetLink, openServed, type ResolvedTarget } from '@/shared/navigation/served';
+import { formSheetLink, openServed, type OpensIn, type ResolvedTarget } from '@/shared/navigation/served';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -244,25 +244,26 @@ export function ProfileListScreen({
     }
   }
 
-  /** Un formulaire de la liste : sur place si l'écran qui la montre le demande (un panneau), sinon son écran. */
-  function openForm(target: { form: string; record?: string }) {
-    if (onOpenForm) {
-      onOpenForm(target);
-    } else {
-      router.push({ pathname: '/forms/[form]', params: target.record ? { form: target.form, record: target.record } : { form: target.form } });
+  /**
+   * Un formulaire de la liste, là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication,
+   * comme avant : `fallback` s'il y en a un, sinon sur place si l'écran qui la montre le demande (un panneau), sinon sa
+   * modale.
+   */
+  function openForm(target: { form: string; record?: string | null; opens_in?: string | null }, fallback?: OpensIn) {
+    if (!target.opens_in && !fallback && onOpenForm) {
+      onOpenForm({ form: target.form, ...(target.record ? { record: target.record } : {}) });
+
+      return;
     }
+    openServed({ form: target.form, record: target.record ?? null, opens_in: target.opens_in ?? null }, { fallback, sheet: openHere, onDone: () => void reload() });
   }
 
   /** Le pied de page : son formulaire (lié à son enregistrement), sinon son écran. */
   function pressFooter(footer: ListFooter) {
-    // Dans un panneau, quand le serveur le demande, comme les formulaires du menu ⋮ (décision web
-    // 2026-12-15-selecteur-dans-le-panneau).
-    if (footer.form && footer.opens_in === 'sheet') {
-      setHeaderForm(`/forms/${encodeURIComponent(footer.form)}${footer.record ? `?record=${encodeURIComponent(footer.record)}` : ''}`);
-    } else if (footer.form && (footer.opens_in === 'page' || footer.opens_in === 'modal')) {
-      openListFooter(footer);
-    } else if (footer.form) {
-      openForm({ form: footer.form, record: footer.record });
+    // Là où le serveur le dit : un panneau par-dessus cet écran (décision web 2026-12-15-selecteur-dans-le-panneau), une page
+    // ou la modale.
+    if (footer.form) {
+      openForm({ form: footer.form, record: footer.record, opens_in: footer.opens_in });
     } else {
       openListFooter(footer, { sheet: openHere, onDone: () => void reload() });
     }
@@ -435,14 +436,9 @@ export function ProfileListScreen({
                   if (!create) {
                     return;
                   }
-                  // Lié à un enregistrement : son formulaire en panneau, comme ceux du menu ⋮ (décision web
-                  // 2026-12-14-inviter-sous-la-recherche).
-                  if (create.record) {
-                    setHeaderForm(`/forms/${encodeURIComponent(create.form)}?record=${encodeURIComponent(create.record)}`);
-
-                    return;
-                  }
-                  openForm({ form: create.form });
+                  // Là où le serveur le dit ; sans indication, lié à un enregistrement, son formulaire en panneau, comme ceux
+                  // du menu ⋮ (décision web 2026-12-14-inviter-sous-la-recherche).
+                  openForm({ form: create.form, record: create.record, opens_in: create.opens_in }, create.record ? 'sheet' : undefined);
                 },
               }
             : topLink
@@ -458,7 +454,7 @@ export function ProfileListScreen({
                   onPress: () =>
                     topLink.opens_in === 'sheet' && topLink.list
                       ? setHeaderList({ list: topLink.list, filter: topLink.filter ?? {} })
-                      : pressAction(toItemAction({ label: topLink.label, link: topLink.link, list: topLink.list ?? null, filter: topLink.filter ?? undefined })),
+                      : pressAction(toItemAction({ label: topLink.label, link: topLink.link, list: topLink.list ?? null, filter: topLink.filter ?? undefined, opens_in: topLink.opens_in ?? null })),
                 }
               : null
         }

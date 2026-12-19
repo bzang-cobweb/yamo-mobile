@@ -8,6 +8,7 @@ import { useI18n } from '@/shared/i18n/I18nContext';
 import { useBackStep, useFormStep } from '@/shared/navigation/BackStack';
 import { TONE_COLORS } from '@/shared/components/StatusTag';
 import { ThemedText } from '@/shared/theme/components/themed-text';
+import { openServed } from '@/shared/navigation/served';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
@@ -439,7 +440,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           testID={`form-link-${link.form}`}
           accessibilityRole="link"
           disabled={submitting}
-          onPress={() => router.push({ pathname: '/forms/[form]', params: { form: link.form } })}>
+          // Là où le serveur le dit ; sans indication, sa modale (contrat web 2026-12-19-ouverture-servie-partout).
+          onPress={() => openServed({ form: link.form, opens_in: link.opens_in ?? null })}>
           <ThemedText type="linkPrimary">{link.label}</ThemedText>
         </Pressable>
       ))}

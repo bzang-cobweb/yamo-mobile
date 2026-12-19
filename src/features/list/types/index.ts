@@ -137,6 +137,8 @@ export type ListItem = {
   link?: string | null;
   /** L'écran ouvert en touchant le titre seul (« /members/3 ») : le titre s'affiche en lien (décision 2026-11-21-demandes-lien-membre) ; absent : non. */
   title_link?: string | null;
+  /** Comment s'ouvrent `title_link`, `subtitle_link` et `view_link` (contrat web 2026-12-19-ouverture-servie-partout) ; absent : en page. */
+  link_opens_in?: string | null;
   /** Le sous-titre en lien vers son propre écran (le titre saisi d'une offre, « /offers/12 »), le reste de la carte gardant le sien (décision 2026-11-22-reservations-lien-offre). */
   subtitle_link?: string | null;
   /** `contain` : l'image en entier, au centre (un logo, décision 2026-11-24-mes-partenaires-logo-entier) ; absent : remplie. */
@@ -213,7 +215,7 @@ export type ListDefinition = {
   /** Bouton de création : libellé et formulaire ouvert ; `null` pour une liste en lecture seule. */
   /** `record` : son formulaire lié à cet enregistrement, ouvert en panneau ; `icon` avant le libellé (« Inviter un membre »,
    *  décision web 2026-12-14-inviter-sous-la-recherche). */
-  create: { label: string; form: string; record?: string | null; icon?: { ios: string; android: string } | null } | null;
+  create: { label: string; form: string; record?: string | null; icon?: { ios: string; android: string } | null; opens_in?: string | null } | null;
   /** À la place du lien de création, sous la recherche : un lien qui ouvre un écran de l'app (« 1 invitation en attente »,
    * décision 2026-12-05-lien-sous-la-recherche) ; absent : aucun. */
   /** `list` et `filter` : une liste ouverte avec ses filtres déjà choisis (les invitations d'un partenaire, décision web

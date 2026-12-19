@@ -15,7 +15,7 @@ const CONTACT_LINK = /^(tel:|mailto:|https:\/\/wa\.me\/\d+$|https:\/\/www\.googl
  * `total` en gras. Les lignes d'une notification, dans son panneau « Info » (décisions 2026-11-27-notification-menu-info
  * et 2026-11-27-detail-sans-zone-fixe).
  */
-export function SummaryLineRow({ line, onOpen, testID: prefix }: { line: SummaryLine; onOpen: (link: string) => void; testID: string }) {
+export function SummaryLineRow({ line, onOpen, testID: prefix }: { line: SummaryLine; onOpen: (link: string, opensIn?: string | null) => void; testID: string }) {
   const { locale } = useI18n();
 
   return (
@@ -45,7 +45,7 @@ export function SummaryLineRow({ line, onOpen, testID: prefix }: { line: Summary
         <ThemedText
           type="linkPrimary"
           accessibilityRole="link"
-          onPress={() => line.link && onOpen(line.link)}
+          onPress={() => line.link && onOpen(line.link, line.opens_in)}
           style={styles.value}
           testID={`${prefix}-line-${line.key}-value`}>
           {line.value}
