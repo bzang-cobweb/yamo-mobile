@@ -1,7 +1,6 @@
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/shared/components/BottomSheet';
-import type { MemberRole } from '@/shared/navigation/served';
 import { Spacing } from '@/shared/theme/theme';
 
 import { useMember } from '../hooks/useMember';
@@ -14,14 +13,15 @@ import { MemberProfileView } from '../screens/MemberScreen';
  * ouvert par un bloc d'une page servie, son libellé en titre (« Client », « Annonceur » d'une réservation : « mettre
  * client ou annonceur comme titre », décision web 2026-12-19-panneau-membre-titre-du-bloc).
  */
-export function MemberSheet({ member, onClose }: { member: { id: string; title?: string; role?: MemberRole } | null; onClose: () => void }) {
-  return member === null ? null : <MemberSheetContent id={member.id} title={member.title} role={member.role} onClose={onClose} />;
+export function MemberSheet({ member, onClose }: { member: { id: string; title?: string; booking?: string } | null; onClose: () => void }) {
+  return member === null ? null : <MemberSheetContent id={member.id} title={member.title} booking={member.booking} onClose={onClose} />;
 }
 
-function MemberSheetContent({ id, title, role, onClose }: { id: string; title?: string; role?: MemberRole; onClose: () => void }) {
+function MemberSheetContent({ id, title, booking, onClose }: { id: string; title?: string; booking?: string; onClose: () => void }) {
   // La fiche du panneau, que le serveur sert plus courte (décision web 2026-12-19-panneau-membre-sans-description).
-  // Son rôle pour celui qui l'ouvre : la seule note de ce rôle (décision web 2026-12-19-panneau-membre-note-du-role).
-  const query = useMember(id, true, role);
+  // La réservation d'où il est ouvert : la seule note de son rôle et, acceptée, son téléphone (décisions web
+  // 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
+  const query = useMember(id, true, booking);
 
   return (
     <BottomSheet visible title={title ?? ''} onClose={onClose} fitContent testID="member-sheet">
@@ -40,7 +40,7 @@ function MemberSheetContent({ id, title, role, onClose }: { id: string; title?: 
 
 /** L'identifiant d'un lien `/members/{id}`, sinon `null`. */
 export function memberIdOf(link: unknown): string | null {
-  const match = typeof link === 'string' ? /^\/members\/(\d+)(?:\?role=(?:client|advertiser))?$/.exec(link) : null;
+  const match = typeof link === 'string' ? /^\/members\/(\d+)(?:\?booking=\d+)?$/.exec(link) : null;
 
   return match ? match[1] : null;
 }

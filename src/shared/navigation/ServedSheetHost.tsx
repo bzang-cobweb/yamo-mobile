@@ -34,7 +34,7 @@ export function ServedSheetHost() {
           case 'page':
             return <SubMenuSheet key={id} menu={target.page} onClose={close} onDone={done} />;
           case 'member':
-            return <MemberSheet key={id} member={{ id: target.id, role: target.role }} onClose={close} />;
+            return <MemberSheet key={id} member={{ id: target.id, booking: target.booking }} onClose={close} />;
         }
       })}
     </>

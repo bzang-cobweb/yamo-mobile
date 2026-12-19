@@ -72,10 +72,9 @@ describe('openServed', () => {
   });
 });
 
-describe('un profil avec son rôle (décision web 2026-12-19-panneau-membre-note-du-role)', () => {
-  it('« Client » ou « Annonceur » d’une réservation : le rôle suit le profil', () => {
-    expect(resolveServed({ link: '/members/36?role=client' })).toEqual({ kind: 'member', id: '36', role: 'client' });
-    expect(resolveServed({ link: '/members/35?role=advertiser' })).toEqual({ kind: 'member', id: '35', role: 'advertiser' });
+describe('un profil ouvert depuis une réservation (décision web 2026-12-19-telephone-de-cette-reservation)', () => {
+  it('« Client » ou « Annonceur » d’une réservation : la réservation suit le profil', () => {
+    expect(resolveServed({ link: '/members/36?booking=1616' })).toEqual({ kind: 'member', id: '36', booking: '1616' });
     expect(resolveServed({ link: '/members/35' })).toEqual({ kind: 'member', id: '35' });
   });
 });

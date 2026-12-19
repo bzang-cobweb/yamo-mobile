@@ -138,7 +138,7 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     await render(
       <QueryClientProvider client={client}>
         <I18nContext.Provider value={TEST_I18N}>
-          <MemberSheet member={{ id: '37', title: 'Annonceur', role: 'advertiser' }} onClose={jest.fn()} />
+          <MemberSheet member={{ id: '37', title: 'Annonceur', booking: '1616' }} onClose={jest.fn()} />
         </I18nContext.Provider>
       </QueryClientProvider>,
     );
@@ -147,8 +147,9 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     // Titré du libellé du bloc qui l'ouvre (« mettre client ou annonceur comme titre », décision web
     // 2026-12-19-panneau-membre-titre-du-bloc).
     expect(screen.getByTestId('member-sheet-heading')).toHaveTextContent('Annonceur');
-    // Son rôle demandé au serveur : la seule note d'annonceur (décision web 2026-12-19-panneau-membre-note-du-role).
-    expect(offerService.member).toHaveBeenCalledWith('37', true, 'advertiser');
+    // La réservation d'où il est ouvert, renvoyée au serveur : son rôle et son téléphone (décision web
+    // 2026-12-19-telephone-de-cette-reservation).
+    expect(offerService.member).toHaveBeenCalledWith('37', true, '1616');
     expect(screen.getByTestId('member-fact-Séjours')).toBeTruthy();
     expect(screen.getByTestId('avatar-icon')).toBeTruthy();
     expect(screen.queryByTestId('member-offers')).toBeNull();

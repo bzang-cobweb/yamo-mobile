@@ -29,7 +29,7 @@ export type ResolvedTarget =
   | { kind: 'form'; form: string; record?: string; params?: Record<string, string>; page?: boolean }
   | { kind: 'list'; list: string; filter: Record<string, string> }
   | { kind: 'page'; page: string }
-  | { kind: 'member'; id: string; role?: MemberRole }
+  | { kind: 'member'; id: string; booking?: string }
   | { kind: 'screen'; href: string };
 
 /** Un écran de l'app, avec au plus un paramètre (la même règle que les liens des notifications). */
@@ -38,13 +38,11 @@ const FORM_LINK = /^\/(?:forms|profile)\/(page\/)?([^/?#]+)(?:\?(.*))?$/;
 const PAGE_LINK = /^\/(?:pages|profile\/menu)\/([^/?#]+)$/;
 const LIST_LINK = /^\/(?:profile\/)?lists\/([^/?#]+)$/;
 /**
- * La page d'un membre, avec le rôle qu'il a pour celui qui l'ouvre (`?role=client|advertiser`, « Client » ou
- * « Annonceur » d'une réservation) : son panneau ne montre que la note de ce rôle (décision web
- * 2026-12-19-panneau-membre-note-du-role).
+ * La page d'un membre, ouverte depuis une réservation (`?booking=12`, « Client » ou « Annonceur » de sa page) : le
+ * serveur en tire son rôle, la seule note de ce rôle, et, cette réservation acceptée, son téléphone (décisions web
+ * 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
  */
-const MEMBER_LINK = /^\/members\/(\d+)(?:\?role=(client|advertiser))?$/;
-
-export type MemberRole = 'client' | 'advertiser';
+const MEMBER_LINK = /^\/members\/(\d+)(?:\?booking=(\d+))?$/;
 /** Des écrans de l'app sous `/profile/…`, qui ne sont pas des formulaires. */
 const NOT_FORMS = new Set(['menu', 'lists', 'code', 'page']);
 
@@ -93,7 +91,7 @@ export function resolveServed(target: ServedTarget): ResolvedTarget | null {
   }
   const member = MEMBER_LINK.exec(link);
   if (member) {
-    return member[2] ? { kind: 'member', id: member[1], role: member[2] as MemberRole } : { kind: 'member', id: member[1] };
+    return member[2] ? { kind: 'member', id: member[1], booking: member[2] } : { kind: 'member', id: member[1] };
   }
 
   return APP_LINK.test(link) ? { kind: 'screen', href: link } : null;
