@@ -147,8 +147,6 @@ export function resetServedSheets() {
 }
 
 export type OpenServedOptions = {
-  /** Sans `opens_in` servi : la façon de cet endroit, ce qu'il faisait avant (le défaut : modale pour un formulaire, page sinon). */
-  fallback?: OpensIn;
   /** Un panneau que l'écran sait ouvrir lui-même (son formulaire en panneau, au-dessus de sa liste) : vrai s'il l'a ouvert. */
   sheet?: (target: Exclude<ResolvedTarget, { kind: 'screen' }>) => boolean;
   /** Après un envoi dans un panneau de l'hôte de la racine : son message (l'écran se recharge s'il le veut). */
@@ -157,7 +155,7 @@ export type OpenServedOptions = {
 
 /**
  * Ouvre une cible servie là où le serveur le dit : un écran de l'app en page ; un formulaire, une liste, une page
- * servie ou un profil en page, en modale (un formulaire) ou en panneau. Le seul geste de l'app pour ce que sert le
+ * servie ou un profil en page (sans indication), en modale (un formulaire) ou en panneau. Le seul geste de l'app pour ce que sert le
  * serveur (contrat web 2026-12-19-ouverture-servie-partout). Rend faux si la cible n'ouvre rien de connu.
  */
 export function openServed(target: ServedTarget, options: OpenServedOptions = {}): boolean {
@@ -170,8 +168,8 @@ export function openServed(target: ServedTarget, options: OpenServedOptions = {}
 
     return true;
   }
-  const served = target.opens_in === 'page' || target.opens_in === 'sheet' || target.opens_in === 'modal' ? target.opens_in : null;
-  const mode: OpensIn = served ?? (resolved.kind === 'form' && resolved.page ? 'page' : (options.fallback ?? (resolved.kind === 'form' ? 'modal' : 'page')));
+  // Sans indication, une page : la seule règle de l'app (décision web 2026-12-19-sans-indication-une-page).
+  const mode: OpensIn = target.opens_in === 'sheet' || target.opens_in === 'modal' ? target.opens_in : 'page';
 
   if (mode === 'sheet') {
     if (!options.sheet?.(resolved)) {

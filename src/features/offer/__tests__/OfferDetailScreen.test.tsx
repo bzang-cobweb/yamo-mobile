@@ -775,7 +775,7 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
   });
 
   it('sa propre offre : « Modifier » ouvre le formulaire de l’offre (décision 2026-11-19-fiche-bouton-modifier)', async () => {
-    mockState = { data: { ...OFFER, booking: null, edit: { label: 'Modifier', form: 'offer.offer' } }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, booking: null, edit: { label: 'Modifier', form: 'offer.offer', opens_in: 'modal' } }, isPending: false, error: null };
     mockUser = { id: 3 };
     await show();
     const bar = screen.getByTestId('offer-booking-bar');
@@ -788,7 +788,7 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
 
   it('sa propre offre : « Retirer » à la place du prix, après confirmation, puis retour (décision 2026-11-22-retirer-depuis-la-fiche)', async () => {
     const remove = { label: 'Retirer', confirm: 'Retirer cette offre ?', method: 'DELETE', endpoint: `/v1/offers/${OFFER.id}`, destructive: true, success: { action: 'back', message: 'Offre retirée.' } };
-    mockState = { data: { ...OFFER, booking: null, edit: { label: 'Modifier', form: 'offer.offer' }, delete: remove }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, booking: null, edit: { label: 'Modifier', form: 'offer.offer', opens_in: 'modal' }, delete: remove }, isPending: false, error: null };
     mockUser = { id: 3 };
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
     await show();

@@ -29,14 +29,12 @@ export type { OpensIn } from '@/shared/navigation/served';
 
 /**
  * Ouvre un lien servi là où le serveur le dit (`opens_in`, contrat web 2026-12-19-ouverture-servie-partout) : un
- * formulaire en panneau par `openSheet`, le reste par l'ouvreur unique (`openServed`). Sans indication : `fallback`, ce
- * que faisait cet endroit avant (`sheet`, sinon un formulaire en modale et le reste en page).
+ * formulaire en panneau par `openSheet`, le reste par l'ouvreur unique (`openServed`) ; sans indication, une page.
  */
-export function openServedLink(link: string, opensIn: OpensIn | null | undefined, openSheet: (link: string) => void, fallback: OpensIn = 'page'): void {
+export function openServedLink(link: string, opensIn: OpensIn | null | undefined, openSheet: (link: string) => void): void {
   openServed(
     { link, opens_in: opensIn ?? null },
     {
-      fallback: fallback === 'sheet' ? 'sheet' : undefined,
       sheet: (target) => {
         if (target.kind !== 'form') {
           return false;

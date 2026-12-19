@@ -133,7 +133,7 @@ describe('ProfileScreen', () => {
   });
 
   it('ouvre le formulaire servi par l’API, même pour un lien que l’app ne connaît pas', async () => {
-    mockMenu = [{ key: 'notifications', label: 'Notifications', form: 'notifications.settings' }];
+    mockMenu = [{ key: 'notifications', label: 'Notifications', form: 'notifications.settings', opens_in: 'modal' }];
     await renderProfile();
 
     await fireEvent.press(screen.getByTestId('profile-link-notifications'));

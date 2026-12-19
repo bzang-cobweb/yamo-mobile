@@ -440,7 +440,7 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           testID={`form-link-${link.form}`}
           accessibilityRole="link"
           disabled={submitting}
-          // Là où le serveur le dit ; sans indication, sa modale (contrat web 2026-12-19-ouverture-servie-partout).
+          // Là où le serveur le dit ; sans indication, une page (décision web 2026-12-19-sans-indication-une-page).
           onPress={() => openServed({ form: link.form, opens_in: link.opens_in ?? null })}>
           <ThemedText type="linkPrimary">{link.label}</ThemedText>
         </Pressable>

@@ -53,14 +53,6 @@ export function reviewActions(reviews: Reviews, signedIn: boolean): { section: R
 }
 
 /**
- * Le lien du formulaire d'avis de l'offre (`offer.review`), pour le donner ou le modifier : la fiche l'ouvre dans un
- * panneau à sa hauteur (décision 2026-11-26-avis-en-panneau).
- */
-export function reviewFormLink(offerId: string): string {
-  return `/forms/${REVIEW_FORM}?record=${offerId}`;
-}
-
-/**
  * Retirer son avis, après confirmation ; `onChanged` reçoit le message de l'API.
  * `null` : rien à retirer.
  */

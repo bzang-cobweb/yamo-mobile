@@ -6,7 +6,7 @@ import { plainText, truncateSegments, type Segment } from '../utils/preview';
 /** Un écran de l'app (`/members/37`, `/offers/22/calendar?month=2026-11`) : jamais une adresse externe. */
 export const APP_LINK = /^\/[A-Za-z0-9._\-/]+(?:\?[a-z_]+=[A-Za-z0-9._-]+)?$/;
 
-type TextLink = { text: string; link: string };
+type TextLink = { text: string; link: string; opens_in?: string | null };
 
 /**
  * Le texte d'une notification, ses passages liés en couleur (le nom d'un membre →
@@ -14,7 +14,7 @@ type TextLink = { text: string; link: string };
  * d'une notification. `maxLength` (la carte) : le texte sur une ligne de lecture, sans balises, tronqué à ce nombre de
  * caractères visibles sans couper un passage lié (décision 2026-11-26-cartes-notifications-tronquees).
  */
-export function NotificationText({ body, links, onLink, testID, type = 'small', maxLength }: { body: string; links: TextLink[]; onLink: (link: string) => void; testID: string; type?: 'small' | 'default'; maxLength?: number }) {
+export function NotificationText({ body, links, onLink, testID, type = 'small', maxLength }: { body: string; links: TextLink[]; onLink: (link: string, opensIn?: string | null) => void; testID: string; type?: 'small' | 'default'; maxLength?: number }) {
   const theme = useTheme();
   const parts = maxLength === undefined ? segments(body, links) : truncateSegments(segments(plainText(body), links), maxLength);
 
@@ -30,7 +30,7 @@ export function NotificationText({ body, links, onLink, testID, type = 'small', 
             style={{ color: theme.primary, fontWeight: '600' }}
             accessibilityRole="link"
             testID={`${testID}-link-${index}`}
-            onPress={() => segment.link && onLink(segment.link)}>
+            onPress={() => segment.link && onLink(segment.link, links.find((link) => link.link === segment.link)?.opens_in)}>
             {segment.text}
           </ThemedText>
         ),

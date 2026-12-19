@@ -17,7 +17,7 @@ import { showToast } from '@/shared/components/Toast';
 import { StatusTag } from '@/shared/components/StatusTag';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
-import { formSheetLink, openServed, resolveServed, type ResolvedTarget } from '@/shared/navigation/served';
+import { formSheetLink, openServed, type ResolvedTarget } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
@@ -90,11 +90,8 @@ export function NotificationDetailScreen({ id }: { id: string }) {
   // Un formulaire servi (un membre d'un partenaire touché dans son fil, décision web
   // 2026-12-14-fil-partenaire-panneau-membre) : dans le panneau des formulaires.
   function go(link: string, opensIn?: string | null) {
-    // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication, comme avant : un
-    // formulaire ou un profil dans un panneau de ce fil, un écran de l'app en page.
-    const resolved = resolveServed({ link });
-    const fallback = resolved?.kind === 'form' || resolved?.kind === 'member' ? 'sheet' : undefined;
-    openServed({ link, opens_in: opensIn ?? null }, { fallback, sheet: openHere, onDone: () => void refetch() });
+    // Là où le serveur le dit, un panneau dans celui de ce fil (décision web 2026-12-19-sans-indication-une-page).
+    openServed({ link, opens_in: opensIn ?? null }, { sheet: openHere, onDone: () => void refetch() });
   }
 
   /** Un formulaire ou un profil dans un panneau de ce fil ; le reste dans l'hôte de la racine. */

@@ -23,7 +23,7 @@ export type AppNotification = {
   /** Liens en plus, sous le texte (« Voir l'annonce » → `/offers/12`). */
   links: { label: string; link: string }[];
   /** Passages du texte qui ouvrent un écran (« Paul Etoa » → `/members/37`). */
-  text_links: { text: string; link: string }[];
+  text_links: { text: string; link: string; opens_in?: string | null }[];
   /** Libellé du bouton qui ouvre `link` (« Réservations reçues ») ; `null` : un libellé générique. */
   link_label: string | null;
   /** Un second bouton, à gauche du premier (« Annuler » → `/forms/offer.booking.cancel?record=9`), ou absent. */
@@ -139,6 +139,8 @@ export type NotificationActor = {
   photo: string | null;
   online: boolean;
   link: string;
+  /** Comment `link` s'ouvre (décision web 2026-12-19-sans-indication-une-page) ; absent : en page. */
+  opens_in?: string | null;
 };
 
 /** Une page de notifications, et les filtres de la liste (décision 2026-11-20-filtres-notifications). */

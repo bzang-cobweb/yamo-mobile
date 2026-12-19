@@ -26,7 +26,7 @@ import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
-import { OfferReviews, reviewActions, reviewFormLink, useReviewRemoval } from '../components/OfferReviews';
+import { OfferReviews, reviewActions, useReviewRemoval } from '../components/OfferReviews';
 import { PhotoCarousel } from '../components/PhotoCarousel';
 import { SectionAction } from '../components/SectionAction';
 import { useOfferDetail } from '../hooks/useOfferDetail';
@@ -252,10 +252,12 @@ function openBooking(offer: OfferDetail, signedIn: boolean, openSheet: (link: st
   router.push({ pathname: '/offers/[id]/book', params: { id: offer.id } });
 }
 
-/** Donner ou modifier son avis, là où le serveur le dit ; sans indication, dans un panneau, comme avant (décision 2026-11-26-avis-en-panneau). */
+/** Donner ou modifier son avis, là où le serveur le dit ; sans lien servi, rien (décision web 2026-12-19-sans-indication-une-page). */
 function writeReview(offer: OfferDetail, openSheet: (link: string) => void) {
   const write = offer.reviews?.write;
-  openServedLink(write?.link ?? reviewFormLink(offer.id), write?.opens_in, openSheet, 'sheet');
+  if (write) {
+    openServedLink(write.link, write.opens_in, openSheet);
+  }
 }
 
 function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferDetail; onReviewChanged: (message: string | null, failed?: boolean) => void; onWrite: () => void; onBook: () => void }) {

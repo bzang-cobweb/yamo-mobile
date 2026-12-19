@@ -38,7 +38,7 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
       openServed({ list: action.list, filter: action.filter, opens_in: action.opens_in ?? null });
     } else {
       // Là où le serveur le dit ; sans indication, un formulaire en panneau, comme avant (décision 2026-12-06-ouverture-servie).
-      openServedLink(action.link, action.opens_in, setForm, 'sheet');
+      openServedLink(action.link, action.opens_in, setForm);
     }
   }
 

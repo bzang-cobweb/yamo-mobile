@@ -64,7 +64,7 @@ describe('ProfileSubMenuScreen', () => {
       title: 'Informations personnelles',
       data: [
         { key: 'details', label: 'Mes informations', form: 'auth.profile.personal', icon: { ios: 'person', android: 'person' } },
-        { key: 'email', label: "Changer d'adresse e-mail", form: 'auth.profile.email', icon: { ios: 'envelope', android: 'mail' } },
+        { key: 'email', label: "Changer d'adresse e-mail", form: 'auth.profile.email', opens_in: 'modal', icon: { ios: 'envelope', android: 'mail' } },
       ],
     };
     await show();
@@ -181,7 +181,7 @@ describe('ProfileSubMenuScreen', () => {
       title: 'Informations',
       data: [
         { key: 'messages', label: 'Messages', link: '/notifications/abc' },
-        { key: 'contact', label: 'Contact', form: 'partner.partner', record: '4', params: { step: 'contact' }, description: 'awa@example.test' },
+        { key: 'contact', label: 'Contact', form: 'partner.partner', record: '4', params: { step: 'contact' }, opens_in: 'modal', description: 'awa@example.test' },
       ],
     };
     await show();
@@ -196,7 +196,7 @@ describe('ProfileSubMenuScreen', () => {
   it('sans logo, l’icône d’image manquante ; dessous, le lien servi ouvre le formulaire du logo (décision 2026-12-05-page-partenaire-logo)', async () => {
     mockSubMenu = {
       title: 'Chez Awa',
-      header: { image: null, image_placeholder: true, link: { key: 'logo', label: 'Ajouter un logo', form: 'partner.partner', record: '4.logo' }, title: 'Chez Awa' },
+      header: { image: null, image_placeholder: true, link: { key: 'logo', label: 'Ajouter un logo', form: 'partner.partner', record: '4.logo', opens_in: 'modal' }, title: 'Chez Awa' },
       data: [],
     };
     await show();
@@ -310,7 +310,7 @@ describe('ProfileSubMenuScreen', () => {
   });
 
   it('le bouton servi en bas ouvre son formulaire, ici les formules pour prolonger (décision 2026-12-05-page-partenaire-prolonger)', async () => {
-    mockSubMenu = { title: 'Meubles Akwa', footer: { label: 'Prolonger', form: 'subscription.extend', record: 'partner.10' }, data: [] };
+    mockSubMenu = { title: 'Meubles Akwa', footer: { label: 'Prolonger', form: 'subscription.extend', record: 'partner.10', opens_in: 'modal' }, data: [] };
     await show();
 
     expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Prolonger');
@@ -321,7 +321,7 @@ describe('ProfileSubMenuScreen', () => {
   it('un second bouton servi, à gauche : « Refuser » à côté d’« Accepter » (décision 2026-12-07-page-demande)', async () => {
     mockSubMenu = {
       title: 'Demande de séjour',
-      footer: { label: 'Accepter', form: 'offer.booking.accept', record: '12', secondary: { label: 'Refuser', form: 'offer.booking.refuse', record: '12', destructive: true } },
+      footer: { label: 'Accepter', form: 'offer.booking.accept', record: '12', opens_in: 'modal', secondary: { label: 'Refuser', form: 'offer.booking.refuse', record: '12', destructive: true, opens_in: 'modal' } },
       data: [],
     };
     await show();

@@ -25,7 +25,7 @@ import { FilterSheet } from '@/features/list/components/FilterSheet';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet } from '@/features/form/components/FormSheet';
-import { formSheetLink, openServed, type OpensIn, type ResolvedTarget } from '@/shared/navigation/served';
+import { formSheetLink, openServed, type ResolvedTarget } from '@/shared/navigation/served';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -180,22 +180,19 @@ export function ProfileListScreen({
 
   /** Une action du menu du haut : son formulaire, ou son envoi après confirmation ; « back » referme l'écran. */
   function pressHeaderAction(action: ListItemAction) {
-    // Là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication, comme avant : un lien en
-    // page (un formulaire en modale, « Ajouter » de « Mes offres », décision 2026-12-02-mes-offres-ajouter-en-menu), une
-    // liste (« Tarifs », décision 2026-12-04-tarifs-en-panneau) ou un formulaire lié (« Renommer », décision
-    // 2026-12-01-renommer-en-panneau) dans un panneau de cet écran.
+    // Là où le serveur le dit, un panneau dans celui de cet écran (décision web 2026-12-19-sans-indication-une-page).
     if (action.link) {
       openServed({ link: action.link, opens_in: action.opens_in ?? null }, { sheet: openHere, onDone: () => void reload() });
 
       return;
     }
     if (action.list) {
-      openServed({ list: action.list, filter: action.filter ?? {}, opens_in: action.opens_in ?? null }, { fallback: 'sheet', sheet: openHere, onDone: () => void reload() });
+      openServed({ list: action.list, filter: action.filter ?? {}, opens_in: action.opens_in ?? null }, { sheet: openHere, onDone: () => void reload() });
 
       return;
     }
     if (action.form) {
-      openServed({ form: action.form.form, record: action.form.record, opens_in: action.opens_in ?? null }, { fallback: 'sheet', sheet: openHere, onDone: () => void reload() });
+      openServed({ form: action.form.form, record: action.form.record, opens_in: action.opens_in ?? null }, { sheet: openHere, onDone: () => void reload() });
 
       return;
     }
@@ -245,17 +242,25 @@ export function ProfileListScreen({
   }
 
   /**
-   * Un formulaire de la liste, là où le serveur le dit (contrat web 2026-12-19-ouverture-servie-partout) ; sans indication,
-   * comme avant : `fallback` s'il y en a un, sinon sur place si l'écran qui la montre le demande (un panneau), sinon sa
-   * modale.
+   * Un formulaire de la liste, là où le serveur le dit (décision web 2026-12-19-sans-indication-une-page) ; en panneau,
+   * dans celui de l'écran qui la montre s'il en a un, sinon par-dessus cette liste.
    */
-  function openForm(target: { form: string; record?: string | null; opens_in?: string | null }, fallback?: OpensIn) {
-    if (!target.opens_in && !fallback && onOpenForm) {
-      onOpenForm({ form: target.form, ...(target.record ? { record: target.record } : {}) });
+  function openForm(target: { form: string; record?: string | null; opens_in?: string | null }) {
+    openServed(
+      { form: target.form, record: target.record ?? null, opens_in: target.opens_in ?? null },
+      {
+        sheet: (resolved) => {
+          if (resolved.kind === 'form' && onOpenForm) {
+            onOpenForm({ form: resolved.form, ...(resolved.record ? { record: resolved.record } : {}) });
 
-      return;
-    }
-    openServed({ form: target.form, record: target.record ?? null, opens_in: target.opens_in ?? null }, { fallback, sheet: openHere, onDone: () => void reload() });
+            return true;
+          }
+
+          return openHere(resolved);
+        },
+        onDone: () => void reload(),
+      },
+    );
   }
 
   /** Le pied de page : son formulaire (lié à son enregistrement), sinon son écran. */
@@ -436,9 +441,8 @@ export function ProfileListScreen({
                   if (!create) {
                     return;
                   }
-                  // Là où le serveur le dit ; sans indication, lié à un enregistrement, son formulaire en panneau, comme ceux
-                  // du menu ⋮ (décision web 2026-12-14-inviter-sous-la-recherche).
-                  openForm({ form: create.form, record: create.record, opens_in: create.opens_in }, create.record ? 'sheet' : undefined);
+                  // Là où le serveur le dit (décision web 2026-12-19-sans-indication-une-page).
+                  openForm({ form: create.form, record: create.record, opens_in: create.opens_in });
                 },
               }
             : topLink

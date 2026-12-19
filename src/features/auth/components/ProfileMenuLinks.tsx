@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListSheet } from '@/features/list/components/ListSheet';
-import { formSheetLink, openServed, type ServedTarget } from '@/shared/navigation/served';
+import { formSheetLink, openServed, resolveServed, type ServedTarget } from '@/shared/navigation/served';
 import { setFilterValues } from '@/features/list/utils/filters';
 import { MemberSheet } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -29,20 +29,23 @@ export function menuTarget({ form, list, menu, link, record, params, opens_in, p
 }
 
 /** Route ouverte par un lien du menu : un écran, son formulaire, sa liste ou son sous-menu. */
-export function menuHref({ form, list, menu, page, link, record, params, opens_in }: ProfileMenuItem): Href | null {
+export function menuHref({ form, list, menu, link, record, params, opens_in }: ProfileMenuItem): Href | null {
+  // Un formulaire servi en lien (`/forms/x?record=1`) : comme un formulaire nommé, ci-dessous.
+  const served = isName(link) ? resolveServed({ link }) : null;
+  if (served?.kind === 'form') {
+    return menuHref({ key: '', label: '', form: served.form, record: served.record, params: served.params, opens_in: served.page ? 'page' : opens_in });
+  }
   // Un écran servi tel quel, une notification (décision 2026-12-05-page-partenaire).
   if (isName(link)) {
     return link as Href;
   }
 
-  // Un formulaire, en vraie page (`opens_in: page`, ou l'ancien `page: true` : décision
-  // 2026-11-29-notifications-et-preferences-en-page) ou en modale (sans indication, ou `modal`), avec son enregistrement et
-  // ses paramètres (contrat web 2026-12-19-ouverture-servie-partout).
+  // Un formulaire, en page sans indication, en modale s'il le dit (décision web 2026-12-19-sans-indication-une-page),
+  // avec son enregistrement et ses paramètres.
   if (isName(form)) {
-    const inPage = opens_in === 'page' || (opens_in !== 'modal' && page === true);
     const query = { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) };
 
-    return { pathname: inPage ? '/forms/page/[form]' : '/forms/[form]', params: query };
+    return { pathname: opens_in === 'modal' ? '/forms/[form]' : '/forms/page/[form]', params: query };
   }
 
   if (isName(menu)) {

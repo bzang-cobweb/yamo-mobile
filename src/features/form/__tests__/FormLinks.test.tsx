@@ -33,7 +33,7 @@ describe('DynamicForm : les liens servis sous le formulaire (décision 2026-11-2
   beforeEach(() => jest.clearAllMocks());
 
   it('affiche chaque lien et ouvre son formulaire dans le profil', async () => {
-    await renderForm(definition([{ label: 'Vérifier mon adresse', form: 'auth.profile.email.verify' }]));
+    await renderForm(definition([{ label: 'Vérifier mon adresse', form: 'auth.profile.email.verify', opens_in: 'modal' }]));
 
     expect(screen.getByTestId('form-link-auth.profile.email.verify')).toHaveTextContent('Vérifier mon adresse');
     await fireEvent.press(screen.getByTestId('form-link-auth.profile.email.verify'));

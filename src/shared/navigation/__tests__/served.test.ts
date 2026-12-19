@@ -42,16 +42,15 @@ describe('openServed', () => {
     expect(servedSheets()).toEqual([]);
   });
 
-  it('un formulaire en modale, et par défaut', () => {
+  it('un formulaire en modale', () => {
     openServed({ form: 'offer.edit', record: '3', opens_in: 'modal' });
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.edit', record: '3' } });
-    openServed({ form: 'offer.edit', record: '3' });
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.edit', record: '3' } });
   });
 
-  it('sans indication, la façon de cet endroit (`fallback`)', () => {
-    openServed({ link: '/members/7' }, { fallback: 'sheet' });
-    expect(servedSheets().map((sheet) => sheet.target.kind)).toEqual(['member']);
+  it.each(kinds)('$name sans indication : une page, la seule règle (décision web 2026-12-19-sans-indication-une-page)', ({ target, page }) => {
+    openServed(target);
+    expect(mockPush).toHaveBeenLastCalledWith(page);
+    expect(servedSheets()).toEqual([]);
   });
 
   it('une liste servie garde ses filtres', () => {

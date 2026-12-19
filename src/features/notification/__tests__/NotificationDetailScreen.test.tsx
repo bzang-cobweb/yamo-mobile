@@ -54,13 +54,13 @@ const NOTIFICATION: AppNotification = {
   title: 'Demande de logement',
   tag: { label: 'En attente', tone: 'warning' },
   body: 'Paul Etoa demande un séjour pour « Studio photos ».',
-  actor: { id: '37', name: 'Paul Etoa', initials: 'PE', photo: null, online: true, link: '/members/37' },
+  actor: { id: '37', name: 'Paul Etoa', initials: 'PE', photo: null, online: true, link: '/members/37', opens_in: 'sheet' },
   summary: 'demande un séjour pour « Studio photos ».',
   message: 'Tournage d’un clip.',
   link: '/lists/offer.bookings.received',
   links: [],
   text_links: [
-    { text: 'Paul Etoa', link: '/members/37' },
+    { text: 'Paul Etoa', link: '/members/37', opens_in: 'sheet' },
     { text: 'Studio photos', link: '/offers/22' },
   ],
   link_label: 'Traiter la demande',
@@ -70,7 +70,7 @@ const NOTIFICATION: AppNotification = {
     offer: { title: 'Studio photos', rental_type: 'Location meublée', property_type: 'Studio' },
     composed_title: 'Location meublée · Studio',
     lines: [
-      { key: 'member', label: 'Membre', value: 'Léa Membre', link: '/members/5' },
+      { key: 'member', label: 'Membre', value: 'Léa Membre', link: '/members/5', opens_in: 'sheet' },
       { key: 'email', label: 'E-mail', value: 'lea@example.test' },
       { key: 'guests', label: 'Personnes', value: '2' },
       { key: 'arrival', label: 'Arrivée', value: '1 déc. 2026 à partir de 14:00' },
@@ -116,7 +116,7 @@ describe('NotificationDetailScreen', () => {
   });
 
   it('une conversation longue : remonter près du haut charge les messages précédents au-dessus, une fois par page (décision 2026-12-09-conversation-par-pages-et-mes-offres)', async () => {
-    const actor = { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' };
+    const actor = { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37', opens_in: 'sheet' };
     const step = (id: string, message: string) => ({ id, label: 'Message', actor, message, created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' });
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
@@ -149,10 +149,10 @@ describe('NotificationDetailScreen', () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
-        { id: 's1', label: 'Demande envoyée', actor: { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00', edited: true },
-        { id: 's2', label: 'Demande acceptée', actor: { id: '4', name: 'Propriétaire', initials: 'PR', photo: null, online: false, link: '/members/4' }, message: null, created_at: '2026-11-20T10:00:00Z', stamp: '20 nov. 2026 10:00' },
+        { id: 's1', label: 'Demande envoyée', actor: { id: '37', name: 'Membre', initials: 'ME', photo: null, online: false, link: '/members/37', opens_in: 'sheet' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00', edited: true },
+        { id: 's2', label: 'Demande acceptée', actor: { id: '4', name: 'Propriétaire', initials: 'PR', photo: null, online: false, link: '/members/4', opens_in: 'sheet' }, message: null, created_at: '2026-11-20T10:00:00Z', stamp: '20 nov. 2026 10:00' },
         // Le lecteur (compte 1) : sans nom ni photo.
-        { id: 's3', label: 'Demande annulée', actor: { id: '1', name: 'Moi Même', initials: 'MM', photo: null, online: false, link: '/members/1' }, message: null, created_at: '2026-11-20T11:00:00Z', stamp: '20 nov. 2026 11:00', delivery: 'delivered' },
+        { id: 's3', label: 'Demande annulée', actor: { id: '1', name: 'Moi Même', initials: 'MM', photo: null, online: false, link: '/members/1', opens_in: 'sheet' }, message: null, created_at: '2026-11-20T11:00:00Z', stamp: '20 nov. 2026 11:00', delivery: 'delivered' },
       ],
     });
     await show();
@@ -383,7 +383,7 @@ describe('NotificationDetailScreen', () => {
       heading: { title: 'Déménagement Express', subtitle: 'En une journée.', link: '/partners/18' },
       booking: undefined,
       lines: [
-        { key: 'changed_by', label: 'Modifié par', value: 'Awa', link: '/members/7' },
+        { key: 'changed_by', label: 'Modifié par', value: 'Awa', link: '/members/7', opens_in: 'sheet' },
         { key: 'slogan', label: 'Slogan', value: '« En une journée. » → « En une journée, sans casse. »' },
         { key: 'website', label: 'Lien', value: '(vide) → « https://demenagement.test »' },
       ],
@@ -611,7 +611,7 @@ describe('NotificationDetailScreen', () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
-        { id: 's1', label: 'Message', actor: { id: '9', name: 'Awa Ngono', initials: '', photo: null, online: false, link: '/forms/partner.member.card?record=18.9' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' },
+        { id: 's1', label: 'Message', actor: { id: '9', name: 'Awa Ngono', initials: '', photo: null, online: false, link: '/forms/partner.member.card?record=18.9', opens_in: 'sheet' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' },
       ],
     });
     await show();
@@ -626,8 +626,10 @@ describe('NotificationDetailScreen', () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       link: '/forms/offer.booking.edit?record=9',
+      link_opens_in: 'sheet',
       link_label: 'Modifier',
       secondary_link: '/forms/offer.booking.cancel?record=9',
+      secondary_link_opens_in: 'sheet',
       secondary_link_label: 'Annuler',
     });
     await show();

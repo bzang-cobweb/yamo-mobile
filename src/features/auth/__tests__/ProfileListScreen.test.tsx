@@ -128,7 +128,8 @@ function item(id: string, overrides: Partial<ListItem> = {}): ListItem {
     image: null,
     rating: null,
     highlight: null,
-    edit: { form: 'payments.card', record: id },
+    // Servi comme le serveur : sa modale (décision web 2026-12-19-sans-indication-une-page).
+    edit: { form: 'payments.card', record: id, opens_in: 'modal' },
     delete: {
       label: 'Retirer',
       confirm: 'Retirer cette carte ?',
@@ -146,7 +147,7 @@ function list(items: ListItem[], overrides: Partial<ListDefinition> = {}): ListD
     name: 'payments.cards',
     title: 'Mes cartes',
     empty: 'Aucune carte.',
-    create: { label: 'Ajouter une carte', form: 'payments.card' },
+    create: { label: 'Ajouter une carte', form: 'payments.card', opens_in: 'modal' },
     search: null,
     next_cursor: null,
     items,
@@ -1046,7 +1047,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
   it('le lien de création lié à un enregistrement, avec son icône : son formulaire en panneau, sans changer d’écran (décision web 2026-12-14-inviter-sous-la-recherche)', async () => {
     // Le formulaire du panneau, chargé.
     const definition = jest.spyOn(formDefinition, 'useFormDefinition').mockReturnValue({ data: undefined, isLoading: true } as never);
-    mockList = list([], { create: { label: 'Inviter un membre', form: 'partner.invite', record: '17', icon: { ios: 'person.badge.plus', android: 'person_add' } } });
+    mockList = list([], { create: { label: 'Inviter un membre', form: 'partner.invite', record: '17', opens_in: 'sheet', icon: { ios: 'person.badge.plus', android: 'person_add' } } });
     await renderScreen();
 
     expect(screen.getByTestId('profile-list-create')).toHaveTextContent('Inviter un membre', { exact: false });
@@ -1306,7 +1307,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
               submission: { method: 'POST', endpoint: '/v1/bookings/5/accept', destructive: false, success: { action: 'back', message: 'Demande acceptée.' } },
               form: null,
             },
-            { label: 'Refuser', style: 'destructive', confirm: null, submission: null, form: { form: 'offer.booking.refuse', record: '5' } },
+            { label: 'Refuser', style: 'destructive', confirm: null, submission: null, form: { form: 'offer.booking.refuse', record: '5' }, opens_in: 'modal' },
           ],
         }),
       ]);
@@ -1329,7 +1330,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     it('le compteur n’ouvre rien ; le bouton du bas ouvre son formulaire', async () => {
       mockList = list([item('12', { counter: { label: '2 demandes en attente', list: 'offer.bookings.received', filter: { offer: '12', status: 'pending' } } })], {
         create: null,
-        footer: { label: 'Ajouter un logement', form: 'offer.offer', link: null },
+        footer: { label: 'Ajouter un logement', form: 'offer.offer', link: null, opens_in: 'modal' },
       });
       await renderScreen();
 
@@ -1361,7 +1362,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     it('le menu ⋮ du haut peut ouvrir la page d’un formulaire servi (« Ajouter » de « Mes offres », décision 2026-12-02-mes-offres-ajouter-en-menu)', async () => {
       mockList = list([item('1')], {
         create: null,
-        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/forms/offer.offer' }],
+        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/forms/offer.offer', opens_in: 'modal' }],
       });
       await renderScreen();
 
@@ -1413,7 +1414,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     it('le menu ⋮ du haut peut ouvrir une liste servie dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau)', async () => {
       mockList = list([item('1')], {
         create: null,
-        header_actions: [{ label: 'Tarifs', style: 'default', confirm: null, submission: null, form: null, link: null, list: 'subscription.pricing.offer', filter: {} }],
+        header_actions: [{ label: 'Tarifs', style: 'default', confirm: null, submission: null, form: null, link: null, list: 'subscription.pricing.offer', filter: {}, opens_in: 'sheet' }],
       });
       await renderScreen();
       expect(screen.queryByTestId('profile-list-header-list')).toBeNull();
@@ -1523,7 +1524,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     });
 
     it('le bouton du bas lié à un enregistrement : son formulaire avec `record`, sur place si l’écran le demande (décision 2026-12-01-panneau-favoris-servi)', async () => {
-      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
+      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12', opens_in: 'modal' } });
       await renderScreen();
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
@@ -1550,7 +1551,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     });
 
     it('dans un panneau, le bouton du bas ouvre son formulaire sur place, rien n’est poussé (décision 2026-12-01-panneau-favoris-servi)', async () => {
-      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12' } });
+      mockList = list([], { create: null, footer: { label: 'Créer une liste', form: 'offer.wishlist.create', link: null, record: '12', opens_in: 'sheet' } });
       const onOpenForm = jest.fn();
       await renderScreen({ bare: true, onOpenForm });
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
