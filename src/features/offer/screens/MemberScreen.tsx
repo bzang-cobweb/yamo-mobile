@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/features/auth/components/Avatar';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
+import { CONTACT_LINK } from '@/features/notification/components/SummaryLines';
 import { NetworkError } from '@/shared/api/errors';
 import { BackHeader } from '@/shared/components/BackHeader';
 import { useI18n } from '@/shared/i18n/I18nContext';
@@ -86,7 +87,6 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
           </ThemedText>
         )}
       </View>
-      {member.description && <ThemedText testID="member-description">{member.description}</ThemedText>}
       <View style={[styles.facts, { borderColor: theme.backgroundSelected }]}>
         {member.facts.map((fact) => (
           <View key={fact.label} style={styles.fact} testID={`member-fact-${fact.label}`}>
@@ -95,7 +95,13 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
               // Une note qui mène à ses avis, là où le serveur le dit (décision web 2026-12-19-profil-notes-vers-les-avis).
               <Pressable
                 accessibilityRole="link"
-                onPress={() => openServed({ link: fact.link ?? null, list: fact.list ?? null, filter: fact.filter ?? null, opens_in: fact.opens_in ?? null })}
+                // Un téléphone (`tel:`) s'appelle, servi à l'autre partie d'une réservation acceptée (décision web
+                // 2026-12-19-telephone-sans-email) ; le reste s'ouvre là où le serveur le dit.
+                onPress={() =>
+                  fact.link && CONTACT_LINK.test(fact.link)
+                    ? void Linking.openURL(fact.link)
+                    : openServed({ link: fact.link ?? null, list: fact.list ?? null, filter: fact.filter ?? null, opens_in: fact.opens_in ?? null })
+                }
                 testID={`member-fact-${fact.label}-link`}>
                 <ThemedText type="smallBold" themeColor="primary" >
                   {fact.value}
@@ -107,6 +113,9 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
           </View>
         ))}
       </View>
+      {/* Sa description, sous ses informations, juste avant ses annonces (« mettre la description avant le carousel des
+          annonces », décision web 2026-12-19-profil-description-avant-annonces). */}
+      {member.description && <ThemedText testID="member-description">{member.description}</ThemedText>}
       {withOffers && member.offers && member.offers.items.length > 0 && (
         // Le carrousel va jusqu'aux bords de l'écran : sa propre marge, comme l'accueil.
         <View style={styles.offers}>

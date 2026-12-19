@@ -71,3 +71,11 @@ describe('openServed', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
+
+describe('un profil avec son rôle (décision web 2026-12-19-panneau-membre-note-du-role)', () => {
+  it('« Client » ou « Annonceur » d’une réservation : le rôle suit le profil', () => {
+    expect(resolveServed({ link: '/members/36?role=client' })).toEqual({ kind: 'member', id: '36', role: 'client' });
+    expect(resolveServed({ link: '/members/35?role=advertiser' })).toEqual({ kind: 'member', id: '35', role: 'advertiser' });
+    expect(resolveServed({ link: '/members/35' })).toEqual({ kind: 'member', id: '35' });
+  });
+});

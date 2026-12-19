@@ -67,10 +67,13 @@ export class OfferService {
 
   /**
    * `GET /api/v1/members/{id}` — la page publique d'un membre (décision 2026-11-19-page-membre) ; `panel` : la fiche de son
-   * panneau, que le serveur sert plus courte (décision web 2026-12-19-panneau-membre-sans-description).
+   * panneau, que le serveur sert plus courte (décision web 2026-12-19-panneau-membre-sans-description) ; `role` : son
+   * rôle pour celui qui l'ouvre, la seule note de ce rôle (décision web 2026-12-19-panneau-membre-note-du-role).
    */
-  async member(id: string, panel = false): Promise<MemberProfile> {
-    return (await this.client.get<{ data: MemberProfile }>(`/v1/members/${encodeURIComponent(id)}${panel ? '?panel=1' : ''}`)).data;
+  async member(id: string, panel = false, role?: 'client' | 'advertiser'): Promise<MemberProfile> {
+    const query = [panel ? 'panel=1' : null, role ? `role=${role}` : null].filter(Boolean).join('&');
+
+    return (await this.client.get<{ data: MemberProfile }>(`/v1/members/${encodeURIComponent(id)}${query ? `?${query}` : ''}`)).data;
   }
 }
 

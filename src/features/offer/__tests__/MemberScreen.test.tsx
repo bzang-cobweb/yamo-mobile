@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { router } from 'expo-router';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -92,6 +93,29 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     expect(screen.queryByTestId('member-offers')).toBeNull();
   });
 
+  it('son téléphone, servi après une réservation acceptée, s’appelle (décision web 2026-12-19-telephone-sans-email)', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: '',
+      name: 'paul.etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [{ label: 'Téléphone', value: '+237 6 90 00 00 01', link: 'tel:+237690000001' }],
+      offers: null,
+    });
+    await show();
+
+    const link = await screen.findByTestId('member-fact-Téléphone-link');
+    (router.push as jest.Mock).mockClear();
+    await fireEvent.press(link);
+
+    expect(screen.getByText('+237 6 90 00 00 01')).toBeTruthy();
+    expect(open).toHaveBeenCalledWith('tel:+237690000001');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('une erreur propose de réessayer', async () => {
     jest.spyOn(offerService, 'member').mockRejectedValue(new Error('boom'));
     await show();
@@ -114,18 +138,35 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     await render(
       <QueryClientProvider client={client}>
         <I18nContext.Provider value={TEST_I18N}>
-          <MemberSheet member={{ id: '37', title: 'Hôte' }} onClose={jest.fn()} />
+          <MemberSheet member={{ id: '37', title: 'Annonceur', role: 'advertiser' }} onClose={jest.fn()} />
         </I18nContext.Provider>
       </QueryClientProvider>,
     );
 
     expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
-    // Titré du nom du lien qui l'ouvre.
-    // Sans titre ni bordure : le nom est sous la photo (décision web 2026-12-14-profil-panneau-sans-titre).
-    expect(screen.queryByTestId('member-sheet-heading')).toBeNull();
+    // Titré du libellé du bloc qui l'ouvre (« mettre client ou annonceur comme titre », décision web
+    // 2026-12-19-panneau-membre-titre-du-bloc).
+    expect(screen.getByTestId('member-sheet-heading')).toHaveTextContent('Annonceur');
+    // Son rôle demandé au serveur : la seule note d'annonceur (décision web 2026-12-19-panneau-membre-note-du-role).
+    expect(offerService.member).toHaveBeenCalledWith('37', true, 'advertiser');
     expect(screen.getByTestId('member-fact-Séjours')).toBeTruthy();
     expect(screen.getByTestId('avatar-icon')).toBeTruthy();
     expect(screen.queryByTestId('member-offers')).toBeNull();
+  });
+
+  it('ouvert sans libellé (un nom dans un fil) : sans titre ni bordure (décision web 2026-12-14-profil-panneau-sans-titre)', async () => {
+    jest.spyOn(offerService, 'member').mockResolvedValue({ title: '', name: 'Paul Etoa', initials: 'PE', photo: null, since: '', description: null, facts: [], offers: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <MemberSheet member={{ id: '37' }} onClose={jest.fn()} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
+    expect(screen.queryByTestId('member-sheet-heading')).toBeNull();
   });
 
   it('un lien de membre se reconnaît à son chemin', () => {

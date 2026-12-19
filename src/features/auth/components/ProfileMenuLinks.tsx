@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListSheet } from '@/features/list/components/ListSheet';
-import { formSheetLink, openServed, type ServedTarget } from '@/shared/navigation/served';
+import { formSheetLink, openServed, type MemberRole, type ServedTarget } from '@/shared/navigation/served';
 import { setFilterValues } from '@/features/list/utils/filters';
 import { MemberSheet } from '@/features/offer/components/MemberSheet';
 import { ThemedText } from '@/shared/theme/components/themed-text';
@@ -78,7 +78,7 @@ export function ProfileMenuLinks({
 }) {
   // La page d'un membre ouverte dans un panneau (`/members/{id}` marqué `opens_in: 'sheet'`, décision web
   // 2026-12-12-profil-en-panneau).
-  const [memberSheet, setMemberSheet] = useState<{ id: string; title: string } | null>(null);
+  const [memberSheet, setMemberSheet] = useState<{ id: string; title: string; role?: MemberRole } | null>(null);
   // Une liste servie `opens_in: 'sheet'` (« Avis » de la page d'une réservation, décision web
   // 2026-12-18-page-reservation-avis) : dans un panneau, avec ses filtres déjà choisis.
   const [listSheet, setListSheet] = useState<{ list: string; filter: Record<string, string> } | null>(null);
@@ -113,7 +113,7 @@ export function ProfileMenuLinks({
                   {
                     sheet: (target) => {
                       if (target.kind === 'member') {
-                        setMemberSheet({ id: target.id, title: item.label });
+                        setMemberSheet({ id: target.id, title: item.label, role: target.role });
                       } else if (target.kind === 'form' && onOpenForm) {
                         onOpenForm(formSheetLink(target));
                       } else if (target.kind === 'page' && onOpenSheet) {
