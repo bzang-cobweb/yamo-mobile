@@ -207,7 +207,7 @@ export type FormDefinition = {
   submit: FormSubmit;
 };
 
-/** Un lien sous un formulaire : son texte et le formulaire qu'il ouvre (`/profile/[form]`). */
+/** Un lien sous un formulaire : son texte et le formulaire qu'il ouvre (`/forms/[form]`). */
 export type FormLink = { label: string; form: string };
 
 /**

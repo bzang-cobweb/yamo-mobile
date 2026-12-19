@@ -74,7 +74,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-link-email-icon')).toBeTruthy();
     expect(mockRefetch).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('profile-link-email'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.profile.email' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'auth.profile.email' } });
   });
 
   it('un lien destructif (« Supprimer » un pack) : un simple lien rouge, centré, sans icône ni chevron ; il ouvre son formulaire en panneau', async () => {
@@ -94,7 +94,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(StyleSheet.flatten(screen.getByText('Supprimer').props.style)).toMatchObject({ color: expect.any(String) });
     expect(screen.queryByTestId('profile-link-remove-icon')).toBeNull();
     await fireEvent.press(remove);
-    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/subscription.pack.delete?record=4');
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/forms/subscription.pack.delete?record=4');
   });
 
   it('chaque lien porte sa ligne grise servie, en petit sous le libellé (contrat 2026-11-28-panneau-et-profil)', async () => {
@@ -151,7 +151,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-header-tag-0')).toHaveTextContent(/Validé/);
     expect(screen.getByTestId('profile-submenu-header-tag-1')).toHaveTextContent(/Affiché jusqu’au/);
     await fireEvent.press(screen.getByTestId('profile-link-information'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/menu/[menu]', params: { menu: 'partner.4.info' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/pages/[page]', params: { page: 'partner.4.info' } });
     // Sans `progress` servi, pas de barre.
     expect(screen.queryByTestId('profile-submenu-header-progress')).toBeNull();
   });
@@ -190,7 +190,7 @@ describe('ProfileSubMenuScreen', () => {
     await fireEvent.press(screen.getByTestId('profile-link-messages'));
     expect(router.push).toHaveBeenCalledWith('/notifications/abc');
     await fireEvent.press(screen.getByTestId('profile-link-contact'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { step: 'contact', form: 'partner.partner', record: '4' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { step: 'contact', form: 'partner.partner', record: '4' } });
   });
 
   it('sans logo, l’icône d’image manquante ; dessous, le lien servi ouvre le formulaire du logo (décision 2026-12-05-page-partenaire-logo)', async () => {
@@ -205,7 +205,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-header-image-empty')).toBeTruthy();
     expect(screen.getByTestId('profile-submenu-header-link')).toHaveTextContent(/^Ajouter un logo$/);
     await fireEvent.press(screen.getByTestId('profile-submenu-header-link'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.partner', record: '4.logo' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'partner.partner', record: '4.logo' } });
   });
 
   it('des photos servies : le carrousel de la fiche, qui ouvre la galerie, à la place de l’image (décision web 2026-12-18-reserves-app-espaces-et-galerie)', async () => {
@@ -315,7 +315,7 @@ describe('ProfileSubMenuScreen', () => {
 
     expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Prolonger');
     await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'subscription.extend', record: 'partner.10' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'subscription.extend', record: 'partner.10' } });
   });
 
   it('un second bouton servi, à gauche : « Refuser » à côté d’« Accepter » (décision 2026-12-07-page-demande)', async () => {
@@ -329,9 +329,9 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Accepter');
     expect(screen.getByTestId('profile-submenu-footer-secondary')).toHaveTextContent('Refuser');
     await fireEvent.press(screen.getByTestId('profile-submenu-footer-secondary'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.refuse', record: '12' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking.refuse', record: '12' } });
     await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.accept', record: '12' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking.accept', record: '12' } });
   });
 
   it('un sous-menu servi en panneau s’ouvre par-dessus la page, sans changer d’écran (décision 2026-12-07-statistiques-en-panneau)', async () => {
@@ -351,7 +351,7 @@ describe('ProfileSubMenuScreen', () => {
 
     await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.booking.cancel?record=12');
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/forms/offer.booking.cancel?record=12');
   });
 
   it('une icône servie dans la barre ouvre son lien, ses non lues en pastille (décision 2026-12-08-discussion-dans-la-barre)', async () => {
@@ -377,7 +377,7 @@ describe('ProfileSubMenuScreen', () => {
       'booking.12.conflicts': {
         title: '1 demande en conflit',
         fit_content: true,
-        data: [{ key: 'conflict-13', label: 'demo.visiteur2', description: 'Séjour · du 18 au 21 déc.', link: '/profile/menu/booking.13' }],
+        data: [{ key: 'conflict-13', label: 'demo.visiteur2', description: 'Séjour · du 18 au 21 déc.', link: '/pages/booking.13' }],
         footer: { label: 'Confirmer', form: 'offer.booking.accept', record: '12', opens_in: 'sheet' },
       },
     };
@@ -389,7 +389,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-link-conflict-13')).toBeTruthy();
     // « Confirmer », sous les lignes du panneau : le formulaire par-dessus.
     await fireEvent.press(screen.getAllByText('Confirmer')[0]);
-    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/profile/offer.booking.accept?record=12');
+    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/forms/offer.booking.accept?record=12');
     mockSubMenus = {};
   });
 
@@ -399,7 +399,7 @@ describe('ProfileSubMenuScreen', () => {
 
     await fireEvent.press(screen.getByTestId('profile-link-review'));
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/profile/offer.review?record=12');
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('/forms/offer.review?record=12');
   });
 
   it('dans un sous-menu en panneau : un formulaire servi en panneau s’ouvre par-dessus ; un autre écran ferme d’abord le panneau (décision web 2026-12-13-invitation-recue-en-panneau)', async () => {
@@ -409,7 +409,7 @@ describe('ProfileSubMenuScreen', () => {
         title: 'Énergie Solaire CM',
         data: [
           { key: 'partner', label: 'Voir la page publique', link: '/partners/15' },
-          { key: 'decline', label: 'Refuser', link: '/profile/partner.invitation.decline?record=7', form: 'partner.invitation.decline', record: '7', opens_in: 'sheet' },
+          { key: 'decline', label: 'Refuser', link: '/forms/partner.invitation.decline?record=7', form: 'partner.invitation.decline', record: '7', opens_in: 'sheet' },
         ],
       },
     };
@@ -419,7 +419,7 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-sheet')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('profile-link-decline'));
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/profile/partner.invitation.decline?record=7');
+    expect(screen.getAllByTestId('form-sheet').map((sheet) => sheet.props.children)).toContain('/forms/partner.invitation.decline?record=7');
 
     await fireEvent.press(screen.getByTestId('profile-link-partner'));
     expect(screen.queryByTestId('profile-submenu-sheet')).toBeNull();

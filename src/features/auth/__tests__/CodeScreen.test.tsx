@@ -18,12 +18,12 @@ import { isCodePageOpen, settleCodePage, verifyByCode, type VerifiedResult } fro
 // La page « Code de confirmation » du profil (décision 2026-11-28-app-page-du-code) : le vrai formulaire du code, sa
 // définition servie simulée (`submit.hidden`, comme le serveur).
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
-// La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
+// La pile qui présente la modale (`forms/(modal)`) : la croix du code la ferme (décision
 // 2026-11-29-app-formulaire-en-modale).
 const mockModal = { canGoBack: () => true, goBack: jest.fn() };
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
-  useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => mockModal }),
+  useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/forms/${screen}`), getParent: () => mockModal }),
   useRootNavigationState: () => undefined,
   useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
 }));
@@ -71,13 +71,13 @@ const sms: Challenge = { challenge: 'abc', channel: 'sms', destination: '+41 •
 const email: Challenge = { challenge: 'def', channel: 'email', destination: 'j•••@example.com' };
 const user = { id: 1, phone_verified: true };
 
-/** La route `/profile/code` : montée par `router.push`, démontée par `router.back` (la pile). */
+/** La route `/forms/code` : montée par `router.push`, démontée par `router.back` (la pile). */
 function CodeRoute() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     jest.mocked(router.push).mockImplementation((href) => {
-      if (href === '/profile/code') {
+      if (href === '/forms/code') {
         setOpen(true);
       }
     });
@@ -132,7 +132,7 @@ describe('CodeScreen (la page du code du profil)', () => {
     await renderRoute();
     await open(sms);
 
-    expect(router.push).toHaveBeenCalledWith('/profile/code');
+    expect(router.push).toHaveBeenCalledWith('/forms/code');
     expect(screen.getByTestId('back-header-title')).toHaveTextContent('Code de confirmation');
     expect(screen.getByTestId('back-header-close')).toHaveProp('accessibilityLabel', 'Fermer');
     expect(screen.queryByTestId('back-header-link')).toBeNull();

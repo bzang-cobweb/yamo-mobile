@@ -57,7 +57,7 @@ export function reviewActions(reviews: Reviews, signedIn: boolean): { section: R
  * panneau à sa hauteur (décision 2026-11-26-avis-en-panneau).
  */
 export function reviewFormLink(offerId: string): string {
-  return `/profile/${REVIEW_FORM}?record=${offerId}`;
+  return `/forms/${REVIEW_FORM}?record=${offerId}`;
 }
 
 /**

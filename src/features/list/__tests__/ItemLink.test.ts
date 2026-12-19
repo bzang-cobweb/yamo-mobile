@@ -8,10 +8,14 @@ describe('ITEM_LINK', () => {
     expect(ITEM_LINK.test('/offers/12')).toBe(true);
     expect(ITEM_LINK.test('/offers/12/calendar')).toBe(true);
     expect(ITEM_LINK.test('/notifications/120a1d3e-d393-4faf-9cf1-54c475105612')).toBe(true);
+    expect(ITEM_LINK.test('/pages/partner.12')).toBe(true);
+    // L'ancien chemin, des liens déjà envoyés (décision web 2026-12-19-routes-forms-et-pages).
     expect(ITEM_LINK.test('/profile/menu/partner.12')).toBe(true);
   });
 
   it('accepte un formulaire servi sur un enregistrement (décision 2026-12-07-calendrier-panneau-demande)', () => {
+    expect(ITEM_LINK.test('/forms/offer.booking.calendar?record=12')).toBe(true);
+    expect(ITEM_LINK.test('/forms/offer.booking.calendar')).toBe(false);
     expect(ITEM_LINK.test('/profile/offer.booking.calendar?record=12')).toBe(true);
     expect(ITEM_LINK.test('/profile/offer.booking.calendar')).toBe(false);
     expect(ITEM_LINK.test('/profile/offer.booking.calendar?record=')).toBe(false);
@@ -20,6 +24,8 @@ describe('ITEM_LINK', () => {
 
   it('refuse le reste', () => {
     expect(ITEM_LINK.test('https://example.test/offers/12')).toBe(false);
+    expect(ITEM_LINK.test('/pages/')).toBe(false);
+    expect(ITEM_LINK.test('/pages/partner.12/x')).toBe(false);
     expect(ITEM_LINK.test('/profile/menu/')).toBe(false);
     expect(ITEM_LINK.test('/profile/menu/partner.12/x')).toBe(false);
     expect(ITEM_LINK.test('/offers/abc')).toBe(false);

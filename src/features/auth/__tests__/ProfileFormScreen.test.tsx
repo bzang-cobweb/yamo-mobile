@@ -17,10 +17,10 @@ import { isCodePageOpen, settleCodePage } from '../utils/code-page';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
-// La pile qui présente la modale (`profile/(modal)`) : la croix du code la ferme (décision
+// La pile qui présente la modale (`forms/(modal)`) : la croix du code la ferme (décision
 // 2026-11-29-app-formulaire-en-modale).
 const mockModal = { canGoBack: () => true, goBack: jest.fn() };
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => mockModal }), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/forms/${screen}`), getParent: () => mockModal }), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -72,7 +72,7 @@ function definition(submit: Partial<FormDefinition['submit']> = {}): FormDefinit
 const user = { id: 1, full_name: 'Jeanne Dupont', locale: 'en' };
 
 /**
- * La page du code (`/profile/code`, décision 2026-11-28-app-page-du-code), par-dessus le formulaire : montée par
+ * La page du code (`/forms/code`, décision 2026-11-28-app-page-du-code), par-dessus le formulaire : montée par
  * `router.push`, démontée par `router.back` (la pile).
  */
 function CodeRoute() {
@@ -80,7 +80,7 @@ function CodeRoute() {
 
   useEffect(() => {
     jest.mocked(router.push).mockImplementation((href) => {
-      if (href === '/profile/code') {
+      if (href === '/forms/code') {
         setOpen(true);
       }
     });
@@ -167,7 +167,7 @@ describe('ProfileFormScreen (tout formulaire du profil, sans le connaître d’a
 
     // Une page, pas un panneau, titrée comme le formulaire de départ (décision 2026-11-29-titre-du-code), la croix à
     // droite, pas de flèche.
-    expect(router.push).toHaveBeenCalledWith('/profile/code');
+    expect(router.push).toHaveBeenCalledWith('/forms/code');
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(screen.getByTestId('code-step')).toBeTruthy();
     expect(screen.queryByText('Code de confirmation')).toBeNull();

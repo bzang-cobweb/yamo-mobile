@@ -16,7 +16,7 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
  * profil : le logo et le pays sur l'Accueil et la Recherche, le titre de la page sur les autres (décision
  * 2026-12-01-barre-du-haut-par-onglet) ; menu fixe en bas, Accueil (écran par défaut),
  * Recherche, l'onglet à l'icône du logo (réservations, favoris, offres, partenaires), Messages (avec la pastille des non lus) et Profil ; plus d'onglet Notifications (décision 2026-12-09-contrat-sans-notifications). Icônes seules ; leur nom, servi par l'API, est annoncé aux lecteurs
- * d'écran. Les formulaires du profil (`app/profile/[form].tsx`) s'ouvrent hors des
+ * d'écran. Les formulaires du profil (`app/forms/[form].tsx`) s'ouvrent hors des
  * onglets, par-dessus ; les listes du profil gardent le menu.
  */
 /** L'icône de l'onglet `space` : le s à toit du logo, au repos et ouvert. */

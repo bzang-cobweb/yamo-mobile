@@ -139,9 +139,9 @@ function MemberSheet({ partnerId, memberId, onClose }: { partnerId: string; memb
   );
 }
 
-/** Le lien du formulaire d'un membre : `/profile/partner.member?record=12.5`. */
+/** Le lien du formulaire d'un membre : `/forms/partner.member?record=12.5`. */
 export function memberFormLink(partnerId: string, memberId: string): string {
-  return `/profile/partner.member?record=${encodeURIComponent(`${partnerId}.${memberId}`)}`;
+  return `/forms/partner.member?record=${encodeURIComponent(`${partnerId}.${memberId}`)}`;
 }
 
 const styles = StyleSheet.create({

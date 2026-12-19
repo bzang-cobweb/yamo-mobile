@@ -611,7 +611,7 @@ describe('NotificationDetailScreen', () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
       history: [
-        { id: 's1', label: 'Message', actor: { id: '9', name: 'Awa Ngono', initials: '', photo: null, online: false, link: '/profile/partner.member.card?record=18.9' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' },
+        { id: 's1', label: 'Message', actor: { id: '9', name: 'Awa Ngono', initials: '', photo: null, online: false, link: '/forms/partner.member.card?record=18.9' }, message: 'Bonjour !', created_at: '2026-11-20T09:00:00Z', stamp: '20 nov. 2026 09:00' },
       ],
     });
     await show();
@@ -625,9 +625,9 @@ describe('NotificationDetailScreen', () => {
   it('le membre, demande en attente : « Modifier » et « Annuler » ouvrent leur formulaire dans un panneau ; envoyé, il se ferme et la demande est relue (décision 2026-11-26-formulaires-en-panneau)', async () => {
     jest.spyOn(notificationService, 'conversation').mockResolvedValue({
       ...NOTIFICATION,
-      link: '/profile/offer.booking.edit?record=9',
+      link: '/forms/offer.booking.edit?record=9',
       link_label: 'Modifier',
-      secondary_link: '/profile/offer.booking.cancel?record=9',
+      secondary_link: '/forms/offer.booking.cancel?record=9',
       secondary_link_label: 'Annuler',
     });
     await show();

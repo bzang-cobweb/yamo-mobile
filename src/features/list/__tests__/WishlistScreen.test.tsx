@@ -186,7 +186,7 @@ describe('WishlistScreen (décision 2026-11-27-listes-de-favoris)', () => {
     await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
 
     expect(router.push).not.toHaveBeenCalled();
-    expect(mockFormSheet).toHaveBeenLastCalledWith(expect.objectContaining({ link: '/profile/offer.wishlist?record=5' }));
+    expect(mockFormSheet).toHaveBeenLastCalledWith(expect.objectContaining({ link: '/forms/offer.wishlist?record=5' }));
     expect(screen.getByTestId('profile-list-header-form')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('profile-list-header-form-done'));

@@ -349,7 +349,7 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
           <Pressable
             testID="offer-edit"
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/profile/[form]', params: { form: edit.form, record: offer.id } })}
+            onPress={() => router.push({ pathname: '/forms/[form]', params: { form: edit.form, record: offer.id } })}
             style={({ pressed }) => [styles.bookButton, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
             <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
               {edit.label}

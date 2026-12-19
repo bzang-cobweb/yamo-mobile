@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { Challenge, VerifyResult } from '../types';
 
 /**
- * La page du code du profil (`/profile/code`, décision 2026-11-28-app-page-du-code) : un formulaire du profil, une
+ * La page du code du profil (`/forms/code`, décision 2026-11-28-app-page-du-code) : un formulaire du profil, une
  * action de liste ou du menu du haut a reçu un défi ; l'opération n'est faite qu'une fois le code validé. Le défi
  * attendu est un état du module : l'appelant ouvre la page par {@link verifyByCode} et en attend le résultat, la page
  * (`CodeScreen`) le lit et le rend.
@@ -74,7 +74,7 @@ export function verifyByCode(
   challenge: Challenge,
   {
     applyUser = true,
-    open = () => router.push('/profile/code'),
+    open = () => router.push('/forms/code'),
     title,
     afterForm = false,
   }: { applyUser?: boolean; open?: () => void; title?: string; afterForm?: boolean } = {},

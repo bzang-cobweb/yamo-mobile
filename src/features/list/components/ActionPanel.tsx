@@ -12,7 +12,7 @@ import { PartnerStatisticsPanel } from '@/features/partner/components/PartnerSta
 const PANELS: Record<string, (record: string, onDone?: () => void) => ReactElement> = {
   'offer.reviews': (record) => <OfferReviewsList offer={record} bare />,
   'partner.members': (record) => <PartnerMembers id={record} />,
-  // Un formulaire servi, l'enregistrement étant son lien (`/profile/partner.member?record=12.5`) : le panneau d'un membre
+  // Un formulaire servi, l'enregistrement étant son lien (`/forms/partner.member?record=12.5`) : le panneau d'un membre
   // depuis la liste des membres (décision 2026-12-05-membre-formulaire-servi).
   form: (record, onDone) => <ServedFormPanel link={record} onDone={onDone} />,
   'partner.statistics': (record) => <PartnerStatisticsPanel id={record} />,

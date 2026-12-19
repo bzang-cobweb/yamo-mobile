@@ -10,7 +10,7 @@ import { currentCodeRequest, nextChallenge, settleCodePage, subscribeCodePage } 
 import { ProfileScreenShell } from './ProfileFormScreen';
 
 /**
- * La page « Code de confirmation » du profil (`/profile/code`, décision 2026-11-28-app-page-du-code), pour tout code
+ * La page « Code de confirmation » du profil (`/forms/code`, décision 2026-11-28-app-page-du-code), pour tout code
  * demandé par un formulaire du profil ou une action de liste : l'en-tête titré, une croix à droite qui ferme sans valider
  * toute la modale où la page s'ouvre (avec le formulaire qui l'a ouverte, décision 2026-11-29-app-formulaire-en-modale) ;
  * ouverte par un formulaire, la flèche qui y revient (décision 2026-11-29-code-retour-et-alignement) ; le formulaire du code partagé avec la connexion (`CodeForm`). Le défi vient de `verifyByCode`, à qui la page rend le
@@ -51,7 +51,7 @@ export function CodeScreen() {
   const { challenge, applyUser, title, afterForm } = shown;
 
   return (
-    // La croix ferme la modale (la pile `profile/(modal)`) : le formulaire dessous aussi.
+    // La croix ferme la modale (la pile `forms/(modal)`) : le formulaire dessous aussi.
     // Ouverte par un formulaire, dans sa modale : la flèche revient au formulaire, la croix ferme la modale ; seule dans
     // sa modale (une carte, le menu du haut) : la croix seule (décision 2026-11-29-code-retour-et-alignement).
     <ProfileScreenShell

@@ -70,7 +70,7 @@ jest.mock('expo-router', () => {
 
   return {
     router: { back: jest.fn(), push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true },
-    useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/profile/${screen}`), getParent: () => ({ canGoBack: () => true, goBack: () => jest.requireMock<typeof import('expo-router')>('expo-router').router.back() }) }),
+    useNavigation: () => ({ getState: () => ({ index: 0 }), push: (screen: string) => jest.requireMock<typeof import('expo-router')>('expo-router').router.push(`/forms/${screen}`), getParent: () => ({ canGoBack: () => true, goBack: () => jest.requireMock<typeof import('expo-router')>('expo-router').router.back() }) }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
     useRootNavigationState: () => undefined,
     useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }),
@@ -156,13 +156,13 @@ function list(items: ListItem[], overrides: Partial<ListDefinition> = {}): ListD
 
 const mockSetUser = jest.fn();
 
-/** La page du code (`/profile/code`), par-dessus la liste : montée par `router.push`, démontée par `router.back`. */
+/** La page du code (`/forms/code`), par-dessus la liste : montée par `router.push`, démontée par `router.back`. */
 function CodeRoute() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     jest.mocked(router.push).mockImplementation((href) => {
-      if (href === '/profile/code') {
+      if (href === '/forms/code') {
         setOpen(true);
       }
     });
@@ -677,13 +677,13 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
   it('un formulaire servi en panneau (un membre) s’ouvre à la hauteur de son contenu, les autres à taille maximale (décisions 2026-12-05-panneau-membre-hauteur et 2026-12-05-membre-formulaire-servi)', async () => {
     mockList = list([
-      item('7', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/partner.member?record=3.7' } } }),
+      item('7', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/forms/partner.member?record=3.7' } } }),
       item('8', { rating: { average: 4, count: 1 }, rating_panel: { label: 'Avis', panel: { name: 'offer.reviews', record: '9' } } }),
     ]);
     await renderScreen();
 
     await fireEvent.press(screen.getByTestId('profile-list-item-7'));
-    expect(screen.getByTestId('action-panel')).toHaveTextContent('form:/profile/partner.member?record=3.7');
+    expect(screen.getByTestId('action-panel')).toHaveTextContent('form:/forms/partner.member?record=3.7');
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style)).toMatchObject({ flexShrink: 1 });
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-panel-content').props.style).flex).toBeUndefined();
     await fireEvent.press(screen.getByTestId('profile-list-panel-close'));
@@ -693,8 +693,8 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
   it('le panneau d’une carte montre son sous-titre servi (le titre de l’annonce d’un avis, décision web 2026-12-18-avis-cartes-sous-titre-du-panneau)', async () => {
     mockList = list([
-      item('7', { tap: { label: 'Votre avis', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/offer.review.show?record=7.given' }, subtitle: 'Studio meublé à Akwa' } }),
-      item('8', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/profile/partner.member?record=3.7' } } }),
+      item('7', { tap: { label: 'Votre avis', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/forms/offer.review.show?record=7.given' }, subtitle: 'Studio meublé à Akwa' } }),
+      item('8', { tap: { label: 'Paul', style: 'default', confirm: null, submission: null, form: null, link: null, panel: { name: 'form', record: '/forms/partner.member?record=3.7' } } }),
     ]);
     await renderScreen();
 
@@ -970,7 +970,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     expect(screen.queryByTestId('profile-list-actions-8')).toBeNull();
     expect(StyleSheet.flatten(screen.getByTestId('profile-list-row-8').props.style).flexDirection).toBe('row');
     await fireEvent.press(screen.getByTestId('profile-list-item-8'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card', record: '8' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'payments.card', record: '8' } });
   });
 
   it('un écran et un formulaire : « Voir », « Éditer » et « Retirer » sur la ligne des actions', async () => {
@@ -981,11 +981,11 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     await fireEvent.press(screen.getByTestId('profile-list-view-7'));
     expect(router.push).toHaveBeenLastCalledWith('/offers/7');
     await fireEvent.press(screen.getByTestId('profile-list-edit-7'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card', record: '7' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'payments.card', record: '7' } });
     expect(screen.getByTestId('profile-list-delete-7')).toBeTruthy();
     // Toucher la carte ouvre toujours le formulaire.
     await fireEvent.press(screen.getByTestId('profile-list-item-7'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card', record: '7' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'payments.card', record: '7' } });
   });
 
   it('vide : affiche le texte servi par l’API', async () => {
@@ -1009,18 +1009,18 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
     await fireEvent.press(screen.getByTestId('profile-list-create'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'payments.card' } });
   });
 
   it('sans bouton de création, un lien servi sous la recherche ouvre son écran (décision 2026-12-05-lien-sous-la-recherche)', async () => {
-    mockList = list([], { create: null, top_link: { label: 'Invitations en attente', link: '/profile/menu/invitations.received', icon: { ios: 'envelope', android: 'mail' }, count: 2 } });
+    mockList = list([], { create: null, top_link: { label: 'Invitations en attente', link: '/pages/invitations.received', icon: { ios: 'envelope', android: 'mail' }, count: 2 } });
     await renderScreen();
 
     // Comme « Filtres » : l'icône, le libellé, le nombre en pastille (décision 2026-12-05-lien-invitations-icone-badge).
     expect(screen.getByTestId('profile-list-create')).toHaveTextContent('Invitations en attente', { exact: false });
     expect(screen.getByTestId('profile-list-create-badge')).toHaveTextContent('2');
     await fireEvent.press(screen.getByTestId('profile-list-create'));
-    expect(router.push).toHaveBeenCalledWith('/profile/menu/invitations.received');
+    expect(router.push).toHaveBeenCalledWith('/pages/invitations.received');
   });
 
   it('un lien sous la recherche vers une liste servie l’ouvre avec ses filtres choisis (décision web 2026-12-13-membres-invitations-en-attente)', async () => {
@@ -1079,14 +1079,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
 
     await fireEvent.press(screen.getByTestId('profile-list-item-7'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'payments.card', record: '7' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'payments.card', record: '7' } });
   });
 
   it('sans formulaire, toucher un item ouvre l’écran qu’il désigne (une offre en favori)', async () => {
     mockList = list([
       item('7', { edit: null, delete: null, link: '/offers/7' }),
       item('8', { edit: null, delete: null, link: 'https://evil.test' }),
-      item('9', { edit: null, delete: null, link: '/profile/delete-account' }),
+      item('9', { edit: null, delete: null, link: '/forms/delete-account' }),
     ]);
     await renderScreen();
 
@@ -1323,7 +1323,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(mockReload).toHaveBeenCalled();
 
       await fireEvent.press(screen.getByTestId('profile-list-action-5-destructive'));
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking.refuse', record: '5' } });
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking.refuse', record: '5' } });
     });
 
     it('le compteur n’ouvre rien ; le bouton du bas ouvre son formulaire', async () => {
@@ -1338,7 +1338,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(router.push).not.toHaveBeenCalled();
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
-      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
+      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.offer' } });
     });
 
     it('plusieurs par ligne, comme l’accueil : la place de la photo réservée sans photo, chaque carte de la hauteur de sa ligne (décision 2026-12-01-cartes-en-colonnes-alignees)', async () => {
@@ -1361,7 +1361,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
     it('le menu ⋮ du haut peut ouvrir la page d’un formulaire servi (« Ajouter » de « Mes offres », décision 2026-12-02-mes-offres-ajouter-en-menu)', async () => {
       mockList = list([item('1')], {
         create: null,
-        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/profile/offer.offer' }],
+        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/forms/offer.offer' }],
       });
       await renderScreen();
 
@@ -1369,7 +1369,23 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-header-menu-list')).toHaveTextContent('Ajouter');
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
 
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer' } });
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.offer' } });
+    });
+
+    it('servi `opens_in: page`, en vraie page, pas en modale (décision web 2026-12-19-routes-forms-et-pages)', async () => {
+      mockList = list([item('1')], {
+        create: null,
+        header_actions: [{ label: 'Ajouter', style: 'default', confirm: null, submission: null, form: null, link: '/forms/offer.offer', opens_in: 'page' }],
+        footer: { label: 'Devenir partenaire', form: 'partner.partner', link: null, opens_in: 'page' },
+      });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
+      await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.offer' } });
+
+      await fireEvent.press(screen.getByText('Devenir partenaire'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/page/[form]', params: { form: 'partner.partner' } });
     });
 
     it('une pastille en dernier dans l’en-tête quand le serveur la sert (le statut d’un pack, décision web 2026-12-14-pastille-statut-pack)', async () => {
@@ -1511,7 +1527,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await renderScreen();
 
       await fireEvent.press(screen.getByTestId('profile-list-footer-button'));
-      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.wishlist.create', record: '12' } });
+      expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.wishlist.create', record: '12' } });
     });
 
     it('le bouton du bas vers une liste servie l’ouvre (« Prendre un pack » en bas de « Mes packs » ouvre « Packs »)', async () => {
@@ -1805,7 +1821,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(mockRequest).toHaveBeenCalledWith('/v1/auth/me/phones/3/verify', expect.objectContaining({ method: 'POST' }));
       // Une page, pas un panneau : « Code de confirmation », la croix ; le formulaire générique du code, pour ce défi ;
       // pas encore de message (le renvoi est servi avec le formulaire du code : test de CodeScreen).
-      expect(router.push).toHaveBeenCalledWith('/profile/code');
+      expect(router.push).toHaveBeenCalledWith('/forms/code');
       expect(screen.queryByTestId('code-sheet')).toBeNull();
       expect(screen.getByText('Code de confirmation')).toBeTruthy();
       expect(within(screen.getByTestId('code-step')).getByTestId('params-auth.code')).toHaveTextContent('c-phone');
@@ -1851,7 +1867,7 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-toggle'));
       await fireEvent.press(screen.getByTestId('profile-list-header-menu-header-0'));
       await waitFor(() => expect(isCodePageOpen()).toBe(true));
-      expect(router.push).toHaveBeenCalledWith('/profile/code');
+      expect(router.push).toHaveBeenCalledWith('/forms/code');
       expect(currentToast()).toBeNull();
       mockReload.mockClear();
 

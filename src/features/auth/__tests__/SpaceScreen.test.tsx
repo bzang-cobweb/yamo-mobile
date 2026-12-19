@@ -76,7 +76,7 @@ describe('SpaceScreen', () => {
 
     expect(screen.queryByTestId('space-form-sheet')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-link-my_packs'));
-    expect(screen.getByTestId('space-form-sheet')).toHaveTextContent('/profile/subscription.pack.choose_plan');
+    expect(screen.getByTestId('space-form-sheet')).toHaveTextContent('/forms/subscription.pack.choose_plan');
     expect(router.push).not.toHaveBeenCalled();
   });
 

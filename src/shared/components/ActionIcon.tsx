@@ -13,7 +13,7 @@ import type { ListItemAction, ListItemDelete } from '@/features/list/types';
 export type ServedAction = Pick<ListItemAction, 'label'> & Partial<Omit<ListItemAction, 'label'>>;
 
 type Host = {
-  /** Ouvrir un formulaire servi dans un panneau, par son lien (`/profile/subscription.pack.remove_offer?record=2.7`). */
+  /** Ouvrir un formulaire servi dans un panneau, par son lien (`/forms/subscription.pack.remove_offer?record=2.7`). */
   onSheet?: (link: string) => void;
   /** Ouvrir un panneau de l'app (`panel`). */
   onPanel?: (action: ListItemAction) => void;

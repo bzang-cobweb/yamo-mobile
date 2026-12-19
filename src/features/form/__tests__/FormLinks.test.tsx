@@ -38,7 +38,7 @@ describe('DynamicForm : les liens servis sous le formulaire (décision 2026-11-2
     expect(screen.getByTestId('form-link-auth.profile.email.verify')).toHaveTextContent('Vérifier mon adresse');
     await fireEvent.press(screen.getByTestId('form-link-auth.profile.email.verify'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.profile.email.verify' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'auth.profile.email.verify' } });
   });
 
   it('sans liens (absents ou vides) : rien', async () => {

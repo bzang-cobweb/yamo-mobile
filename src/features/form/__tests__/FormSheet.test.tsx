@@ -32,7 +32,7 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
     return (
       <>
         {/* Un envoi dont la suite servie est `next` : le formulaire que désigne la réponse. */}
-        <Pressable testID="served-form-follow" onPress={() => handlers.next?.('/profile/subscription.confirmation?record=12', 'Abonnement choisi.')} />
+        <Pressable testID="served-form-follow" onPress={() => handlers.next?.('/forms/subscription.confirmation?record=12', 'Abonnement choisi.')} />
         <Pressable testID="served-form-close" onPress={() => handlers.close?.('Pack demandé')}>
           <Text testID="served-form">{form}</Text>
         </Pressable>
@@ -58,7 +58,7 @@ jest.mock('@/features/form/hooks/useFormDefinition', () => ({
 async function show() {
   await render(
     <I18nContext.Provider value={TEST_I18N}>
-      <FormSheet link="/profile/offer.booking.answer?record=9" onClose={jest.fn()} onDone={jest.fn()} testID="sheet" />
+      <FormSheet link="/forms/offer.booking.answer?record=9" onClose={jest.fn()} onDone={jest.fn()} testID="sheet" />
     </I18nContext.Provider>,
   );
 
@@ -87,7 +87,7 @@ describe('FormSheet : l’étape servie après l’envoi (suite `next`, décisio
     const onDone = jest.fn();
     await render(
       <I18nContext.Provider value={TEST_I18N}>
-        <FormSheet link="/profile/subscription.extend?record=partner.5" onClose={jest.fn()} onDone={onDone} testID="sheet" />
+        <FormSheet link="/forms/subscription.extend?record=partner.5" onClose={jest.fn()} onDone={onDone} testID="sheet" />
       </I18nContext.Provider>,
     );
     expect(screen.getByTestId('served-form')).toHaveTextContent('subscription.extend');
@@ -113,7 +113,7 @@ describe('FormSheet : la hauteur servie par le formulaire (décision 2026-12-01-
     const onDone = jest.fn();
     const view = await render(
       <I18nContext.Provider value={TEST_I18N}>
-        <FormSheet link="/profile/subscription.pack.buy?record=3" onClose={jest.fn()} onDone={onDone} testID="buy-sheet" />
+        <FormSheet link="/forms/subscription.pack.buy?record=3" onClose={jest.fn()} onDone={onDone} testID="buy-sheet" />
       </I18nContext.Provider>,
     );
 

@@ -138,7 +138,7 @@ describe('ProfileScreen', () => {
 
     await fireEvent.press(screen.getByTestId('profile-link-notifications'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'notifications.settings' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'notifications.settings' } });
   });
 
   it('un formulaire marqué `page` s’ouvre en page, pas en modale (décision 2026-11-29-notifications-et-preferences-en-page)', async () => {
@@ -147,7 +147,7 @@ describe('ProfileScreen', () => {
 
     await fireEvent.press(screen.getByTestId('profile-link-preferences'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/page/[form]', params: { form: 'auth.profile.preferences' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/page/[form]', params: { form: 'auth.profile.preferences' } });
   });
 
   it('ouvre la liste servie par l’API pour un lien `list`', async () => {
@@ -180,7 +180,7 @@ describe('ProfileScreen', () => {
 
   it('ignore un lien sans formulaire (réponse d’un serveur plus ancien)', async () => {
     mockMenu = [
-      { key: 'legacy', label: 'Sans formulaire', path: '/profile/legacy' } as unknown as MenuItem,
+      { key: 'legacy', label: 'Sans formulaire', path: '/forms/legacy' } as unknown as MenuItem,
       { key: 'empty', label: 'Vide', form: '' },
       { key: 'empty-list', label: 'Liste vide', list: '' },
       { key: 'password', label: 'Changer le mot de passe', form: 'auth.profile.password' },
@@ -204,7 +204,7 @@ describe('ProfileScreen', () => {
     expect(screen.queryByTestId('profile-link-preferences-icon')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-link-personal'));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/menu/[menu]', params: { menu: 'personal' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/pages/[page]', params: { page: 'personal' } });
   });
 
   it('la ligne grise servie (`description`) sous le libellé ; aucune sans elle (contrat 2026-11-28-panneau-et-profil)', async () => {

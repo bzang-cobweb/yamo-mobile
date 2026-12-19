@@ -249,7 +249,7 @@ describe('OfferCalendarScreen (décision 2026-11-19-contrat-calendrier-offre)', 
 
     await fireEvent.press(await screen.findByTestId('offer-calendar-day-2026-12-03'));
     await fireEvent.press(await screen.findByTestId('calendar-action-9-primary'));
-    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/profile/[form]' }));
+    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/forms/[form]' }));
     expect(await screen.findByTestId('profile-form')).toHaveTextContent('offer.booking.accept:9');
     // Envoyé : le panneau se ferme.
     await fireEvent.press(screen.getByTestId('profile-form'));

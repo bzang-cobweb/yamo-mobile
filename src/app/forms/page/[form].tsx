@@ -1,5 +1,5 @@
-// Route `/profile/page/[form]` : un formulaire du profil ouvert en page, poussée dans la pile principale avec sa flèche
-// de retour, au lieu de la modale de `/profile/[form]` : les réglages qu'on parcourt, « Notifications » et
+// Route `/forms/page/[form]` : un formulaire du profil ouvert en page, poussée dans la pile principale avec sa flèche
+// de retour, au lieu de la modale de `/forms/[form]` : les réglages qu'on parcourt, « Notifications » et
 // « Préférences », que le menu servi marque `page` (décision 2026-11-29-notifications-et-preferences-en-page).
 // Comme la modale, `?record=` (un enregistrement) et les autres paramètres de la demande : les formules d'un partenaire
 // et leur confirmation, en page (décision web 2026-12-17-abonnement-partenaire-toujours-en-page).

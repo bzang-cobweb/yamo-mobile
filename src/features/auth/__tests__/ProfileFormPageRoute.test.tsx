@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 
-import ProfileFormPageRoute from '@/app/profile/page/[form]';
+import ProfileFormPageRoute from '@/app/forms/page/[form]';
 
 const mockParams: Record<string, string> = {};
 const mockCalls: Record<string, unknown>[] = [];
@@ -14,7 +14,7 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => ({
   },
 }));
 
-describe('la route /profile/page/[form]', () => {
+describe('la route /forms/page/[form]', () => {
   beforeEach(() => {
     mockCalls.length = 0;
     for (const key of Object.keys(mockParams)) {

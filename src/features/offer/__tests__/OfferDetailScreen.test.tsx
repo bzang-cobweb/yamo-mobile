@@ -292,7 +292,7 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
       title: 'Éditeur',
       open: true,
       rows: [{ label: 'Publié par', value: 'Awa' }],
-      action: { label: 'Envoyer un message', link: '/profile/offer.message?record=1' },
+      action: { label: 'Envoyer un message', link: '/forms/offer.message?record=1', opens_in: 'sheet' },
     };
     mockState = { data: { ...OFFER, sections: [publisher] }, isPending: false, error: null };
     await show();
@@ -344,7 +344,7 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
       title: 'Éditeur',
       open: true,
       rows: [{ label: 'Publié par', value: 'Awa' }],
-      action: { label: 'Envoyer un message', link: '/profile/offer.message?record=1', opens_in: 'page' },
+      action: { label: 'Envoyer un message', link: '/forms/offer.message?record=1', opens_in: 'page' },
     };
     mockState = { data: { ...OFFER, sections: [publisher] }, isPending: false, error: null };
     mockUser = { id: 7 };
@@ -352,7 +352,7 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     await show();
 
     await fireEvent.press(screen.getByTestId('offer-publisher-action'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.message', record: '1' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.message', record: '1' } });
     expect(screen.queryByTestId('offer-publisher-action-form')).toBeNull();
   });
 
@@ -561,7 +561,7 @@ describe('OfferDetailScreen : avis', () => {
 
   it('aucun avis : « Donner votre avis » dans la section', async () => {
     mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, average: null, count: 0, latest: [], can_review: true } }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, average: null, count: 0, latest: [], can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'sheet' } } }, isPending: false, error: null };
     await show();
     await openSections();
 
@@ -596,7 +596,7 @@ describe('OfferDetailScreen : avis', () => {
 
   it('des avis, aucun du membre : « Voir tous les avis » ; « Donner votre avis » dans la barre ; le propriétaire n’a pas de bouton', async () => {
     mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true } }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'sheet' } } }, isPending: false, error: null };
     await show();
     await openSections();
 
@@ -676,7 +676,7 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
   });
 
   it('le serveur décide où s’ouvre le formulaire : dans un panneau, ou sur sa page (décision 2026-12-06-ouverture-servie)', async () => {
-    const booking = { type: 'stay' as const, label: 'Réserver', form: 'offer.booking', link: `/profile/offer.booking?record=${OFFER.id}` };
+    const booking = { type: 'stay' as const, label: 'Réserver', form: 'offer.booking', link: `/forms/offer.booking?record=${OFFER.id}` };
     mockUser = { id: 3 };
     mockState = { data: { ...OFFER, booking: { ...booking, opens_in: 'sheet' } }, isPending: false, error: null };
     await show();
@@ -688,16 +688,16 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     mockState = { data: { ...OFFER, booking: { ...booking, opens_in: 'page' } }, isPending: false, error: null };
     await show();
     await fireEvent.press(screen.getByTestId('offer-booking'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.booking', record: OFFER.id } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking', record: OFFER.id } });
     expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 
   it('l’avis aussi : le serveur peut l’ouvrir sur sa page (décision 2026-12-06-ouverture-servie)', async () => {
     mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/profile/offer.review?record=${OFFER.id}`, opens_in: 'page' } } }, isPending: false, error: null };
+    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'page' } } }, isPending: false, error: null };
     await show();
     await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.review', record: OFFER.id } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.review', record: OFFER.id } });
     expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 
@@ -769,7 +769,7 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     expect(screen.queryByTestId('offer-booking')).toBeNull();
 
     await fireEvent.press(within(bar).getByText('Modifier'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'offer.offer', record: OFFER.id } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.offer', record: OFFER.id } });
   });
 
   it('sa propre offre : « Retirer » à la place du prix, après confirmation, puis retour (décision 2026-11-22-retirer-depuis-la-fiche)', async () => {

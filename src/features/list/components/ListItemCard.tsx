@@ -409,7 +409,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
 
   function openEdit() {
     if (edit) {
-      router.push({ pathname: '/profile/[form]', params: { form: edit.form, record: edit.record } });
+      router.push({ pathname: '/forms/[form]', params: { form: edit.form, record: edit.record } });
     }
   }
 

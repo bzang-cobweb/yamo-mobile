@@ -31,7 +31,7 @@ export type ProfileSubmitResult =
   /** Le compte modifié. */
   | { kind: 'user'; user: User }
   /**
-   * Le formulaire suivant, que la réponse désigne (`next`, un lien `/profile/…`) : ouvert à la place de celui envoyé
+   * Le formulaire suivant, que la réponse désigne (`next`, un lien `/forms/…`) : ouvert à la place de celui envoyé
    * (suite `next`, décision web 2026-12-17-etape-apres-envoi).
    */
   | { kind: 'next'; link: string }
@@ -85,7 +85,7 @@ export class ProfileFormService {
       return { kind: 'challenge', challenge: response };
     }
     const next = (response as { next?: unknown } | null)?.next;
-    if (typeof next === 'string' && next.startsWith('/profile/')) {
+    if (typeof next === 'string' && (next.startsWith('/forms/') || next.startsWith('/profile/'))) {
       return { kind: 'next', link: next };
     }
 

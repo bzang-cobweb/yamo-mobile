@@ -256,7 +256,7 @@ describe('FormActions : les actions sous un formulaire', () => {
 
     await show([forgot]);
     await fireEvent.press(screen.getByTestId('form-action-forgot-password'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'auth.session.new-password', challenge: 'abc', reset: '1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'auth.session.new-password', challenge: 'abc', reset: '1' } });
   });
 
   it('un bouton : bordé, il fait son action (ouvrir un formulaire)', async () => {

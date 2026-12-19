@@ -13,8 +13,8 @@ import { Spacing } from '@/shared/theme/theme';
 import { formTitle, ProfileForm, profileContentStyle } from '@/features/auth/screens/ProfileFormScreen';
 import { SuccessHandlersContext } from '@/features/auth/utils/after-success';
 
-/** Le lien d'un formulaire du profil (`/profile/offer.booking.cancel?record=9`) : son nom et son enregistrement. */
-const PROFILE_FORM_LINK = /^\/profile\/([^/?#]+)(?:\?record=([^&#]+))?$/;
+/** Le lien d'un formulaire servi (`/forms/offer.booking.cancel?record=9` ; l'ancien `/profile/…` des liens déjà envoyés) : son nom et son enregistrement. */
+const PROFILE_FORM_LINK = /^\/(?:forms|profile)\/([^/?#]+)(?:\?record=([^&#]+))?$/;
 
 /** Le formulaire du profil que désigne `link`, ou `null` si c'est un autre lien. */
 export function formLink(link: string): { form: string; record?: string } | null {
@@ -28,7 +28,7 @@ export type OpensIn = 'sheet' | 'page';
 
 /**
  * Ouvre un lien servi là où le serveur le dit (`opens_in`) : `sheet`, un formulaire du profil, par `openSheet` ; sinon
- * une page (un formulaire : sa page `/profile/[form]`). Sans indication : `fallback`, ce que faisait l'app avant.
+ * une page (un formulaire : sa page `/forms/[form]`). Sans indication : `fallback`, ce que faisait l'app avant.
  */
 export function openServedLink(link: string, opensIn: OpensIn | null | undefined, openSheet: (link: string) => void, fallback: OpensIn = 'page'): void {
   const form = formLink(link);
@@ -38,7 +38,7 @@ export function openServedLink(link: string, opensIn: OpensIn | null | undefined
     return;
   }
   if (form !== null) {
-    router.push({ pathname: '/profile/[form]', params: form.record ? { form: form.form, record: form.record } : { form: form.form } });
+    router.push({ pathname: '/forms/[form]', params: form.record ? { form: form.form, record: form.record } : { form: form.form } });
 
     return;
   }
@@ -46,7 +46,7 @@ export function openServedLink(link: string, opensIn: OpensIn | null | undefined
 }
 
 type Props = {
-  /** Le lien du formulaire à ouvrir (`/profile/offer.booking.edit?record=9`) ; `null` : fermé. */
+  /** Le lien du formulaire à ouvrir (`/forms/offer.booking.edit?record=9`) ; `null` : fermé. */
   link: string | null;
   onClose: () => void;
   /** Envoyé : le message du serveur (« Demande modifiée. »). Le panneau ne se ferme pas seul. */

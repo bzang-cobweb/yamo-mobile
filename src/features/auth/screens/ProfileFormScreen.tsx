@@ -70,7 +70,7 @@ export function ProfileScreenShell({
 }
 
 /**
- * Écran de tout formulaire du profil (`/profile/[form]`), sans le connaître
+ * Écran de tout formulaire du profil (`/forms/[form]`), sans le connaître
  * d'avance : l'API en donne le titre, affiché dans l'en-tête, les champs et
  * l'envoi (méthode, point d'API, suite au succès ; décision
  * 2026-11-17-formulaires-profil-generiques).

@@ -21,7 +21,7 @@ type Options = {
   onPanel?: (action: ListItemAction) => void;
   /**
    * Ouvrir le formulaire d'une action servie `opens_in: 'sheet'` dans un panneau, par son lien
-   * (`/profile/offer.booking.accept?record=9`) ; absent : sa page (décision 2026-12-07-calendrier-boutons-en-panneau).
+   * (`/forms/offer.booking.accept?record=9`) ; absent : sa page (décision 2026-12-07-calendrier-boutons-en-panneau).
    */
   onSheet?: (link: string) => void;
 };
@@ -46,11 +46,11 @@ export function useItemActions({ onDone, onPanel, onSheet }: Options) {
     }
     if (action.form) {
       if (action.opens_in === 'sheet' && onSheet) {
-        onSheet(`/profile/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
+        onSheet(`/forms/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
 
         return;
       }
-      router.push({ pathname: '/profile/[form]', params: { form: action.form.form, record: action.form.record } });
+      router.push({ pathname: '/forms/[form]', params: { form: action.form.form, record: action.form.record } });
 
       return;
     }

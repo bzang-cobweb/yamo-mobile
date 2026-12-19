@@ -9,10 +9,12 @@ import { ITEM_LINK, LIST_LINK } from '../services/ListService';
  * — l'accueil `/`, la recherche `/search`, la connexion `/sign-in` (son panneau) (« Devenir partenaire » pour un visiteur,
  * décision 2026-11-24-devenir-partenaire), une fiche, une liste servie (`/lists/…`) ; jamais une adresse externe. Le même partout.
  */
-export function openListFooter(footer: { form: string | null; link: string | null; record?: string }) {
+export function openListFooter(footer: { form: string | null; link: string | null; record?: string; opens_in?: string | null }) {
   if (footer.form) {
     // Lié à un enregistrement, s'il en a un (« Créer une liste » pour une offre, décision 2026-12-01-panneau-favoris-servi).
-    router.push({ pathname: '/profile/[form]', params: footer.record ? { form: footer.form, record: footer.record } : { form: footer.form } });
+    // Servi `opens_in: page` : une vraie page, avec sa flèche (« Devenir partenaire », décision web
+    // 2026-12-19-routes-forms-et-pages) ; sinon sa modale.
+    router.push({ pathname: footer.opens_in === 'page' ? '/forms/page/[form]' : '/forms/[form]', params: footer.record ? { form: footer.form, record: footer.record } : { form: footer.form } });
   } else if (footer.link === '/' || footer.link === '/search') {
     // Un onglet : l'accueil, ou la recherche des offres (décision 2026-11-23-onglet-recherche).
     router.navigate(footer.link);

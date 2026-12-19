@@ -28,33 +28,33 @@ export function menuHref({ form, list, menu, page, link, record, params }: Profi
 
   // Un formulaire lié à un enregistrement, avec ses paramètres (une seule étape, décision 2026-12-05-page-partenaire).
   if (isName(form) && (isName(record) || (params && Object.keys(params).length > 0))) {
-    return { pathname: '/profile/[form]', params: { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) } };
+    return { pathname: '/forms/[form]', params: { ...(params ?? {}), form, ...(isName(record) ? { record } : {}) } };
   }
 
   // Un formulaire marqué `page` : en page, avec la flèche de retour (décision 2026-11-29-notifications-et-preferences-en-page).
   if (isName(form) && page === true) {
-    return { pathname: '/profile/page/[form]', params: { form } };
+    return { pathname: '/forms/page/[form]', params: { form } };
   }
 
   if (isName(form)) {
-    return { pathname: '/profile/[form]', params: { form } };
+    return { pathname: '/forms/[form]', params: { form } };
   }
 
   if (isName(menu)) {
-    return { pathname: '/profile/menu/[menu]', params: { menu } };
+    return { pathname: '/pages/[page]', params: { page: menu } };
   }
 
   return isName(list) ? { pathname: '/lists/[list]', params: { list } } : null;
 }
 
 /** Les liens d'un menu du profil, dans l'ordre servi, chacun avec son icône (décision 2026-11-27-menu-profil-icones-sous-menus). */
-/** Le lien d'un formulaire servi `opens_in: 'sheet'`, tel que `FormSheet` l'ouvre (`/profile/<formulaire>?record=…`). */
+/** Le lien d'un formulaire servi `opens_in: 'sheet'`, tel que `FormSheet` l'ouvre (`/forms/<formulaire>?record=…`). */
 function sheetFormLink({ form, record }: ProfileMenuItem): string | null {
   if (!isName(form)) {
     return null;
   }
 
-  return `/profile/${form}${isName(record) ? `?record=${encodeURIComponent(record)}` : ''}`;
+  return `/forms/${form}${isName(record) ? `?record=${encodeURIComponent(record)}` : ''}`;
 }
 
 /** Les clés des liens qui ouvrent un groupe, dans l'ordre servi. */

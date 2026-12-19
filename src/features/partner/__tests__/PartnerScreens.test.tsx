@@ -117,7 +117,7 @@ describe('la page « Partenaires »', () => {
     mockList = { name: 'partner.all', title: 'Partenaires', search: null, empty: null, filters: [], items: [], footer: { label: 'Devenir partenaire', form: 'partner.partner', link: null } };
     await show(<PartnersScreen />);
     await fireEvent.press(screen.getByText('Devenir partenaire'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.partner' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'partner.partner' } });
   });
 
   it('la recherche, puis la suite en approchant du bas, comme toutes les listes (décision 2026-11-23-partenaires-recherche)', async () => {

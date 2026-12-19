@@ -9,7 +9,7 @@ import { formLink } from './FormSheet';
 
 /**
  * Un formulaire servi dans le panneau d'une action de liste (décision 2026-12-05-membre-formulaire-servi) : son lien
- * (`/profile/partner.member?record=12.5`), à la hauteur de son contenu ; envoyé, le message, puis `onDone` (l'écran ferme
+ * (`/forms/partner.member?record=12.5`), à la hauteur de son contenu ; envoyé, le message, puis `onDone` (l'écran ferme
  * le panneau). Un lien qui n'est pas celui d'un formulaire : rien.
  */
 export function ServedFormPanel({ link, onDone }: { link: string; onDone?: () => void }) {

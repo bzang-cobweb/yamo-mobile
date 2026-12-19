@@ -1,4 +1,4 @@
-// Route `/profile/[form]` : tout formulaire du profil, nommé par le menu servi par
+// Route `/forms/[form]` : tout formulaire du profil, nommé par le menu servi par
 // l'API, ou ouvert depuis une liste (`?record=` pour un item) ; l'écran vit dans
 // la feature auth. Hors des onglets, dans la pile racine : il glisse par-dessus tout
 // l'écran, sans menu du bas, et son bouton d'envoi est fixé à sa place (décision

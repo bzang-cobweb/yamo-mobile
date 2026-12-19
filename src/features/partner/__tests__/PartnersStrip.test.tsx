@@ -80,7 +80,7 @@ describe('PartnersStrip', () => {
 
     await show([wouri], { label: 'Devenir partenaire', form: 'partner.form', link: null });
     await fireEvent.press(screen.getByTestId('home-partners-become'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/profile/[form]', params: { form: 'partner.form' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/[form]', params: { form: 'partner.form' } });
   });
 
   it('sans partenaire, la carte « Devenir partenaire » seule', async () => {

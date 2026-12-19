@@ -28,7 +28,7 @@ import { backWithNotice } from '../utils/profile-notice';
 import { ProfileScreenShell } from './ProfileFormScreen';
 
 /**
- * Un sous-menu du profil (`/profile/menu/[menu]`, décision 2026-11-27-menu-profil-icones-sous-menus) : son titre dans
+ * Un sous-menu du profil (`/pages/[page]`, décision 2026-11-27-menu-profil-icones-sous-menus) : son titre dans
  * l'en-tête, ses liens servis par l'API, chacun avec son icône ; rechargé à chaque retour (un libellé « Ajouter »
  * devient « Changer »).
  */
@@ -240,11 +240,11 @@ function useServedEntry(onDone: () => void, onSheet?: (link: string) => void, on
     if ('form' in entry && entry.form) {
       // Un formulaire servi en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
       if ('opens_in' in entry && entry.opens_in === 'sheet' && onSheet) {
-        onSheet(`/profile/${encodeURIComponent(entry.form)}${entry.record ? `?record=${encodeURIComponent(entry.record)}` : ''}`);
+        onSheet(`/forms/${encodeURIComponent(entry.form)}${entry.record ? `?record=${encodeURIComponent(entry.record)}` : ''}`);
 
         return;
       }
-      router.push({ pathname: '/profile/[form]', params: { form: entry.form, ...(entry.record ? { record: entry.record } : {}) } });
+      router.push({ pathname: '/forms/[form]', params: { form: entry.form, ...(entry.record ? { record: entry.record } : {}) } });
 
       return;
     }

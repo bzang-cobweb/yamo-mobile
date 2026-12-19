@@ -45,7 +45,7 @@ import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
  * création et les items.
  *
  * - Le lien de création, fixe sous la recherche et aligné à droite (décision
- *   2026-11-18-lien-creation-sous-recherche), ouvre son formulaire (`/profile/[form]`).
+ *   2026-11-18-lien-creation-sous-recherche), ouvre son formulaire (`/forms/[form]`).
  * - Toucher un item ouvre son formulaire lié à l'enregistrement (`?record=`).
  * - Le bouton de retrait d'un item demande confirmation, envoie le retrait décrit
  *   par l'API, puis affiche son message. Un retrait que l'app ne sait pas
@@ -81,7 +81,7 @@ export function ProfileListScreen({
   headingType?: 'smallBold' | 'subtitle';
   /**
    * Ouvrir sur place le formulaire du bouton de création ou du pied de page (« Créer une liste » dans le panneau, décision
-   * 2026-12-01-panneau-favoris-servi) ; absent : son écran (`/profile/[form]`).
+   * 2026-12-01-panneau-favoris-servi) ; absent : son écran (`/forms/[form]`).
    */
   onOpenForm?: (target: { form: string; record?: string }) => void;
   /** Dans un panneau adapté au contenu : la liste prend la hauteur de ses cartes (décision 2026-12-01-panneau-hauteur-servie). */
@@ -155,7 +155,7 @@ export function ProfileListScreen({
 
   // Le menu ⋮ de la barre du haut (« Renommer », « Supprimer » une liste de favoris, décision 2026-11-27-listes-de-favoris).
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  // Le formulaire ouvert depuis ce menu, en panneau : son lien (`/profile/offer.wishlist?record=3`), ou `null`.
+  // Le formulaire ouvert depuis ce menu, en panneau : son lien (`/forms/offer.wishlist?record=3`), ou `null`.
   const [headerForm, setHeaderForm] = useState<string | null>(null);
   // Une liste servie ouverte par le menu du haut, dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau).
   const [headerList, setHeaderList] = useState<{ list: string; filter: Record<string, string> } | null>(null);
@@ -166,7 +166,9 @@ export function ProfileListScreen({
     // 2026-12-02-mes-offres-ajouter-en-menu), ou un écran de l'app.
     const page = action.link ? formLink(action.link) : null;
     if (page) {
-      router.push({ pathname: '/profile/[form]', params: page.record ? { form: page.form, record: page.record } : { form: page.form } });
+      // Servi `opens_in: page` : une vraie page, avec sa flèche (« Ajouter », décision web 2026-12-19-routes-forms-et-pages) ;
+      // sinon sa modale.
+      router.push({ pathname: action.opens_in === 'page' ? '/forms/page/[form]' : '/forms/[form]', params: page.record ? { form: page.form, record: page.record } : { form: page.form } });
 
       return;
     }
@@ -183,7 +185,7 @@ export function ProfileListScreen({
     }
     // Son formulaire (« Renommer ») dans un panneau, à la hauteur qu'il sert (décision 2026-12-01-renommer-en-panneau).
     if (action.form) {
-      setHeaderForm(`/profile/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
+      setHeaderForm(`/forms/${encodeURIComponent(action.form.form)}?record=${encodeURIComponent(action.form.record)}`);
 
       return;
     }
@@ -237,7 +239,7 @@ export function ProfileListScreen({
     if (onOpenForm) {
       onOpenForm(target);
     } else {
-      router.push({ pathname: '/profile/[form]', params: target.record ? { form: target.form, record: target.record } : { form: target.form } });
+      router.push({ pathname: '/forms/[form]', params: target.record ? { form: target.form, record: target.record } : { form: target.form } });
     }
   }
 
@@ -246,7 +248,9 @@ export function ProfileListScreen({
     // Dans un panneau, quand le serveur le demande, comme les formulaires du menu ⋮ (décision web
     // 2026-12-15-selecteur-dans-le-panneau).
     if (footer.form && footer.opens_in === 'sheet') {
-      setHeaderForm(`/profile/${encodeURIComponent(footer.form)}${footer.record ? `?record=${encodeURIComponent(footer.record)}` : ''}`);
+      setHeaderForm(`/forms/${encodeURIComponent(footer.form)}${footer.record ? `?record=${encodeURIComponent(footer.record)}` : ''}`);
+    } else if (footer.form && footer.opens_in === 'page') {
+      openListFooter(footer);
     } else if (footer.form) {
       openForm({ form: footer.form, record: footer.record });
     } else {
@@ -424,7 +428,7 @@ export function ProfileListScreen({
                   // Lié à un enregistrement : son formulaire en panneau, comme ceux du menu ⋮ (décision web
                   // 2026-12-14-inviter-sous-la-recherche).
                   if (create.record) {
-                    setHeaderForm(`/profile/${encodeURIComponent(create.form)}?record=${encodeURIComponent(create.record)}`);
+                    setHeaderForm(`/forms/${encodeURIComponent(create.form)}?record=${encodeURIComponent(create.record)}`);
 
                     return;
                   }

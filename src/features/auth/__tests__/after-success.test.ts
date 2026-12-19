@@ -11,9 +11,9 @@ function handlers(overrides: Partial<SuccessHandlers> = {}): SuccessHandlers {
 describe('afterSuccess : la suite `next` (décision web 2026-12-17-etape-apres-envoi)', () => {
   it('ouvre le formulaire que désigne la réponse, avec le message', async () => {
     const next = jest.fn();
-    await afterSuccess({ action: 'next', message: 'Abonnement choisi.' }, handlers({ next }), '/profile/subscription.confirmation?record=12');
+    await afterSuccess({ action: 'next', message: 'Abonnement choisi.' }, handlers({ next }), '/forms/subscription.confirmation?record=12');
 
-    expect(next).toHaveBeenCalledWith('/profile/subscription.confirmation?record=12', 'Abonnement choisi.');
+    expect(next).toHaveBeenCalledWith('/forms/subscription.confirmation?record=12', 'Abonnement choisi.');
   });
 
   it('sans lien dans la réponse : comme `close`, sinon retour', async () => {

@@ -138,10 +138,13 @@ function RootNavigator() {
           <Stack.Protected guard={user !== null}>
             {/* Un formulaire du profil et son code de confirmation, dans une modale (décisions
                 2026-11-19-contrat-bouton-fixe-formulaires, 2026-11-28-app-page-du-code, 2026-11-29-app-formulaire-en-modale). */}
-            <Stack.Screen name="profile/(modal)" options={modalOptions} />
+            <Stack.Screen name="forms/(modal)" options={modalOptions} />
             {/* Un formulaire du profil en page : Notifications, Préférences (décision 2026-11-29-notifications-et-preferences-en-page). */}
-            <Stack.Screen name="profile/page/[form]" />
-            {/* Un sous-menu du profil (décision 2026-11-27-menu-profil-icones-sous-menus). */}
+            <Stack.Screen name="forms/page/[form]" />
+            {/* Une page servie (décisions 2026-11-27-menu-profil-icones-sous-menus et web 2026-12-19-routes-forms-et-pages). */}
+            <Stack.Screen name="pages/[page]" />
+            {/* Les anciens chemins des liens déjà envoyés, redirigés vers les nouveaux. */}
+            <Stack.Screen name="profile/[form]" />
             <Stack.Screen name="profile/menu/[menu]" />
             {/* Une liste servie, par-dessus les onglets, sans menu du bas (décisions 2026-11-19-contrat-reservations-logements-profil
                 et 2026-12-04-chemin-lists) ; l'ancien chemin reste pour les liens déjà envoyés. */}

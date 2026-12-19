@@ -39,7 +39,7 @@ type DynamicFormProps = {
   /**
    * Une action sous le formulaire (`after_submit`) ouvre un formulaire (décision 2026-11-28-actions-sous-formulaire),
    * avec ce qui est saisi à cet instant (le panneau de connexion le reporte d'une page à l'autre, décision
-   * 2026-11-30-connexion-et-inscription-separees) ; absent : sa page du profil (`/profile/[form]`), avec ses paramètres.
+   * 2026-11-30-connexion-et-inscription-separees) ; absent : sa page du profil (`/forms/[form]`), avec ses paramètres.
    */
   onOpenForm?: (target: FormTarget, values: FormValues) => void;
   /** Recharger ce formulaire (suite `reload` d'une action) ; absent : le message seul. */
@@ -48,7 +48,7 @@ type DynamicFormProps = {
 
 /** Par défaut, un formulaire ouvert par une action : sa page du profil, avec ses paramètres en texte. */
 export function openFormPage({ name, params }: FormTarget) {
-  router.push({ pathname: '/profile/[form]', params: { ...formParams(params), form: name } });
+  router.push({ pathname: '/forms/[form]', params: { ...formParams(params), form: name } });
 }
 
 /** Les paramètres d'un formulaire ouvert, en texte (la query string de `GET forms/{name}`). */
@@ -439,7 +439,7 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           testID={`form-link-${link.form}`}
           accessibilityRole="link"
           disabled={submitting}
-          onPress={() => router.push({ pathname: '/profile/[form]', params: { form: link.form } })}>
+          onPress={() => router.push({ pathname: '/forms/[form]', params: { form: link.form } })}>
           <ThemedText type="linkPrimary">{link.label}</ThemedText>
         </Pressable>
       ))}

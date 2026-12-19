@@ -33,7 +33,7 @@ describe('ActionIcon (décision web 2026-12-15-composant-icone-action)', () => {
 
     await fireEvent.press(screen.getByTestId('icon'));
 
-    expect(onSheet).toHaveBeenCalledWith('/profile/subscription.pack.remove_offer?record=2.7');
+    expect(onSheet).toHaveBeenCalledWith('/forms/subscription.pack.remove_offer?record=2.7');
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -46,7 +46,7 @@ describe('ActionIcon (décision web 2026-12-15-composant-icone-action)', () => {
 
     await fireEvent.press(screen.getByTestId('icon'));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/profile/[form]', params: { form: 'subscription.pack.remove_offer', record: '2.7' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'subscription.pack.remove_offer', record: '2.7' } });
   });
 
   it('un lien ouvre son écran', async () => {

@@ -104,9 +104,9 @@ export function ListSheet({ visible, list, filter, onClose, onDone, keepTouches 
   );
 }
 
-/** Le lien du formulaire, tel que `FormSheet` le lit (`/profile/offer.wishlist.create?record=12`). */
+/** Le lien du formulaire, tel que `FormSheet` le lit (`/forms/offer.wishlist.create?record=12`). */
 function sheetLink({ form, record }: FormTarget): string {
-  return `/profile/${encodeURIComponent(form)}${record ? `?record=${encodeURIComponent(record)}` : ''}`;
+  return `/forms/${encodeURIComponent(form)}${record ? `?record=${encodeURIComponent(record)}` : ''}`;
 }
 
 const styles = StyleSheet.create({
