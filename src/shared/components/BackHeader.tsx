@@ -64,12 +64,16 @@ export function BackHeader({ title, subtitle, right, onClose, onDismiss, onClose
   const formStep = useCurrentFormStep();
   const closable = formStep !== null && formStep >= 1;
 
+  // Sans titre ni sous-titre, sans bordure : rien à séparer du contenu (la page d'un profil, décision web
+  // 2026-12-19-profil-sans-titre), comme le panneau d'un membre.
+  const untitled = !title && !subtitle;
+
   // La croix seule : une page qui se ferme (`onClose`), ou la première page d'une modale, hors 2e étape et suivantes.
   const closeOnly = onClose ?? (onDismiss !== undefined && !closable ? onDismiss : undefined);
 
   if (closeOnly !== undefined && crossAllowed) {
     return (
-      <View testID="back-header" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
+      <View testID="back-header" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }, untitled && styles.untitled]}>
         <ThemedText type="smallBold" numberOfLines={1} style={[styles.title, aligned(titleAlign, false)]} accessibilityRole="header" testID="back-header-title">
           {title}
         </ThemedText>
@@ -81,7 +85,7 @@ export function BackHeader({ title, subtitle, right, onClose, onDismiss, onClose
   return (
     <View
       testID="back-header"
-      style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }]}>
+      style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.backgroundSelected }, untitled && styles.untitled]}>
       {subtitle ? (
         // Le titre et sa ligne dessous, alignés comme le titre seul.
         <View style={[styles.title, styles.titleBox, aligned(titleAlign, true)]} testID="back-header-titles">
@@ -147,6 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  untitled: { borderBottomWidth: 0 },
   // Centré sur toute la largeur, avec une marge pour ne jamais passer sous la flèche.
   title: { position: 'absolute', left: SIDE, right: SIDE, textAlign: 'center' },
   // Le titre et sa ligne en petit dessous, l'un sur l'autre, centrés en hauteur dans la barre.

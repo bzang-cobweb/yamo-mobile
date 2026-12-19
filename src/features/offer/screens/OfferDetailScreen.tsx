@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { FavoriteHeart } from '@/features/list/components/FavoriteHeart';
+import { ITEM_LINK } from '@/features/list/services/ListService';
 import { ApiError, NetworkError } from '@/shared/api/errors';
 import { Accordion } from '@/shared/components/Accordion';
 import { BottomSheet } from '@/shared/components/BottomSheet';
@@ -446,17 +447,30 @@ function TextSection({ text, note, collapsible = false, title = '', testID }: { 
   );
 }
 
-/** Une ligne « libellé — valeur », des caractéristiques comme des règles. */
-function FactRow({ fact, testID }: { fact: { label: string; value: string }; testID: string }) {
+/**
+ * Une ligne « libellé — valeur », des caractéristiques comme des règles ; une valeur servie avec un lien de l'app s'y
+ * ouvre (le nom de l'annonceur vers sa page, décision web 2026-12-19-fiche-annonceur-lien-profil).
+ */
+function FactRow({ fact, testID }: { fact: { label: string; value: string; link?: string | null }; testID: string }) {
+  const link = fact.link && ITEM_LINK.test(fact.link) ? fact.link : null;
+
   return (
     <View style={styles.fact} testID={testID}>
       <ThemedText type="small" themeColor="textSecondary" style={styles.factLabel}>
         {fact.label}
       </ThemedText>
       {/* Une valeur longue (les équipements) passe à la ligne ; le libellé reste visible. */}
-      <ThemedText type="small" style={styles.factValue}>
-        {fact.value}
-      </ThemedText>
+      {link ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push(link as Href)} style={styles.factValue} testID={`${testID}-link`}>
+          <ThemedText type="small" themeColor="primary" style={styles.factLink}>
+            {fact.value}
+          </ThemedText>
+        </Pressable>
+      ) : (
+        <ThemedText type="small" style={styles.factValue}>
+          {fact.value}
+        </ThemedText>
+      )}
     </View>
   );
 }
@@ -479,6 +493,7 @@ const styles = StyleSheet.create({
   text: { gap: Spacing.one, paddingVertical: Spacing.one },
   factLabel: { flexShrink: 0, maxWidth: '45%' },
   factValue: { flexShrink: 1, textAlign: 'right' },
+  factLink: { textAlign: 'right', textDecorationLine: 'underline' },
   error: { color: ERROR_COLOR },
   separated: { borderTopWidth: 1, paddingTop: Spacing.three },
   bar: { borderTopWidth: 1, paddingTop: Spacing.three, paddingHorizontal: Spacing.four },

@@ -367,6 +367,19 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     expect(screen.queryByTestId('offer-publisher-action')).toBeNull();
   });
 
+  it('le nom de l’annonceur servi avec un lien mène à sa page de profil (décision web 2026-12-19-fiche-annonceur-lien-profil)', async () => {
+    mockState = {
+      data: { ...OFFER, sections: [{ key: 'publisher', type: 'rows', title: 'Annonceur', open: true, rows: [{ label: 'Publié par', value: 'Awa', link: '/members/7' }, { label: 'Identifié', value: 'Oui' }], action: null }] },
+      isPending: false,
+      error: null,
+    };
+    await show();
+
+    await fireEvent.press(screen.getByText('Awa'));
+    expect(router.push).toHaveBeenLastCalledWith('/members/7');
+    expect(screen.getAllByTestId('offer-publisher-row-link')).toHaveLength(1);
+  });
+
   it('règles dans leur section ; rien sans valeur', async () => {
     // Décision 2026-11-19-contrat-regles-informations.
     mockState = {

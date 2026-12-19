@@ -97,7 +97,14 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
       {withOffers && member.offers && member.offers.items.length > 0 && (
         // Le carrousel va jusqu'aux bords de l'écran : sa propre marge, comme l'accueil.
         <View style={styles.offers}>
-          <OfferCarousel title={member.offers.title} link={member.offers.link} items={member.offers.items} cardWidth={cardWidth} testID="member-offers" />
+          <OfferCarousel
+            title={member.offers.title}
+            link={member.offers.link}
+            items={member.offers.items}
+            cardWidth={cardWidth}
+            sheet={member.offers.opens_in === 'sheet' && member.offers.list && member.offers.filter ? { list: member.offers.list, filter: member.offers.filter } : null}
+            testID="member-offers"
+          />
         </View>
       )}
     </>

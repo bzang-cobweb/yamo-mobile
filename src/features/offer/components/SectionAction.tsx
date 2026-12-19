@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -6,6 +7,7 @@ import { FormSheet, openServedLink } from '@/features/form/components/FormSheet'
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { showToast } from '@/shared/components/Toast';
 import { APP_LINK } from '@/features/notification/components/NotificationText';
+import { setFilterValues } from '@/features/list/utils/filters';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -31,6 +33,10 @@ export function SectionAction({ action, testID }: { action: OfferSectionAction; 
   function open() {
     if (user === null) {
       openAuthSheet();
+    } else if (action.list && action.filter) {
+      // Une liste avec ses filtres déjà choisis, comme une action de carte (« Messages » de sa propre annonce).
+      setFilterValues(action.list, action.filter);
+      router.push({ pathname: '/lists/[list]', params: { list: action.list } });
     } else {
       // Là où le serveur le dit ; sans indication, un formulaire en panneau, comme avant (décision 2026-12-06-ouverture-servie).
       openServedLink(action.link, action.opens_in, setForm, 'sheet');

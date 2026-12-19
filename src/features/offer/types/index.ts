@@ -71,7 +71,8 @@ export type OfferSection = {
   type: 'rows' | 'text' | 'reviews' | string;
   title: string;
   open: boolean;
-  rows?: { label: string; value: string }[];
+  /** `link` : la valeur mène à cet écran (le nom de l'annonceur vers sa page, décision web 2026-12-19-fiche-annonceur-lien-profil). */
+  rows?: { label: string; value: string; link?: string | null }[];
   text?: string;
   note?: string | null;
   /** Un bouton sous le contenu (« Envoyer un message » dans « Éditeur », décision 2026-11-26-messages-editeur) ; absent : aucun. */
@@ -79,7 +80,16 @@ export type OfferSection = {
 };
 
 /** Le bouton d'une section : son libellé et le lien de l'app qu'il ouvre. */
-export type OfferSectionAction = { label: string; link: string; /** Où l'ouvrir (décision 2026-12-06-ouverture-servie) ; absent : un formulaire en panneau. */ opens_in?: OpensIn };
+export type OfferSectionAction = {
+  label: string;
+  link: string;
+  /** Où l'ouvrir (décision 2026-12-06-ouverture-servie) ; absent : un formulaire en panneau. */
+  opens_in?: OpensIn;
+  /** Avec `filter` : une liste servie, ses filtres déjà choisis (les messages de sa propre annonce, décision web
+   *  2026-12-19-fiche-annonceur-sans-restriction) ; `link` reste pour une app plus ancienne. */
+  list?: string | null;
+  filter?: Record<string, string> | null;
+};
 
 /** Un avis : prénom de l'auteur, note de 1 à 5, commentaire, date. */
 export type OfferReview = {
@@ -195,7 +205,9 @@ export type MemberProfile = {
    * Ses biens, en carrousel comme l'accueil (décision 2026-12-07-afficher-mes-biens) : ses 10 plus récents ; `link`, la
    * liste entière, s'il en a plus. `null` (ou absent) : rien à montrer.
    */
-  offers?: { title: string; link: string | null; items: ListItem[] } | null;
+  /** `list` + `filter` + `opens_in: sheet` : la flèche ouvre la liste entière dans un panneau (décision web
+   *  2026-12-19-annonces-du-membre-en-panneau) ; sinon l'écran `link`. */
+  offers?: { title: string; link: string | null; items: ListItem[]; list?: string | null; filter?: Record<string, string> | null; opens_in?: string | null } | null;
 };
 
 /** Un carrousel de l'accueil : une ville et ses offres tirées au hasard (décision 2026-11-23-accueil-carrousels-par-ville). */
