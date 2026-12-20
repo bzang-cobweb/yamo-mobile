@@ -80,6 +80,8 @@ export function MemberScreen({ id }: { id: string }) {
 export function MemberProfileView({ member, withOffers = false }: { member: MemberProfile; withOffers?: boolean }) {
   const theme = useTheme();
   const queryClient = useQueryClient();
+  // Les liens servis ; une réponse plus ancienne n'a que « Signaler ».
+  const links = member.links ?? (member.report ? [member.report] : []);
   const { width } = useWindowDimensions();
   // Deux cartes à l'écran, comme l'accueil (décision 2026-11-23-accueil-fleche-deux-cartes).
   const cardWidth = (Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four - Spacing.two) / 2;
@@ -142,26 +144,29 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
           />
         </View>
       )}
-      {/* « Signaler », discret, en bas de sa page et de son panneau : son formulaire servi (décision web
-          2026-12-20-signaler-un-membre). */}
-      {member.report && (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() =>
-            member.report &&
-            openServed(
-              { link: member.report.link ?? null, form: member.report.form ?? null, record: member.report.record ?? null, opens_in: member.report.opens_in ?? null },
-              // Envoyé : sa page et son panneau se rechargent, « Voir mon signalement » à la place de « Signaler » (contrat
-              // web 2026-12-20-suivi-des-signalements).
-              { onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }) },
-            )
-          }
-          style={styles.report}
-          testID="member-report">
-          <ThemedText type="small" themeColor="textSecondary" style={styles.reportText}>
-            {member.report.label}
-          </ThemedText>
-        </Pressable>
+      {/* Les liens du bas, discrets, servis dans l'ordre : « Signaler » (ou « Voir mon signalement »), « Bloquer » (ou
+          « Débloquer ») ; sans les connaître (contrats web 2026-12-20-signaler-un-membre et 2026-12-20-bloquer-un-membre).
+          Envoyé : sa page et son panneau se rechargent. */}
+      {links.length > 0 && (
+        <View style={styles.links}>
+          {links.map((link, index) => (
+            <Pressable
+              key={`${index}-${link.label}`}
+              accessibilityRole="link"
+              onPress={() =>
+                openServed(
+                  { link: link.link ?? null, form: link.form ?? null, record: link.record ?? null, opens_in: link.opens_in ?? null },
+                  { onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }) },
+                )
+              }
+              style={styles.report}
+              testID={`member-link-${index}`}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.reportText}>
+                {link.label}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
       )}
     </>
   );
@@ -171,7 +176,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
   error: { color: ERROR_COLOR },
-  report: { alignSelf: 'center', paddingVertical: Spacing.two },
+  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: Spacing.four },
+  report: { paddingVertical: Spacing.two },
   reportText: { textDecorationLine: 'underline' },
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },
   identity: { alignItems: 'center', gap: Spacing.one },

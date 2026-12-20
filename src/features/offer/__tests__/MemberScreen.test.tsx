@@ -133,9 +133,9 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     });
     await show();
 
-    await fireEvent.press(await screen.findByTestId('member-report'));
+    await fireEvent.press(await screen.findByTestId('member-link-0'));
 
-    expect(screen.getByTestId('member-report')).toHaveTextContent('Signaler');
+    expect(screen.getByTestId('member-link-0')).toHaveTextContent('Signaler');
     expect(servedSheets().map((sheet) => sheet.target)).toEqual([{ kind: 'form', form: 'member.report', record: '37' }]);
   });
 
@@ -148,11 +148,36 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
       .mockResolvedValue({ ...base, report: { label: 'Voir mon signalement', link: '/conversations/abc', opens_in: 'page' } });
     await show();
 
-    await fireEvent.press(await screen.findByTestId('member-report'));
+    await fireEvent.press(await screen.findByTestId('member-link-0'));
     await act(async () => servedSheets()[0].onDone?.('Merci, votre signalement a été transmis à l’équipe.'));
 
     expect(await screen.findByText('Voir mon signalement')).toBeTruthy();
     expect(member).toHaveBeenCalledTimes(2);
+  });
+
+  it('les liens servis en bas, dans l’ordre : « Signaler », « Bloquer » ouvre sa confirmation (contrat web 2026-12-20-bloquer-un-membre)', async () => {
+    resetServedSheets();
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: '',
+      name: 'paul.etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [],
+      offers: null,
+      links: [
+        { label: 'Signaler', form: 'member.report', record: '37', opens_in: 'sheet' },
+        { label: 'Bloquer', form: 'member.block', record: '37', opens_in: 'sheet' },
+      ],
+    });
+    await show();
+
+    expect(await screen.findByTestId('member-link-0')).toHaveTextContent('Signaler');
+    await fireEvent.press(screen.getByTestId('member-link-1'));
+
+    expect(screen.getByTestId('member-link-1')).toHaveTextContent('Bloquer');
+    expect(servedSheets().map((sheet) => sheet.target)).toEqual([{ kind: 'form', form: 'member.block', record: '37' }]);
   });
 
   it('sans « Signaler » servi (son propre profil), pas de lien', async () => {
@@ -160,7 +185,7 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     await show();
 
     expect(await screen.findByTestId('member-name')).toBeTruthy();
-    expect(screen.queryByTestId('member-report')).toBeNull();
+    expect(screen.queryByTestId('member-link-0')).toBeNull();
   });
 
   it('une erreur propose de réessayer', async () => {

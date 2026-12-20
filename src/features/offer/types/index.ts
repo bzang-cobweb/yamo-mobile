@@ -222,8 +222,13 @@ export type MemberProfile = {
    * « Signaler » : son formulaire servi, dans un panneau (décision web 2026-12-20-signaler-un-membre) ; absent pour son
    * propre profil ou un visiteur.
    */
-  report?: { label: string; link?: string | null; form?: string | null; record?: string | null; opens_in?: string | null } | null;
+  report?: MemberLink | null;
+  /** Les liens du bas, dans l'ordre servi : « Signaler », « Bloquer »… (contrat web 2026-12-20-bloquer-un-membre). */
+  links?: MemberLink[];
 };
+
+/** Un lien servi en bas du profil d'un membre : ce qu'il ouvre et comment. */
+export type MemberLink = { label: string; link?: string | null; form?: string | null; record?: string | null; opens_in?: string | null };
 
 /** Un carrousel de l'accueil : une ville et ses offres tirées au hasard (décision 2026-11-23-accueil-carrousels-par-ville). */
 /** Un carrousel de l'accueil : une région (décision 2026-11-25-region-de-l-adresse), le filtre qu'ouvre « Voir tout ». */
