@@ -140,8 +140,9 @@ function SubMenuHeader({ header }: { header: ProfileSubMenuHeader }) {
   const theme = useTheme();
   const href = header.link ? menuHref(header.link) : null;
   const rounded = header.image_shape === 'rounded';
-  // Un logo, entier, dans un carré aux coins arrondis et bordé (la page d'un partenaire, décision web
-  // 2026-12-14-page-partenaire-logo-carre).
+  // Un logo, entier, dans un carré aux coins arrondis (la page d'un partenaire, décision web
+  // 2026-12-14-page-partenaire-logo-carre) ; bordé seulement vide, sans logo (« enlever bordure sur le logo quand il est
+  // renseigné », décision web 2026-12-20-logo-partenaire-sans-bordure).
   const square = header.image_shape === 'square';
   const shape = square ? [styles.squareImage, { borderColor: theme.backgroundSelected }] : rounded ? styles.roundedImage : styles.image;
   // Des photos servies : le carrousel de la fiche, sur toute la largeur de l'en-tête, qui ouvre la galerie.
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   roundedImage: { width: 160, height: 107, borderRadius: 8, marginBottom: Spacing.one },
   // Toute la largeur, aux coins arrondis comme la photo seule.
   photos: { alignSelf: 'stretch', borderRadius: 8, overflow: 'hidden', marginBottom: Spacing.one },
-  squareImage: { width: 96, height: 96, borderRadius: 12, borderWidth: 1, overflow: 'hidden', marginBottom: Spacing.one },
+  squareImage: { width: 96, height: 96, borderRadius: 12, overflow: 'hidden', marginBottom: Spacing.one },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   emptyImage: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },

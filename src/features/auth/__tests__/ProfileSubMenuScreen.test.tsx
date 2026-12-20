@@ -258,7 +258,16 @@ describe('ProfileSubMenuScreen', () => {
 
     const image = screen.getByTestId('profile-submenu-header-image');
     expect(image.props.contentFit).toBe('contain');
-    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: 96, height: 96, borderRadius: 12, borderWidth: 1 });
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: 96, height: 96, borderRadius: 12 });
+    // Renseigné : sans bordure (décision web 2026-12-20-logo-partenaire-sans-bordure).
+    expect(StyleSheet.flatten(image.props.style).borderWidth).toBeUndefined();
+  });
+
+  it('sans logo, sa place carrée garde sa bordure (décision web 2026-12-20-logo-partenaire-sans-bordure)', async () => {
+    mockSubMenu = { title: 'Partenaire', header: { image: null, image_placeholder: true, image_shape: 'square', title: 'Chez Awa' }, data: [] };
+    await show();
+
+    expect(StyleSheet.flatten(screen.getByTestId('profile-submenu-header-image-empty').props.style)).toMatchObject({ width: 96, height: 96, borderWidth: 1 });
   });
 
   it('sans image ni place servie : ni image ni icône', async () => {
