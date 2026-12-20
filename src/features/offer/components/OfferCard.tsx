@@ -48,7 +48,9 @@ export function OfferCard({ item, testIDPrefix, style, compact = false, onOpen }
       }}
       style={({ pressed }) => [styles.card, { borderColor: theme.backgroundSelected }, style, pressed && styles.pressed]}>
       {/* La photo au-dessus du titre ; sans photo, un emplacement neutre ; le cœur d'un membre connecté. */}
-      <ItemPicture item={item} placeholder testID={testID} />
+      {/* Sa pastille servie sur la photo (« Sponsorisé », une place payée par sa mise en avant, décision web
+          2026-12-20-annonce-sponsorisee) : en haut à gauche, le cœur restant à droite. */}
+      <ItemPicture item={item} tag={item.tag?.on_image ? item.tag : null} placeholder testID={testID} />
       {/* Sous la photo, une zone en retrait (décision 2026-11-22-cartes-espace-sous-photo). */}
       {/* Sur l'accueil, sans retrait : le texte a la largeur de la photo (décision 2026-11-23-accueil-texte-sans-retrait). */}
       <View style={[CARD_BODY, compact && CARD_COMPACT_BODY]} testID={`${testID}-body`}>
