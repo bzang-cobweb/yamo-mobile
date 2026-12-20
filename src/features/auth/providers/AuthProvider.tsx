@@ -96,6 +96,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [applyToken, meQuery.error]);
 
+  // N'importe quelle requête refusée faute de session (401 : jeton révoqué, compte suspendu) relit le compte, qui
+  // confirme et ramène à la connexion sans attendre une relance de l'app (contrat
+  // 2026-12-20-suspension-et-suite-des-signalements). Un 403 (refus d'une règle sur une ressource) ne déconnecte pas.
+  useEffect(() => {
+    if (typeof token !== 'string') {
+      return;
+    }
+    const recheck = (error: unknown) => {
+      if (error instanceof ApiError && error.status === 401) {
+        void queryClient.invalidateQueries({ queryKey: [...ME_KEY, token] });
+      }
+    };
+    const unsubscribeQueries = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'error' && event.query.queryKey[0] !== ME_KEY[0]) {
+        recheck(event.action.error);
+      }
+    });
+    const unsubscribeMutations = queryClient.getMutationCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'error') {
+        recheck(event.action.error);
+      }
+    });
+
+    return () => {
+      unsubscribeQueries();
+      unsubscribeMutations();
+    };
+  }, [queryClient, token]);
+
   const user = typeof token === 'string' ? (meQuery.data ?? null) : null;
 
   // L'apparence du compte, sinon (déconnecté) celle du téléphone (décision 2026-11-30-preference-apparence).

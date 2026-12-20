@@ -1,6 +1,9 @@
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ApiError } from '@/shared/api/errors';
 import { BottomSheet } from '@/shared/components/BottomSheet';
+import { useI18n } from '@/shared/i18n/I18nContext';
+import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
 
 import { useMember } from '../hooks/useMember';
@@ -22,12 +25,18 @@ function MemberSheetContent({ id, title, booking, onClose }: { id: string; title
   // La réservation d'où il est ouvert : la seule note de son rôle et, acceptée, son téléphone (décisions web
   // 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
   const query = useMember(id, true, booking);
+  const { t } = useI18n();
 
   return (
     <BottomSheet visible title={title ?? ''} onClose={onClose} fitContent testID="member-sheet">
       <ScrollView contentContainerStyle={styles.body}>
         {query.data ? (
           <MemberProfileView member={query.data} />
+        ) : query.error instanceof ApiError && query.error.status === 404 ? (
+          // Page qui ne s'ouvre plus (compte suspendu, contrat 2026-12-20-suspension-et-suite-des-signalements).
+          <ThemedText themeColor="textSecondary" style={styles.centered} accessibilityRole="alert" testID="member-sheet-unavailable">
+            {t('member.unavailable')}
+          </ThemedText>
         ) : (
           <View style={styles.loading}>
             <ActivityIndicator testID="member-sheet-loading" />
@@ -48,4 +57,5 @@ export function memberIdOf(link: unknown): string | null {
 const styles = StyleSheet.create({
   body: { padding: Spacing.four, gap: Spacing.four },
   loading: { alignItems: 'center', padding: Spacing.four },
+  centered: { textAlign: 'center' },
 });

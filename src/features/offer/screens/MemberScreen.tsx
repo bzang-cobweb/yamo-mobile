@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/features/auth/components/Avatar';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { CONTACT_LINK } from '@/features/notification/components/SummaryLines';
-import { NetworkError } from '@/shared/api/errors';
+import { ApiError, NetworkError } from '@/shared/api/errors';
 import { BackHeader } from '@/shared/components/BackHeader';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
@@ -32,6 +32,7 @@ export function MemberScreen({ id }: { id: string }) {
   const { t } = useI18n();
   const query = useMember(id);
   const member = query.data;
+  const gone = query.error instanceof ApiError && query.error.status === 404;
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -43,12 +44,22 @@ export function MemberScreen({ id }: { id: string }) {
             </View>
           ) : query.isError || !member ? (
             <View style={styles.center}>
-              <ThemedText style={styles.error} accessibilityRole="alert" testID="member-error">
-                {query.error instanceof NetworkError ? t('offline.message') : t('error.unknown')}
-              </ThemedText>
-              <Pressable accessibilityRole="button" testID="member-retry" onPress={() => query.refetch()}>
-                <ThemedText type="linkPrimary">{t('form.retry')}</ThemedText>
-              </Pressable>
+              {gone ? (
+                // Page qui ne s'ouvre plus (compte suspendu) : un texte, sans « Réessayer » (contrat
+                // 2026-12-20-suspension-et-suite-des-signalements).
+                <ThemedText themeColor="textSecondary" style={styles.centered} accessibilityRole="alert" testID="member-unavailable">
+                  {t('member.unavailable')}
+                </ThemedText>
+              ) : (
+                <>
+                  <ThemedText style={styles.error} accessibilityRole="alert" testID="member-error">
+                    {query.error instanceof NetworkError ? t('offline.message') : t('error.unknown')}
+                  </ThemedText>
+                  <Pressable accessibilityRole="button" testID="member-retry" onPress={() => query.refetch()}>
+                    <ThemedText type="linkPrimary">{t('form.retry')}</ThemedText>
+                  </Pressable>
+                </>
+              )}
             </View>
           ) : (
             <ScrollView contentContainerStyle={[styles.body, { maxWidth: MaxContentWidth / 2 }]}>

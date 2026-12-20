@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { router } from 'expo-router';
 
+import { ApiError } from '@/shared/api/errors';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 import { resetServedSheets, servedSheets } from '@/shared/navigation/served';
@@ -150,7 +151,8 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     jest.spyOn(offerService, 'member').mockRejectedValue(new Error('boom'));
     await show();
 
-    expect(await screen.findByTestId('member-error')).toBeTruthy();
+    // Deux nouvelles tentatives avant l'erreur (useMember).
+    expect(await screen.findByTestId('member-error', {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('dans un panneau : le même profil, sans ses biens (décision web 2026-12-12-profil-en-panneau)', async () => {
@@ -198,6 +200,29 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
 
     expect(await screen.findByTestId('member-name')).toHaveTextContent('Paul Etoa');
     expect(screen.queryByTestId('member-sheet-heading')).toBeNull();
+  });
+
+  it("une page qui ne s'ouvre plus (compte suspendu) : un texte clair, sans « Réessayer » (contrat 2026-12-20-suspension-et-suite-des-signalements)", async () => {
+    jest.spyOn(offerService, 'member').mockRejectedValue(new ApiError(404, 'Not Found'));
+    await show();
+
+    expect(await screen.findByTestId('member-unavailable')).toBeTruthy();
+    expect(screen.queryByTestId('member-retry')).toBeNull();
+  });
+
+  it("dans un panneau, une page qui ne s'ouvre plus : le même texte, plus d'attente sans fin", async () => {
+    jest.spyOn(offerService, 'member').mockRejectedValue(new ApiError(404, 'Not Found'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <MemberSheet member={{ id: '37' }} onClose={jest.fn()} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('member-sheet-unavailable')).toBeTruthy();
+    expect(screen.queryByTestId('member-sheet-loading')).toBeNull();
   });
 
   it('un lien de membre se reconnaît à son chemin', () => {
