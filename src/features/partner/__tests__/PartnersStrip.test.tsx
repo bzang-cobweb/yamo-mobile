@@ -1,6 +1,6 @@
-import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { closeAuthSheet, isAuthSheetOpen } from '@/features/auth/components/AuthSheet';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
@@ -95,5 +95,12 @@ describe('PartnersStrip', () => {
     await show([]);
 
     expect(screen.queryByTestId('home-partners')).toBeNull();
+  });
+
+  it('sans logo, une bordure ; avec, aucune (décision web 2026-12-20-carrousel-partenaire-sans-logo-bordure)', async () => {
+    await show([{ ...wouri, id: '8', logo: null }, { ...wouri, id: '9', logo: 'http://api.test/logo.png' }]);
+
+    expect(StyleSheet.flatten(screen.getByTestId('home-partner-8-box').props.style)).toMatchObject({ borderWidth: 1 });
+    expect(StyleSheet.flatten(screen.getByTestId('home-partner-9-box').props.style).borderWidth).toBeUndefined();
   });
 });

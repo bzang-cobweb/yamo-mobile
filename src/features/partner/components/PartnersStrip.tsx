@@ -65,7 +65,7 @@ export function PartnersStrip({ partners, become = null }: Props) {
             accessibilityLabel={partner.name}
             onPress={() => openPartnerDetail(partner.id, 'home')}
             style={({ pressed }) => pressed && styles.pressed}>
-            <PartnerLogo partner={partner} size={LOGO_SIZE} framed={false} testID={`home-partner-${partner.id}`} />
+            <PartnerLogo partner={partner} size={LOGO_SIZE} framed={false} outlinedWhenEmpty testID={`home-partner-${partner.id}`} />
           </Pressable>
         )}
         ListFooterComponent={
