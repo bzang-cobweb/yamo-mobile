@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { router } from 'expo-router';
 
@@ -137,6 +137,22 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
 
     expect(screen.getByTestId('member-report')).toHaveTextContent('Signaler');
     expect(servedSheets().map((sheet) => sheet.target)).toEqual([{ kind: 'form', form: 'member.report', record: '37' }]);
+  });
+
+  it('une fois le signalement envoyé, la page se recharge : « Voir mon signalement » sans relancer (contrat web 2026-12-20-suivi-des-signalements)', async () => {
+    resetServedSheets();
+    const base = { title: '', name: 'paul.etoa', initials: 'PE', photo: null, since: '', description: null, facts: [], offers: null };
+    const member = jest
+      .spyOn(offerService, 'member')
+      .mockResolvedValueOnce({ ...base, report: { label: 'Signaler', form: 'member.report', record: '37', opens_in: 'sheet' } })
+      .mockResolvedValue({ ...base, report: { label: 'Voir mon signalement', link: '/conversations/abc', opens_in: 'page' } });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('member-report'));
+    await act(async () => servedSheets()[0].onDone?.('Merci, votre signalement a été transmis à l’équipe.'));
+
+    expect(await screen.findByText('Voir mon signalement')).toBeTruthy();
+    expect(member).toHaveBeenCalledTimes(2);
   });
 
   it('sans « Signaler » servi (son propre profil), pas de lien', async () => {

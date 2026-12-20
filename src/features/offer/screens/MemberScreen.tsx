@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,6 +79,7 @@ export function MemberScreen({ id }: { id: string }) {
  */
 export function MemberProfileView({ member, withOffers = false }: { member: MemberProfile; withOffers?: boolean }) {
   const theme = useTheme();
+  const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
   // Deux cartes à l'écran, comme l'accueil (décision 2026-11-23-accueil-fleche-deux-cartes).
   const cardWidth = (Math.min(width, MaxContentWidth / 2) - 2 * Spacing.four - Spacing.two) / 2;
@@ -145,7 +147,15 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
       {member.report && (
         <Pressable
           accessibilityRole="link"
-          onPress={() => member.report && openServed({ link: member.report.link ?? null, form: member.report.form ?? null, record: member.report.record ?? null, opens_in: member.report.opens_in ?? null })}
+          onPress={() =>
+            member.report &&
+            openServed(
+              { link: member.report.link ?? null, form: member.report.form ?? null, record: member.report.record ?? null, opens_in: member.report.opens_in ?? null },
+              // Envoyé : sa page et son panneau se rechargent, « Voir mon signalement » à la place de « Signaler » (contrat
+              // web 2026-12-20-suivi-des-signalements).
+              { onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }) },
+            )
+          }
           style={styles.report}
           testID="member-report">
           <ThemedText type="small" themeColor="textSecondary" style={styles.reportText}>
