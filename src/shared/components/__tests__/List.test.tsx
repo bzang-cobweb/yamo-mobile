@@ -3,6 +3,10 @@ import { StyleSheet, Text } from 'react-native';
 
 import { List, SEARCH_HEIGHT } from '../List';
 
+jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
+const mockPost = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/shared/api/ApiClient', () => ({ apiClient: { post: (...args: unknown[]) => mockPost(...args) } }));
+
 jest.mock('expo-symbols', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -168,5 +172,20 @@ describe('List (données locales, sans API)', () => {
 
     expect(screen.getAllByTestId(/^fruits(-search|-create)?$/).map((node) => node.props.testID)).toEqual(['fruits-search', 'fruits-create', 'fruits']);
     expect(StyleSheet.flatten(screen.getByTestId('fruits-bar').props.style).flexDirection).not.toBe('row');
+  });
+
+  // Décision web 2026-12-20-vues-reelles : la recherche signale ses cartes vues, comme les carrousels.
+  it('une liste servie avec `seen` signale les cartes restées à l\u2019écran', async () => {
+    jest.useFakeTimers();
+    await renderList({ items: [{ code: '7', name: 'Abricot' }, { code: '8', name: 'Banane' }], seen: { endpoint: '/v1/offers/views', zone: 'search' } });
+    await act(async () => {
+      screen.getByTestId('fruits').props.onViewableItemsChanged({ viewableItems: [{ key: '7', isViewable: true, index: 0, item: null }], changed: [] });
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+
+    expect(mockPost).toHaveBeenCalledWith('/v1/offers/views', { zone: 'search', ids: [7] });
+    jest.useRealTimers();
   });
 });

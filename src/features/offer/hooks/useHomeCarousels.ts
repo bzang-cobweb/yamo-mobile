@@ -21,3 +21,8 @@ export function useHomeCarousels() {
 export function useHomeFeatured() {
   return useHome((data) => data.featured);
 }
+
+/** Où signaler les cartes du bloc « À la une » vues à l'écran (décision web 2026-12-20-vues-reelles). */
+export function useHomeFeaturedSeen() {
+  return useHome((data) => data.featuredSeen);
+}

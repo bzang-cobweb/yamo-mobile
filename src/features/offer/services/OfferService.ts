@@ -11,9 +11,9 @@ export class OfferService {
    * ville, 10 offres au hasard (décision 2026-11-23-accueil-carrousels-par-ville). Une API plus ancienne n'a pas le bloc.
    */
   async home(): Promise<HomeData> {
-    const { data } = await this.client.get<{ data: Partial<HomeData> }>('/v1/home');
+    const { data } = await this.client.get<{ data: Partial<Omit<HomeData, 'featuredSeen'>> & { featured_seen?: HomeData['featuredSeen'] } }>('/v1/home');
 
-    return { featured: data.featured ?? [], carousels: data.carousels ?? [] };
+    return { featured: data.featured ?? [], featuredSeen: data.featured_seen ?? null, carousels: data.carousels ?? [] };
   }
 
   /**

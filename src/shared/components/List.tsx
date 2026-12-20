@@ -2,6 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { useRef, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
+import { useListSeen } from '@/shared/seen/useSeen';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { BRAND_FONTS, Spacing } from '@/shared/theme/theme';
@@ -64,6 +66,8 @@ export type ListProps<T> = {
   columns?: number;
   /** Vrai : la liste prend la hauteur de ses cartes, sans remplir la place (un panneau adapté au contenu, décision 2026-12-01-panneau-hauteur-servie). */
   fit?: boolean;
+  /** Où signaler les cartes vues à l'écran (décision web 2026-12-20-vues-reelles) ; absent : rien à signaler. */
+  seen?: SeenTarget | null;
   testID?: string;
 };
 
@@ -99,9 +103,12 @@ export function List<T>({
   contentContainerStyle,
   columns = 1,
   fit = false,
+  seen = null,
   testID,
 }: ListProps<T>) {
   const theme = useTheme();
+  // Une carte compte une vue quand elle reste à l'écran (décision web 2026-12-20-vues-reelles).
+  const { flatList } = useListSeen(seen);
   // FlatList peut signaler le bas plusieurs fois avant que `loadingMore` ne passe à vrai.
   const requesting = useRef(false);
   const id = (suffix: string) => (testID ? `${testID}-${suffix}` : undefined);
@@ -155,6 +162,7 @@ export function List<T>({
       ItemSeparatorComponent={Separator}
       contentContainerStyle={contentContainerStyle}
       keyboardShouldPersistTaps="handled"
+      {...flatList}
     />
   );
 

@@ -381,6 +381,7 @@ export function ProfileListScreen({
       <List
         testID="profile-list"
         items={definition.items}
+        seen={definition.seen ?? null}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         hasMore={query.hasNextPage}

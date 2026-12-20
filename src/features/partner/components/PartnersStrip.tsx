@@ -3,6 +3,8 @@ import { SymbolView } from 'expo-symbols';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
+import { useListSeen } from '@/shared/seen/useSeen';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
@@ -20,6 +22,10 @@ type Props = {
   partners: Partner[];
   /** La carte « Devenir partenaire », au bout du carrousel ; `null` : pas de carte. */
   become?: PartnerBecome | null;
+  /** Où signaler les logos vus à l'écran (décision web 2026-12-20-vues-reelles) ; `null` : rien à signaler. */
+  seen?: SeenTarget | null;
+  /** Un affichage de l'accueil : quand il change, les logos recomptent. */
+  round?: number;
 };
 
 /**
@@ -30,16 +36,18 @@ type Props = {
  * 2026-11-25-accueil-carte-devenir-partenaire) : connecté, le formulaire d'ajout ; visiteur, la connexion. Sans
  * partenaire, la carte seule ; sans partenaire ni carte, rien.
  */
-export function PartnersStrip({ partners, become = null }: Props) {
+export function PartnersStrip({ partners, become = null, seen = null, round = 0 }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
+  // Un logo compte une vue quand il apparaît, le carrousel à l'écran (décision web 2026-12-20-vues-reelles).
+  const { onLayout, flatList } = useListSeen(seen, `${round}:${partners.map((partner) => partner.id).join(',')}`);
 
   if (partners.length === 0 && become === null) {
     return null;
   }
 
   return (
-    <View style={styles.section} testID="home-partners">
+    <View style={styles.section} testID="home-partners" onLayout={onLayout}>
       <View style={styles.heading}>
         <ThemedText type="smallBold">{t('partners.title')}</ThemedText>
         {/* Une flèche, comme pour les villes (décision 2026-11-23-accueil-fleche-deux-cartes). */}
@@ -58,6 +66,7 @@ export function PartnersStrip({ partners, become = null }: Props) {
         keyExtractor={(partner) => partner.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
+        {...flatList}
         renderItem={({ item: partner }) => (
           <Pressable
             testID={`home-partner-${partner.id}`}

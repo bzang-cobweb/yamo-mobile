@@ -1,5 +1,6 @@
 import type { OpensIn } from '@/features/form/components/FormSheet';
 import type { ListItem, ListItemAction, ListItemDelete, ListItemFavorite } from '@/features/list/types';
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
 
 /**
  * La fiche d'une offre, décrite par l'API (`GET /api/v1/offers/{id}`, décision
@@ -230,6 +231,8 @@ export type HomeCarousel = {
   title: string;
   filter: Record<string, string>;
   items: ListItem[];
+  /** Où signaler ses cartes vues à l'écran (décision web 2026-12-20-vues-reelles) ; absent : rien à signaler. */
+  seen?: SeenTarget | null;
 };
 
 /**
@@ -247,5 +250,7 @@ export type HomeRecent = {
 /** `GET /api/v1/home` : le bloc « À la une » (décision 2026-11-25-bloc-a-la-une), puis un carrousel par ville. */
 export type HomeData = {
   featured: ListItem[];
+  /** Où signaler les cartes du bloc « À la une » vues à l'écran (décision web 2026-12-20-vues-reelles). */
+  featuredSeen: SeenTarget | null;
   carousels: HomeCarousel[];
 };

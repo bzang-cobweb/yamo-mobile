@@ -1,5 +1,6 @@
 import type { StatusTagValue } from '@/shared/components/StatusTag';
 import type { Views } from '@/shared/components/ViewsCount';
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
 
 /** Un partenaire de l'accueil, ses textes dans la langue de l'app (décision 2026-11-23-module-partenaires). */
 export type Partner = {
@@ -58,7 +59,12 @@ export type PartnerMember = {
 export type PartnerBecome = { label: string; form: string | null; link: string | null };
 
 /** Les partenaires de l'accueil, et la carte « Devenir partenaire » au bout du carrousel (`null` : pas de carte). */
-export type HomePartners = { partners: Partner[]; become: PartnerBecome | null };
+export type HomePartners = {
+  partners: Partner[];
+  become: PartnerBecome | null;
+  /** Où signaler les logos vus à l'écran (décision web 2026-12-20-vues-reelles) ; `null` : rien à signaler. */
+  seen?: SeenTarget | null;
+};
 
 /** Un nombre servi avec son libellé (« 3 clics »). */
 export type PartnerCount = { count: number; label: string };

@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
@@ -6,6 +6,7 @@ import type { ListItem } from '@/features/list/types';
 import { useListFilters } from '@/features/list/utils/filters';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
+import { flushSeen } from '@/shared/seen/SeenTracker';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import type { HomeCarousel, HomeRecent } from '../types';
@@ -34,7 +35,10 @@ jest.mock('../hooks/useHomeRecent', () => ({ useHomeRecent: () => ({ data: mockR
 jest.mock('../hooks/useHomeCarousels', () => ({
   useHomeCarousels: () => ({ ...mockState, refetch: mockRefetch }),
   useHomeFeatured: () => ({ data: mockFeatured }),
+  useHomeFeaturedSeen: () => ({ data: { endpoint: '/v1/offers/views', zone: 'featured' } }),
 }));
+const mockPost = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/shared/api/ApiClient', () => ({ apiClient: { post: (...args: unknown[]) => mockPost(...args) } }));
 
 function item(id: string, title: string): ListItem {
   return { id, title, subtitle: `Logement ${id}`, image: null, rating: { average: 4, count: 3 }, highlight: '35 000 FCFA / jour', favorite: null, link: `/offers/${id}`, edit: null, actions: [], tag: null, counter: null, delete: null } as unknown as ListItem;
@@ -193,5 +197,53 @@ describe('HomeScreen', () => {
 
     await fireEvent.press(screen.getByTestId('home-retry'));
     expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  // Décision web 2026-12-20-vues-reelles : une carte compte une vue quand elle apparaît, son carrousel à l'écran.
+  it('seules les cartes à l\u2019écran comptent une vue, celles d\u2019un carrousel plus bas quand on y arrive', async () => {
+    jest.useFakeTimers();
+    mockPost.mockClear();
+    mockFeatured = [];
+    const seen = { endpoint: '/v1/offers/views', zone: 'region' };
+    mockState = {
+      isPending: false,
+      isError: false,
+      error: null,
+      data: [
+        { title: 'Douala', filter: { region: '34' }, items: [item('1', 'Studio · Douala'), item('2', 'Maison · Douala'), item('3', 'Villa · Douala')], seen },
+        { title: 'Yaoundé', filter: { region: '35' }, items: [item('4', 'Appartement · Yaoundé')], seen },
+      ],
+    };
+    await show();
+    const layout = (testID: string, y: number, height: number) => fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { x: 0, y, width: 400, height } } });
+    await act(async () => {
+      layout('home-screen', 0, 800);
+      layout('home-carousel-Douala', 0, 300);
+      layout('home-carousel-Yaoundé', 2000, 300);
+    });
+    const douala = screen.getByTestId('home-carousel-Douala-list');
+    const yaounde = screen.getByTestId('home-carousel-Yaoundé-list');
+    const viewable = (list: typeof douala, ...keys: string[]) => list.props.onViewableItemsChanged({ viewableItems: keys.map((key) => ({ key, isViewable: true, index: 0, item: null })), changed: [] });
+    await act(async () => {
+      viewable(douala, '1', '2');
+      viewable(yaounde, '4');
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    // Les deux premières de Douala ; pas la troisième, ni Yaoundé, plus bas.
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/v1/offers/views', { zone: 'region', ids: [1, 2] });
+
+    // Descendre jusqu'à Yaoundé : sa carte compte à son tour.
+    await act(async () => {
+      fireEvent.scroll(screen.getByTestId('home-screen'), { nativeEvent: { contentOffset: { y: 1600, x: 0 }, layoutMeasurement: { height: 800, width: 400 }, contentSize: { height: 2400, width: 400 } } });
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/offers/views', { zone: 'region', ids: [4] });
+    flushSeen();
+    jest.useRealTimers();
   });
 });

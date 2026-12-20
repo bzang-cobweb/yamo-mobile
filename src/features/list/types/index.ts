@@ -1,6 +1,7 @@
 import type { ServedBarAction } from '@/shared/components/BarAction';
 import type { FormFieldDefinition, FormSubmit } from '@/features/form/types';
 import type { Views } from '@/shared/components/ViewsCount';
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
 
 /**
  * Retrait d'un item : libellé du bouton, question de confirmation, et envoi
@@ -253,6 +254,8 @@ export type ListDefinition = {
   next_cursor: string | null;
   /** Items de cette page. */
   items: ListItem[];
+  /** Où signaler les cartes vues à l'écran (décision web 2026-12-20-vues-reelles) ; absent : rien à signaler. */
+  seen?: SeenTarget | null;
 };
 
 export type ListResponse = { data: ListDefinition };

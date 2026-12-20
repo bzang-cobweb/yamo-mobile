@@ -1,5 +1,7 @@
 import { apiClient, type ApiClient } from '@/shared/api/ApiClient';
 
+import type { SeenTarget } from '@/shared/seen/SeenTracker';
+
 import type { HomePartners, Partner, PartnerBecome } from '../types';
 
 /** Les partenaires de l'accueil, servis sans compte (décision 2026-11-23-module-partenaires). */
@@ -7,13 +9,13 @@ export class PartnerService {
   constructor(private readonly client: ApiClient = apiClient) {}
 
   /**
-   * `GET /api/v1/partners` — les partenaires visibles du pays, dans leur ordre ; chacun compte une vue. Avec l'action
-   * « Devenir partenaire » (décision 2026-11-25-accueil-carte-devenir-partenaire).
+   * `GET /api/v1/partners` — les partenaires visibles du pays, dans leur ordre. Avec l'action « Devenir partenaire »
+   * (décision 2026-11-25-accueil-carte-devenir-partenaire) et où signaler les logos vus (décision web 2026-12-20-vues-reelles).
    */
   async list(): Promise<HomePartners> {
-    const response = await this.client.get<{ data: Partner[]; meta?: { become?: PartnerBecome | null } }>('/v1/partners');
+    const response = await this.client.get<{ data: Partner[]; meta?: { become?: PartnerBecome | null; seen?: SeenTarget | null } }>('/v1/partners');
 
-    return { partners: response.data, become: response.meta?.become ?? null };
+    return { partners: response.data, become: response.meta?.become ?? null, seen: response.meta?.seen ?? null };
   }
 
   /** `GET /api/v1/partners/{id}` — un partenaire visible (décision 2026-11-23-partenaires-liste-detail). */
