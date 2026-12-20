@@ -1,7 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+
+import { FormSheet } from '@/features/form/components/FormSheet';
 
 import { ApiError } from '@/shared/api/errors';
 import { BottomSheet } from '@/shared/components/BottomSheet';
+import { showToast, ToastHost } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { Spacing } from '@/shared/theme/theme';
@@ -26,12 +31,38 @@ function MemberSheetContent({ id, title, booking, onClose }: { id: string; title
   // 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
   const query = useMember(id, true, booking);
   const { t } = useI18n();
+  const queryClient = useQueryClient();
+  // Son formulaire (« Signaler », « Bloquer », « Débloquer ») par-dessus, dans la même fenêtre : deux fenêtres iOS
+  // empilées bloquaient l'écran (« quand je clique sur débloquer tout l'écran plante »).
+  const [form, setForm] = useState<string | null>(null);
 
   return (
-    <BottomSheet visible title={title ?? ''} onClose={onClose} fitContent testID="member-sheet">
+    <BottomSheet
+      visible
+      title={title ?? ''}
+      onClose={form ? () => setForm(null) : onClose}
+      fitContent
+      overlay={
+        <>
+          <FormSheet
+            inline
+            link={form}
+            onClose={() => setForm(null)}
+            onDone={(message) => {
+              setForm(null);
+              showToast(message);
+              // Le profil se relit : « Débloquer » devient « Bloquer », « Signaler » « Voir mon signalement ».
+              void queryClient.invalidateQueries({ queryKey: ['member'] });
+            }}
+            testID="member-sheet-form"
+          />
+          <ToastHost announce={false} />
+        </>
+      }
+      testID="member-sheet">
       <ScrollView contentContainerStyle={styles.body}>
         {query.data ? (
-          <MemberProfileView member={query.data} />
+          <MemberProfileView member={query.data} openSheet={setForm} />
         ) : query.error instanceof ApiError && query.error.status === 404 ? (
           // Page qui ne s'ouvre plus (compte suspendu, contrat 2026-12-20-suspension-et-suite-des-signalements).
           <ThemedText themeColor="textSecondary" style={styles.centered} accessibilityRole="alert" testID="member-sheet-unavailable">

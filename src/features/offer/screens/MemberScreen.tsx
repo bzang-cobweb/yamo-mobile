@@ -9,7 +9,7 @@ import { ApiError, NetworkError } from '@/shared/api/errors';
 import { BackHeader } from '@/shared/components/BackHeader';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
-import { openServed } from '@/shared/navigation/served';
+import { formSheetLink, openServed } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -77,7 +77,16 @@ export function MemberScreen({ id }: { id: string }) {
  * Le profil d'un membre, le même sur sa page et dans un panneau (décision web 2026-12-12-profil-en-panneau) : sa photo,
  * sinon l'icône d'utilisateur, son nom, sa présentation, ses informations ; ses biens seulement avec `withOffers`.
  */
-export function MemberProfileView({ member, withOffers = false }: { member: MemberProfile; withOffers?: boolean }) {
+export function MemberProfileView({
+  member,
+  withOffers = false,
+  openSheet,
+}: {
+  member: MemberProfile;
+  withOffers?: boolean;
+  /** Dans un panneau (celui d'un membre) : ses formulaires s'ouvrent par-dessus, dans la même fenêtre iOS. */
+  openSheet?: (link: string) => void;
+}) {
   const theme = useTheme();
   const queryClient = useQueryClient();
   // Les liens servis ; une réponse plus ancienne n'a que « Signaler ».
@@ -156,7 +165,20 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
               onPress={() =>
                 openServed(
                   { link: link.link ?? null, form: link.form ?? null, record: link.record ?? null, opens_in: link.opens_in ?? null },
-                  { onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }) },
+                  {
+                    // Une seconde fenêtre iOS par-dessus le panneau bloquerait l'écran : le formulaire s'ouvre dans le sien.
+                    sheet: openSheet
+                      ? (target) => {
+                          if (target.kind !== 'form') {
+                            return false;
+                          }
+                          openSheet(formSheetLink(target));
+
+                          return true;
+                        }
+                      : undefined,
+                    onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }),
+                  },
                 )
               }
               style={styles.report}

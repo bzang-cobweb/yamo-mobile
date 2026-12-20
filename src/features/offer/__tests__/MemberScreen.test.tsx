@@ -15,6 +15,12 @@ import { offerService } from '../services/OfferService';
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), canGoBack: () => true }, useFocusEffect: jest.fn(), useRootNavigationState: () => undefined, useNavigationContainerRef: () => ({ getRootState: () => undefined, dispatch: jest.fn() }) }));
+// Le contenu d'un formulaire est testé à part : ici, où il s'ouvre.
+jest.mock('@/features/auth/screens/ProfileFormScreen', () => ({
+  formTitle: (definition?: { navigation_title?: string | null }) => definition?.navigation_title ?? '',
+  profileContentStyle: {},
+  ProfileForm: () => null,
+}));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
 
@@ -226,6 +232,34 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     expect(screen.getByTestId('member-fact-Séjours')).toBeTruthy();
     expect(screen.getByTestId('avatar-icon')).toBeTruthy();
     expect(screen.queryByTestId('member-offers')).toBeNull();
+  });
+
+  it('dans un panneau, « Débloquer » ouvre son formulaire par-dessus, dans la même fenêtre, pas une seconde (« tout l’écran plante »)', async () => {
+    resetServedSheets();
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: '',
+      name: 'paul.etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [],
+      offers: null,
+      links: [{ label: 'Débloquer', form: 'member.block', record: '37', opens_in: 'sheet' }],
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <MemberSheet member={{ id: '37', title: 'Client', booking: '1616' }} onClose={jest.fn()} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    await fireEvent.press(await screen.findByTestId('member-link-0'));
+
+    expect(servedSheets()).toEqual([]);
+    expect(await screen.findByTestId('member-sheet-form')).toBeTruthy();
   });
 
   it('ouvert sans libellé (un nom dans un fil) : sans titre ni bordure (décision web 2026-12-14-profil-panneau-sans-titre)', async () => {
