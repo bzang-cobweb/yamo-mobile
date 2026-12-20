@@ -14,7 +14,9 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
  * La zone de mise en avant de l'accueil d'où la carte est ouverte, servie dans son lien (`/offers/12?from=featured`) : la
  * fiche la renvoie avec son ouverture (décision web 2026-12-20-statistiques-zones-mises-en-avant).
  */
-const ZONE_LINK = /^\/offers\/\d+\?from=(featured|boosted)$/;
+// Toute zone servie (`featured`, `boosted`, `region`…) : le serveur dit lesquelles comptent (décision web
+// 2026-12-20-clics-carrousel-region).
+const ZONE_LINK = /^\/offers\/\d+\?from=([a-z_]+)$/;
 
 type Props = {
   item: ListItem;

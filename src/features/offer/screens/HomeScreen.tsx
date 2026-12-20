@@ -48,14 +48,15 @@ export function HomeScreen() {
   const { reload: refetchRecent } = recentQuery;
   // La partie de l'accueil à l'écran : seules les cartes qui y sont comptent une vue (décision web 2026-12-20-vues-reelles).
   const [viewport] = useState(() => new SeenViewport());
-  // Chaque affichage de l'accueil (retour sur l'onglet, nouveau tirage) recompte ses cartes.
-  const [round, setRound] = useState(0);
+  // Chaque tirage reçu du serveur (une réponse de l'accueil, des partenaires) recompte ses cartes, une fois : jamais plus
+  // de vues que d'apparitions (décision web 2026-12-20-apparitions-et-vues). Revenir sur l'onglet sans nouveau tirage ne
+  // recompte rien.
+  const round = query.dataUpdatedAt;
   const scroll = useRef({ top: 0, height: 0 });
   useFocusEffect(
     useCallback(() => {
       void refetchRecent();
       viewport.set(scroll.current.top, scroll.current.height);
-      setRound((current) => current + 1);
 
       // Un autre onglet : plus rien de l'accueil n'est vu.
       return () => viewport.hide();
@@ -88,7 +89,6 @@ export function HomeScreen() {
     setRefreshing(true);
     try {
       await Promise.all([query.refetch(), partners.refetch(), refetchRecent()]);
-      setRound((current) => current + 1);
     } finally {
       setRefreshing(false);
     }
@@ -134,7 +134,7 @@ export function HomeScreen() {
           // avant les partenaires (décision 2026-12-18-accueil-recents-avant-partenaires).
           <OfferCarousel title={recent.title} link={recent.link} target={{ link: recent.link, opens_in: recent.opens_in ?? null }} items={recent.items} cardWidth={cardWidth} testID="home-recent" />
         )}
-        <PartnersStrip partners={partners.data?.partners ?? []} become={partners.data?.become ?? null} seen={partners.data?.seen ?? null} round={round} />
+        <PartnersStrip partners={partners.data?.partners ?? []} become={partners.data?.become ?? null} seen={partners.data?.seen ?? null} round={partners.dataUpdatedAt} />
       </ScrollView>
     </SeenViewportContext.Provider>
   );
@@ -145,7 +145,7 @@ function drawOf(items: readonly ListItem[]): string {
   return items.map((item) => item.id).join(',');
 }
 
-/** Un affichage de l'accueil (`round`) et son tirage : l'un ou l'autre change, les cartes recomptent. */
+/** Un tirage reçu (`round`, l'heure de la réponse) et ses cartes : l'un ou l'autre change, les cartes recomptent. */
 function displayOf(items: readonly ListItem[], round: number): string {
   return `${round}:${drawOf(items)}`;
 }

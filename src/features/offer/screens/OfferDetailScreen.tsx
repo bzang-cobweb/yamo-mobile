@@ -43,7 +43,7 @@ import type { OfferDetail } from '../types';
  * Au retour du formulaire d'avis, ou après le retrait du sien, la fiche et les
  * listes se rechargent, et le message de l'API s'affiche.
  */
-export function OfferDetailScreen({ id, from }: { id: string; from?: 'featured' | 'boosted' }) {
+export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
   const { t } = useI18n();
   const theme = useTheme();
   const query = useOfferDetail(id);

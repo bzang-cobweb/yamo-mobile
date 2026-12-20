@@ -24,7 +24,7 @@ type Props = {
   become?: PartnerBecome | null;
   /** Où signaler les logos vus à l'écran (décision web 2026-12-20-vues-reelles) ; `null` : rien à signaler. */
   seen?: SeenTarget | null;
-  /** Un affichage de l'accueil : quand il change, les logos recomptent. */
+  /** Un tirage reçu du serveur (l'heure de sa réponse) : quand il change, les logos recomptent, une fois. */
   round?: number;
 };
 
