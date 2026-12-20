@@ -517,11 +517,11 @@ describe('OfferDetailScreen : avis', () => {
     // En carrousel horizontal, une carte par avis (décision 2026-11-25-fiche-avis-carrousel).
     expect(screen.getByTestId('offer-reviews-carousel').props.horizontal).toBe(true);
     expect(screen.getAllByTestId('offer-review-card')).toHaveLength(2);
-    // Le prénom, puis les étoiles et la date séparées par un point, avant le commentaire (décision
-    // 2026-11-25-avis-note-et-date-sur-une-ligne).
+    // Le prénom et la date dessous, puis les étoiles, avant le commentaire (décision web 2026-12-20-avis-comme-le-profil).
     const card = JSON.stringify(screen.getAllByTestId('offer-review-card')[0]);
-    expect(card.indexOf('offer-review-stars')).toBeLessThan(card.indexOf('offer-review-date'));
-    expect(String(screen.getAllByTestId('offer-review-date')[0].props.children)).toMatch(/^· /);
+    expect(card.indexOf('offer-review-date')).toBeLessThan(card.indexOf('offer-review-stars'));
+    // Comme sur la page d'un membre : la date sous le prénom, avant les étoiles (décision web 2026-12-20-avis-comme-le-profil).
+    expect(String(screen.getAllByTestId('offer-review-date')[0].props.children)).not.toMatch(/^· /);
     // Sans fond, une bordure tout autour (décision 2026-11-25-avis-cartes-bordures).
     const cardStyle = StyleSheet.flatten(screen.getAllByTestId('offer-review-card')[0].props.style) as Record<string, unknown>;
     expect(cardStyle).toMatchObject({ borderWidth: 1 });

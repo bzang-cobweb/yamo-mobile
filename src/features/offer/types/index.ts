@@ -95,6 +95,8 @@ export type OfferSectionAction = {
 export type OfferReview = {
   id: string;
   author: string;
+  /** Sa photo, s'il la montre ; absente ou `null` : l'icône d'une personne (décision web 2026-12-20-avis-avatar). */
+  author_photo?: string | null;
   /** Son pays, sa région et sa ville (« Littoral, Cameroun »), s'il l'autorise ; absent ou `null` sinon (décision 2026-11-27-confidentialite). */
   author_location?: string | null;
   rating: number;

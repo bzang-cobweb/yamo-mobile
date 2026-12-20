@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Avatar } from '@/features/auth/components/Avatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { setFilterValues } from '@/features/list/utils/filters';
@@ -131,7 +132,7 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
               key={review.id}
               style={[styles.card, { width: reviews.latest.length > 1 ? cardWidth : contentWidth, borderColor: theme.backgroundSelected }]}
               testID="offer-review-card">
-              <ReviewRow review={review} bordered={false} lines={CARD_LINES} />
+              <ReviewRow review={review} bordered={false} />
             </View>
           ))}
         </ScrollView>
@@ -185,46 +186,52 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
 }
 
 /**
- * Un avis : prénom, étoiles · date, commentaire ; sur la fiche comme dans la liste complète. Sur la fiche, sans bordure
- * (`bordered={false}`) : seules les sections en ont (décision 2026-11-25-fiche-bordures-sections).
+ * Un avis, disposé comme ceux de la page d'un membre (« carte avis même affichage que dans la page de profil du membre
+ * mais dans une carte et avec la première ligne tronquée », décision web 2026-12-20-avis-comme-le-profil) : sa photo,
+ * sinon l'icône d'une personne, son prénom et la date dessous ; les étoiles et la note « (4,5) » ; le commentaire en
+ * italique gris, sur une ligne tronquée.
  */
-export function ReviewRow({ review, bordered = true, lines }: { review: Review; bordered?: boolean; lines?: number }) {
-  const { t } = useI18n();
+export function ReviewRow({ review, bordered = true }: { review: Review; bordered?: boolean }) {
+  const { t, locale } = useI18n();
   const theme = useTheme();
 
   return (
     <View style={[styles.review, bordered && { borderBottomWidth: 1, borderBottomColor: theme.backgroundSelected }]} testID="offer-review">
-      {/* Le prénom ; puis les étoiles et la date sur une ligne, séparées par un point ; puis le commentaire (décision
-          2026-11-25-avis-note-et-date-sur-une-ligne). */}
-      <ThemedText type="smallBold">{review.author}</ThemedText>
-      {/* Son lieu, s'il l'autorise (décision 2026-11-27-confidentialite). */}
-      {review.author_location ? (
-        <ThemedText type="small" themeColor="textSecondary" testID="offer-review-location">
-          {review.author_location}
-        </ThemedText>
-      ) : null}
+      <View style={styles.author}>
+        <Avatar user={{ initials: '', avatar_url: review.author_photo ?? null }} size={AUTHOR_SIZE} />
+        <View style={styles.authorText}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {review.author}
+          </ThemedText>
+          {/* La date formatée par le serveur, sous le prénom, plus petite (décision 2026-11-25-dates-formatees-serveur). */}
+          {review.date && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.authorDate} testID="offer-review-date">
+              {review.date}
+            </ThemedText>
+          )}
+        </View>
+      </View>
       <View style={styles.meta}>
         <View accessible accessibilityLabel={t('form.ratingValue', { value: String(review.rating) })} testID="offer-review-stars">
           {/* L'étoile vide en gris du texte secondaire, à 40 % : visible sur le fond des cartes (décision
               2026-11-25-avis-etoile-vide-visible). */}
           <Stars value={review.rating} emptyColor={`${theme.textSecondary}66`} testID="offer-review-stars-value" />
         </View>
-        {/* La date formatée par le serveur, la même que dans la liste des avis (décision 2026-11-25-dates-formatees-serveur). */}
-        {review.date && (
-          <ThemedText type="small" themeColor="textSecondary" testID="offer-review-date">
-            {`· ${review.date}`}
-          </ThemedText>
-        )}
+        {/* La note en chiffre après les étoiles, comme partout (décision web 2026-12-19-avis-note-toujours). */}
+        <ThemedText type="small" testID="offer-review-rating-value">
+          ({review.rating.toLocaleString(locale, { maximumFractionDigits: 1 })})
+        </ThemedText>
       </View>
-      <ThemedText type="small" numberOfLines={lines}>
+      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} ellipsizeMode="tail" style={styles.comment} testID="offer-review-comment">
         {review.comment}
       </ThemedText>
     </View>
   );
 }
 
-/** Les lignes du commentaire dans une carte du carrousel : des cartes de même hauteur. */
-const CARD_LINES = 4;
+/** La taille de la photo de l'auteur d'un avis. */
+const AUTHOR_SIZE = 32;
+
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
@@ -237,6 +244,10 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   review: { gap: Spacing.half, paddingVertical: Spacing.two },
   meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  author: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  authorText: { flex: 1 },
+  authorDate: { fontSize: 12, lineHeight: 16 },
+  comment: { fontStyle: 'italic' },
   button: { alignSelf: 'stretch', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: Spacing.three },
   pressed: { opacity: 0.6 },
 });
