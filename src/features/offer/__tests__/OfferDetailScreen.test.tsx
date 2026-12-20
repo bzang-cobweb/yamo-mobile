@@ -825,4 +825,14 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     expect(screen.queryByTestId('offer-booking')).toBeNull();
     expect(screen.queryByTestId('offer-edit')).toBeNull();
   });
+
+  it('plus disponible : un bouton gris, inactif, à la place de « Réserver » (décision web 2026-12-20-plus-disponible-dans-la-barre)', async () => {
+    mockState = { data: { ...OFFER, booking: null, edit: null, unavailable: 'Plus disponible' }, isPending: false, error: null };
+    await show();
+    const bar = within(screen.getByTestId('offer-booking-bar'));
+    expect(bar.getByTestId('offer-price')).toBeTruthy();
+    expect(bar.getByTestId('offer-unavailable-button')).toHaveTextContent('Plus disponible');
+    expect(bar.getByTestId('offer-unavailable-button').props.accessibilityState).toEqual({ disabled: true });
+    expect(screen.queryByTestId('offer-booking')).toBeNull();
+  });
 });

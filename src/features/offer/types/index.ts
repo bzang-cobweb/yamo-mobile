@@ -54,6 +54,11 @@ export type OfferDetail = {
     link?: string;
     opens_in?: OpensIn;
   } | null;
+  /**
+   * Annonce plus disponible pour ce membre (hors période ou auteur suspendu) : le texte d'un bouton gris, inactif, à la
+   * place de « Réserver » (décision web 2026-12-20-plus-disponible-dans-la-barre) ; `null` ou absent sinon.
+   */
+  unavailable?: string | null;
   /** Pour son auteur, à la place de la réservation : « Modifier » et le formulaire de l'offre (décision 2026-11-19-fiche-bouton-modifier). */
   edit?: { label: string; form: string; opens_in?: string | null } | null;
   /** Pour son auteur, à la place du prix : « Retirer », sa confirmation et l'envoi (décision 2026-11-22-retirer-depuis-la-fiche). */

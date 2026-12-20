@@ -299,7 +299,9 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
     ]);
   }
 
-  if (!offer.price && !booking && !edit && actions.length === 0) {
+  const unavailable = !booking && !edit ? (offer.unavailable ?? null) : null;
+
+  if (!offer.price && !booking && !edit && !unavailable && actions.length === 0) {
     return null;
   }
 
@@ -323,7 +325,7 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
           ))}
         </View>
       )}
-      {(offer.price || booking || edit) && (
+      {(offer.price || booking || edit || unavailable) && (
       <View style={[styles.barContent, { maxWidth: MaxContentWidth / 2 }]}>
         <View style={styles.barPrice}>
           {removal && offer.delete ? (
@@ -350,6 +352,20 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
               {booking.label}
             </ThemedText>
           </Pressable>
+        )}
+        {/* Plus disponible (hors période ou auteur suspendu) : un bouton gris, inactif, à la place de « Réserver »
+            (décision web 2026-12-20-plus-disponible-dans-la-barre). */}
+        {unavailable && (
+          <View
+            testID="offer-unavailable-button"
+            accessible
+            accessibilityRole="button"
+            accessibilityState={{ disabled: true }}
+            style={[styles.bookButton, { backgroundColor: theme.backgroundSelected }]}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              {unavailable}
+            </ThemedText>
+          </View>
         )}
         {!booking && edit && (
           <Pressable
