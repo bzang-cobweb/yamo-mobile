@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
@@ -55,15 +56,44 @@ jest.mock('@/features/form/hooks/useFormDefinition', () => ({
   useFormDefinition: () => ({ data: { navigation_title: 'Répondre', fit_content: mockFit, closable: mockClosable } }),
 }));
 
+let mockClient = new QueryClient();
+
 async function show() {
   await render(
-    <I18nContext.Provider value={TEST_I18N}>
+    <QueryClientProvider client={mockClient}>
+      <I18nContext.Provider value={TEST_I18N}>
       <FormSheet link="/forms/offer.booking.answer?record=9" onClose={jest.fn()} onDone={jest.fn()} testID="sheet" />
-    </I18nContext.Provider>,
+    </I18nContext.Provider>
+      </QueryClientProvider>,
   );
 
   return StyleSheet.flatten(screen.getByTestId('sheet').props.style);
 }
+
+describe('FormSheet : un formulaire envoyé est oublié (contrat web 2026-12-20-bloquer-un-membre)', () => {
+  it('envoyé, sa définition gardée disparaît : rouvert, il est relu ; les autres restent', async () => {
+    mockFit = undefined;
+    mockClosable = undefined;
+    mockClient = new QueryClient();
+    mockClient.setQueryData(['form', 'offer.booking.answer', '9', 'fr', {}], { title: 'Répondre' });
+    mockClient.setQueryData(['form', 'other.form', null, 'fr', {}], { title: 'Autre' });
+    const done = jest.fn();
+    await render(
+      <QueryClientProvider client={mockClient}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <FormSheet link="/forms/offer.booking.answer?record=9" onClose={jest.fn()} onDone={done} testID="sheet" />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    await fireEvent.press(await screen.findByTestId('served-form-close'));
+
+    expect(done).toHaveBeenCalledWith('Pack demandé');
+
+    expect(mockClient.getQueryData(['form', 'offer.booking.answer', '9', 'fr', {}])).toBeUndefined();
+    expect(mockClient.getQueryData(['form', 'other.form', null, 'fr', {}])).toEqual({ title: 'Autre' });
+  });
+});
 
 describe('FormSheet : la flèche de retour d’un formulaire à étapes (décision web 2026-12-16-prendre-un-pack-depuis-une-offre)', () => {
   it('à partir de la deuxième étape, la flèche de l’en-tête revient à la précédente ; à la première, aucune', async () => {
@@ -86,9 +116,11 @@ describe('FormSheet : l’étape servie après l’envoi (suite `next`, décisio
     mockClosable = undefined;
     const onDone = jest.fn();
     await render(
+      <QueryClientProvider client={mockClient}>
       <I18nContext.Provider value={TEST_I18N}>
         <FormSheet link="/forms/subscription.extend?record=partner.5" onClose={jest.fn()} onDone={onDone} testID="sheet" />
-      </I18nContext.Provider>,
+      </I18nContext.Provider>
+      </QueryClientProvider>,
     );
     expect(screen.getByTestId('served-form')).toHaveTextContent('subscription.extend');
 
@@ -112,9 +144,11 @@ describe('FormSheet : la hauteur servie par le formulaire (décision 2026-12-01-
     mockClosable = undefined;
     const onDone = jest.fn();
     const view = await render(
+      <QueryClientProvider client={mockClient}>
       <I18nContext.Provider value={TEST_I18N}>
         <FormSheet link="/forms/subscription.pack.buy?record=3" onClose={jest.fn()} onDone={onDone} testID="buy-sheet" />
-      </I18nContext.Provider>,
+      </I18nContext.Provider>
+      </QueryClientProvider>,
     );
 
     await fireEvent.press(view.getByTestId('served-form-close'));

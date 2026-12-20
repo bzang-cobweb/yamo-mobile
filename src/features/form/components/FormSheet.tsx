@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { showToast } from '@/shared/components/Toast';
 import { useCallback, useContext, useEffect, useState } from 'react';
@@ -105,7 +106,7 @@ function FormSheetBody({
   form: servedForm,
   record: servedRecord,
   onClose,
-  onDone,
+  onDone: servedOnDone,
   inline = false,
   visible = true,
   onHidden,
@@ -114,6 +115,13 @@ function FormSheetBody({
   // Le formulaire montré : celui ouvert, puis celui que l'envoi désigne (suite `next`, décision web
   // 2026-12-17-etape-apres-envoi), dans le même panneau.
   const [{ form, record }, setShown] = useState<{ form: string; record?: string }>({ form: servedForm, record: servedRecord });
+  // Envoyé : le formulaire est oublié, rouvert il est relu (« Bloquer » devient « Débloquer », contrat web
+  // 2026-12-20-bloquer-un-membre), où qu'il ait été ouvert (une page, une liste, un panneau servi).
+  const queryClient = useQueryClient();
+  const onDone = (message: string) => {
+    queryClient.removeQueries({ queryKey: ['form', servedForm] });
+    servedOnDone(message);
+  };
   // Passé à l'étape suivante : l'envoi a eu lieu ; fermer le panneau est alors une fin d'envoi (`onDone`, l'écran dessous
   // se relit), pas un abandon.
   const [sent, setSent] = useState(false);

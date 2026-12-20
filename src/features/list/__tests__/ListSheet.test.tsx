@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
@@ -72,9 +73,11 @@ jest.mock('../hooks/useListDefinition', () => ({
 
 async function show(onDone = jest.fn(), onClose = jest.fn()) {
   await render(
-    <I18nContext.Provider value={TEST_I18N}>
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nContext.Provider value={TEST_I18N}>
       <ListSheet visible list="offer.wishlist-picker" filter={{ offer: '7' }} onClose={onClose} onDone={onDone} testID="sheet" />
-    </I18nContext.Provider>,
+      </I18nContext.Provider>
+    </QueryClientProvider>,
   );
 
   return { onDone, onClose };
