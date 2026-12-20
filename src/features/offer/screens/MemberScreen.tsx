@@ -129,6 +129,19 @@ export function MemberProfileView({ member, withOffers = false }: { member: Memb
           />
         </View>
       )}
+      {/* « Signaler », discret, en bas de sa page et de son panneau : son formulaire servi (décision web
+          2026-12-20-signaler-un-membre). */}
+      {member.report && (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => member.report && openServed({ link: member.report.link ?? null, form: member.report.form ?? null, record: member.report.record ?? null, opens_in: member.report.opens_in ?? null })}
+          style={styles.report}
+          testID="member-report">
+          <ThemedText type="small" themeColor="textSecondary" style={styles.reportText}>
+            {member.report.label}
+          </ThemedText>
+        </Pressable>
+      )}
     </>
   );
 }
@@ -137,6 +150,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
   error: { color: ERROR_COLOR },
+  report: { alignSelf: 'center', paddingVertical: Spacing.two },
+  reportText: { textDecorationLine: 'underline' },
   body: { width: '100%', alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },
   identity: { alignItems: 'center', gap: Spacing.one },
   centered: { textAlign: 'center' },

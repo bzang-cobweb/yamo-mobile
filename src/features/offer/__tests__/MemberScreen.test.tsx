@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
+import { resetServedSheets, servedSheets } from '@/shared/navigation/served';
 
 import { MemberSheet, memberIdOf } from '../components/MemberSheet';
 import { MemberScreen } from '../screens/MemberScreen';
@@ -114,6 +115,35 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     expect(screen.getByText('+237 6 90 00 00 01')).toBeTruthy();
     expect(open).toHaveBeenCalledWith('tel:+237690000001');
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('« Signaler », servi, ouvre son formulaire dans un panneau (décision web 2026-12-20-signaler-un-membre)', async () => {
+    resetServedSheets();
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: '',
+      name: 'paul.etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [],
+      offers: null,
+      report: { label: 'Signaler', form: 'member.report', record: '37', opens_in: 'sheet' },
+    });
+    await show();
+
+    await fireEvent.press(await screen.findByTestId('member-report'));
+
+    expect(screen.getByTestId('member-report')).toHaveTextContent('Signaler');
+    expect(servedSheets().map((sheet) => sheet.target)).toEqual([{ kind: 'form', form: 'member.report', record: '37' }]);
+  });
+
+  it('sans « Signaler » servi (son propre profil), pas de lien', async () => {
+    jest.spyOn(offerService, 'member').mockResolvedValue({ title: '', name: 'moi', initials: 'M', photo: null, since: '', description: null, facts: [], offers: null });
+    await show();
+
+    expect(await screen.findByTestId('member-name')).toBeTruthy();
+    expect(screen.queryByTestId('member-report')).toBeNull();
   });
 
   it('une erreur propose de réessayer', async () => {

@@ -210,6 +210,11 @@ export type MemberProfile = {
   /** `list` + `filter` + `opens_in: sheet` : la flèche ouvre la liste entière dans un panneau (décision web
    *  2026-12-19-annonces-du-membre-en-panneau) ; sinon l'écran `link`. */
   offers?: { title: string; link: string | null; items: ListItem[]; list?: string | null; filter?: Record<string, string> | null; opens_in?: string | null } | null;
+  /**
+   * « Signaler » : son formulaire servi, dans un panneau (décision web 2026-12-20-signaler-un-membre) ; absent pour son
+   * propre profil ou un visiteur.
+   */
+  report?: { label: string; link?: string | null; form?: string | null; record?: string | null; opens_in?: string | null } | null;
 };
 
 /** Un carrousel de l'accueil : une ville et ses offres tirées au hasard (décision 2026-11-23-accueil-carrousels-par-ville). */
