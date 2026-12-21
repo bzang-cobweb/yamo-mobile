@@ -606,13 +606,14 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
             )}
             {/* Ses vues : un œil suivi du nombre (décision 2026-11-25-vues-oeil). */}
             {viewsOwnLine && <ViewsCount views={viewsOwnLine} compact testID={`${prefix}-views-${item.id}`} />}
-            {/* Le message, après le texte (décision 2026-11-22-demandes-message-apres-texte). */}
-            {messageRow}
-            {dateRow}
-            {/* La note et la phrase mise en avant, quand l'API les sert. */}
+            {/* La note et la phrase mise en avant, quand l'API les sert ; avant le message : sur une réservation reçue, le type
+                et les dates d'abord (« cartes réservations reçues inverser les dates et le message »). */}
             {/* À côté d'une image, les vues et les clics vont sur la ligne du bas, avec les compteurs (décision
                 2026-12-03-pastilles-ligne-du-bas). */}
             <ItemReviews item={item} testID={`${prefix}-item-${item.id}`} trailing={viewIcon || (viewsBeside && !side) ? <>{!side && viewsBeside}{viewIcon}</> : null} onRatingPress={openRating} textStyle={compactText} starSize={grid ? CARD_COMPACT_STARS : undefined} />
+            {/* Le message, après le texte et la phrase mise en avant (décision 2026-11-22-demandes-message-apres-texte). */}
+            {messageRow}
+            {dateRow}
           </View>
           )}
         </Pressable>

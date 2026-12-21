@@ -81,11 +81,14 @@ export function MemberProfileView({
   member,
   withOffers = false,
   openSheet,
+  closeSheet,
 }: {
   member: MemberProfile;
   withOffers?: boolean;
   /** Dans un panneau (celui d'un membre) : ses formulaires s'ouvrent par-dessus, dans la même fenêtre iOS. */
   openSheet?: (link: string) => void;
+  /** Dans un panneau : le fermer avant d'ouvrir une page (« Voir le profil »), sinon il resterait par-dessus. */
+  closeSheet?: () => void;
 }) {
   const theme = useTheme();
   const queryClient = useQueryClient();
@@ -162,7 +165,11 @@ export function MemberProfileView({
             <Pressable
               key={`${index}-${link.label}`}
               accessibilityRole="link"
-              onPress={() =>
+              onPress={() => {
+                // Une page (pas un panneau) depuis un panneau : le panneau se ferme d'abord.
+                if (closeSheet && link.opens_in !== 'sheet') {
+                  closeSheet();
+                }
                 openServed(
                   { link: link.link ?? null, form: link.form ?? null, record: link.record ?? null, opens_in: link.opens_in ?? null },
                   {
@@ -179,8 +186,8 @@ export function MemberProfileView({
                       : undefined,
                     onDone: () => void queryClient.invalidateQueries({ queryKey: ['member'] }),
                   },
-                )
-              }
+                );
+              }}
               style={styles.report}
               testID={`member-link-${index}`}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.reportText}>

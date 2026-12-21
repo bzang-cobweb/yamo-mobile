@@ -62,7 +62,7 @@ function MemberSheetContent({ id, title, booking, onClose }: { id: string; title
       testID="member-sheet">
       <ScrollView contentContainerStyle={styles.body}>
         {query.data ? (
-          <MemberProfileView member={query.data} openSheet={setForm} />
+          <MemberProfileView member={query.data} openSheet={setForm} closeSheet={onClose} />
         ) : query.error instanceof ApiError && query.error.status === 404 ? (
           // Page qui ne s'ouvre plus (compte suspendu, contrat 2026-12-20-suspension-et-suite-des-signalements).
           <ThemedText themeColor="textSecondary" style={styles.centered} accessibilityRole="alert" testID="member-sheet-unavailable">

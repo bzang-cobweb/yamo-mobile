@@ -262,6 +262,35 @@ describe('MemberScreen (décision 2026-11-19-page-membre)', () => {
     expect(await screen.findByTestId('member-sheet-form')).toBeTruthy();
   });
 
+  it('dans un panneau, « Voir le profil » ferme le panneau puis ouvre sa page', async () => {
+    jest.spyOn(offerService, 'member').mockResolvedValue({
+      title: '',
+      name: 'paul.etoa',
+      initials: 'PE',
+      photo: null,
+      since: '',
+      description: null,
+      facts: [],
+      offers: null,
+      links: [{ label: 'Voir le profil', link: '/members/37', opens_in: 'page' }],
+    });
+    const close = jest.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <I18nContext.Provider value={TEST_I18N}>
+          <MemberSheet member={{ id: '37', title: 'Client', booking: '1616' }} onClose={close} />
+        </I18nContext.Provider>
+      </QueryClientProvider>,
+    );
+    (router.push as jest.Mock).mockClear();
+
+    await fireEvent.press(await screen.findByTestId('member-link-0'));
+
+    expect(close).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/members/[id]', params: { id: '37' } });
+  });
+
   it('ouvert sans libellé (un nom dans un fil) : sans titre ni bordure (décision web 2026-12-14-profil-panneau-sans-titre)', async () => {
     jest.spyOn(offerService, 'member').mockResolvedValue({ title: '', name: 'Paul Etoa', initials: 'PE', photo: null, since: '', description: null, facts: [], offers: null });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
