@@ -27,7 +27,7 @@ import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { ConnectivityGate } from '@/shared/components/ConnectivityGate';
 import { ToastHost } from '@/shared/components/Toast';
 import { ServedSheetHost } from '@/shared/navigation/ServedSheetHost';
-import { bindQueriesToNetwork, useIsOnline } from '@/shared/network/connectivity';
+import { bindQueriesToNetwork, recheckNetwork, useIsOnline } from '@/shared/network/connectivity';
 import { Spacing } from '@/shared/theme/theme';
 
 /**
@@ -113,9 +113,12 @@ function RootNavigator() {
     }
   }, [isLoading, offline]);
 
+  // « Réessayer » : d'abord l'état réel du réseau (le système ne signale pas toujours son retour), puis les chargements.
   const retryAll = () => {
-    retry();
-    country.retry();
+    void recheckNetwork().finally(() => {
+      retry();
+      country.retry();
+    });
   };
 
   return (
