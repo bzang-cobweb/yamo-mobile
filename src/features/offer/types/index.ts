@@ -64,6 +64,11 @@ export type OfferDetail = {
   edit?: { label: string; form: string; opens_in?: string | null } | null;
   /** Pour son auteur, à la place du prix : « Retirer », sa confirmation et l'envoi (décision 2026-11-22-retirer-depuis-la-fiche). */
   delete?: ListItemDelete | null;
+  /**
+   * Les liens discrets en bas de la fiche, comme en bas de la page d'un membre : « Signaler l'annonce » (formulaire en
+   * panneau) ou « Voir mon signalement » (contrat web 2026-12-21-signaler-une-annonce) ; vide ou absent : aucun.
+   */
+  links?: MemberLink[];
 };
 
 /**

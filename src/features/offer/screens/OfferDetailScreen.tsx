@@ -20,7 +20,7 @@ import { STATUS_ON_IMAGE, StatusTag } from '@/shared/components/StatusTag';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { BackStackProvider } from '@/shared/navigation/BackStack';
-import { openServed } from '@/shared/navigation/served';
+import { formSheetLink, openServed } from '@/shared/navigation/served';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -202,6 +202,41 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
                     <ThemedText type="small" themeColor="textSecondary" testID="offer-published">
                       {t('offer.publishedOn', { date: offer.published_on })}
                     </ThemedText>
+                  )}
+
+                  {/* Les liens du bas, discrets, servis dans l'ordre, comme en bas de la page d'un membre : « Signaler
+                      l'annonce » (ou « Voir mon signalement ») (contrat web 2026-12-21-signaler-une-annonce). Un formulaire
+                      s'ouvre dans le panneau de la fiche ; envoyé, la fiche se recharge. */}
+                  {(offer.links ?? []).length > 0 && (
+                    <View style={styles.links}>
+                      {(offer.links ?? []).map((link, index) => (
+                        <Pressable
+                          key={`${index}-${link.label}`}
+                          accessibilityRole="link"
+                          onPress={() =>
+                            openServed(
+                              { link: link.link ?? null, form: link.form ?? null, record: link.record ?? null, opens_in: link.opens_in ?? null },
+                              {
+                                sheet: (target) => {
+                                  if (target.kind !== 'form') {
+                                    return false;
+                                  }
+                                  setSheetLink(formSheetLink(target));
+
+                                  return true;
+                                },
+                                onDone: () => changed(null),
+                              },
+                            )
+                          }
+                          style={styles.link}
+                          testID={`offer-link-${index}`}>
+                          <ThemedText type="small" themeColor="textSecondary" style={styles.linkText}>
+                            {link.label}
+                          </ThemedText>
+                        </Pressable>
+                      ))}
+                    </View>
                   )}
                 </View>
               </ScrollView>
@@ -509,6 +544,9 @@ const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
   content: { paddingBottom: Spacing.five },
   body: { width: '100%', alignSelf: 'center', gap: Spacing.two, padding: Spacing.four },
+  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: Spacing.four },
+  link: { paddingVertical: Spacing.two },
+  linkText: { textDecorationLine: 'underline' },
   fact: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three, paddingVertical: Spacing.one },
   // Le texte d'une section, et le séparateur à sa fin.
   // Le même texte et les mêmes marges que les lignes des caractéristiques (décision 2026-11-22-fiche-texte-comme-lignes).

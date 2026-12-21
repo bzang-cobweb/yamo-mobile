@@ -332,6 +332,33 @@ describe('OfferDetailScreen (fiche décrite par l’API)', () => {
     expect(currentToast()?.message).toBe('Message envoyé.');
   });
 
+  it('les liens servis en bas de la fiche : « Signaler l’annonce » en panneau, puis « Voir mon signalement » en page (contrat web 2026-12-21-signaler-une-annonce)', async () => {
+    mockUser = { id: 9 };
+    mockState = { data: { ...OFFER, links: [{ label: 'Signaler l’annonce', form: 'offer.report', record: '7', opens_in: 'sheet' }] }, isPending: false, error: null };
+    await show();
+
+    const link = screen.getByTestId('offer-link-0');
+    expect(link).toHaveTextContent('Signaler l’annonce');
+    await fireEvent.press(link);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-form')).toHaveTextContent('offer.report:7');
+    // Envoyé : le panneau se ferme, le message s'affiche, la fiche se recharge.
+    await act(async () => fireEvent.press(screen.getByTestId('profile-form')));
+    expect(screen.queryByTestId('profile-form')).toBeNull();
+    expect(currentToast()?.message).toBe('Message envoyé.');
+    expect(mockRefetch).toHaveBeenCalled();
+
+    mockState = { data: { ...OFFER, links: [{ label: 'Voir mon signalement', link: '/conversations/abc', opens_in: 'page' }] }, isPending: false, error: null };
+    await show();
+    await fireEvent.press(screen.getByTestId('offer-link-0'));
+    expect(router.push).toHaveBeenLastCalledWith('/conversations/abc');
+  });
+
+  it('sans lien servi, rien en bas de la fiche', async () => {
+    await show();
+    expect(screen.queryByTestId('offer-link-0')).toBeNull();
+  });
+
   it('déjà écrit à l’éditeur : le bouton ouvre la conversation, pas de panneau (décision 2026-11-27-message-vers-conversation)', async () => {
     const publisher: OfferSection = {
       key: 'publisher',

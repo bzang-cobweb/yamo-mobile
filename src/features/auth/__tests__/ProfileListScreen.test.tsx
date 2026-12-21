@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -175,14 +176,17 @@ function CodeRoute() {
 
 async function renderScreen(props: Partial<ComponentProps<typeof ProfileListScreen>> = {}) {
   const auth = { t: TEST_I18N.t, setUser: mockSetUser };
+  // Un panneau de formulaire oublie le formulaire envoyé : il lui faut le client de requêtes.
   await render(
-    <I18nContext.Provider value={TEST_I18N}>
-      <AuthContext.Provider value={auth as unknown as AuthContextValue}>
-        <ProfileListScreen list="payments.cards" {...props} />
-        {/* La route de la page du code. */}
-        <CodeRoute />
-      </AuthContext.Provider>
-    </I18nContext.Provider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nContext.Provider value={TEST_I18N}>
+        <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+          <ProfileListScreen list="payments.cards" {...props} />
+          {/* La route de la page du code. */}
+          <CodeRoute />
+        </AuthContext.Provider>
+      </I18nContext.Provider>
+    </QueryClientProvider>,
   );
 }
 
