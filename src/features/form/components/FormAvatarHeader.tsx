@@ -51,17 +51,22 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
           <Avatar user={{ initials: avatar.initials, avatar_url: avatar.photo }} size={SIZE} />
         </View>
       )}
-      {/* Sans nom (la photo d'une offre, le titre étant celui du formulaire, décision 2026-12-10-avis-photo-et-regle) : rien. */}
-      {avatar.name ? (
-        // Au style du titre des pages et des formulaires, 18 en gras (demande de l'humain du 2026-12-10).
-        <ThemedText style={[styles.title, styles.name]} testID="form-avatar-name">
-          {avatar.name}
-        </ThemedText>
-      ) : null}
-      {avatar.subtitle ? (
-        <ThemedText themeColor="textSecondary" style={styles.name} testID="form-avatar-subtitle">
-          {avatar.subtitle}
-        </ThemedText>
+      {/* Le nom et sa ligne, proches l'un de l'autre : ils vont ensemble (demande de l'humain du 2026-12-22). Sans nom (la
+          photo d'une offre, le titre étant celui du formulaire, décision 2026-12-10-avis-photo-et-regle) : rien. */}
+      {avatar.name || avatar.subtitle ? (
+        <View style={styles.identity} testID="form-avatar-identity">
+          {avatar.name ? (
+            // Au style du titre des pages et des formulaires, 18 en gras (demande de l'humain du 2026-12-10).
+            <ThemedText style={[styles.title, styles.name]} testID="form-avatar-name">
+              {avatar.name}
+            </ThemedText>
+          ) : null}
+          {avatar.subtitle ? (
+            <ThemedText themeColor="textSecondary" style={styles.name} testID="form-avatar-subtitle">
+              {avatar.subtitle}
+            </ThemedText>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -69,6 +74,7 @@ export function FormAvatarHeader({ avatar }: { avatar: FormAvatar }) {
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: Spacing.two },
+  identity: { alignItems: 'center' },
   ring: { borderWidth: BORDER, alignItems: 'center', justifyContent: 'center' },
   rounded: { width: 160, height: 107, borderRadius: 8, overflow: 'hidden' },
   square: { width: SIZE, height: SIZE, borderRadius: 12, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
