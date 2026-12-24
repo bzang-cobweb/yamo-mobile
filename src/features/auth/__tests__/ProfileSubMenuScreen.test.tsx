@@ -337,6 +337,10 @@ describe('ProfileSubMenuScreen', () => {
 
     expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Accepter');
     expect(screen.getByTestId('profile-submenu-footer-secondary')).toHaveTextContent('Refuser');
+    // À la même taille, et au milieu même sur deux lignes.
+    const styleOf = (label: string) => StyleSheet.flatten(screen.getByText(label).props.style);
+    expect(styleOf('Accepter')).toMatchObject({ textAlign: 'center' });
+    expect(styleOf('Refuser')).toMatchObject({ textAlign: 'center', fontSize: styleOf('Accepter').fontSize });
     await fireEvent.press(screen.getByTestId('profile-submenu-footer-secondary'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'offer.booking.refuse', record: '12' } });
     await fireEvent.press(screen.getByTestId('profile-submenu-footer'));

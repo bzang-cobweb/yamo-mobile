@@ -366,7 +366,7 @@ function FooterButtons({
   secondary: { label: string; destructive: boolean; onPress: () => void } | null;
 }) {
   const theme = useTheme();
-  const primary = <SubmitButton label={label} busy={false} submitting={false} destructive={destructive} onPress={onPress} testID="profile-submenu-footer" />;
+  const primary = <SubmitButton label={label} busy={false} submitting={false} destructive={destructive} onPress={onPress} testID="profile-submenu-footer" small={secondary !== null} />;
   if (secondary === null) {
     return primary;
   }
@@ -379,7 +379,7 @@ function FooterButtons({
         onPress={secondary.onPress}
         style={({ pressed }) => [styles.secondary, { borderColor: color }, pressed && styles.pressed]}
         testID="profile-submenu-footer-secondary">
-        <ThemedText type="smallBold" style={{ color }}>
+        <ThemedText type="smallBold" style={[styles.secondaryLabel, { color }]}>
           {secondary.label}
         </ThemedText>
       </Pressable>
@@ -445,7 +445,8 @@ const styles = StyleSheet.create({
   // Deux boutons côte à côte, de même largeur (décision 2026-12-07-page-demande).
   footerRow: { flexDirection: 'row', gap: Spacing.three, alignItems: 'stretch' },
   half: { flex: 1 },
-  secondary: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.three, borderRadius: 12, borderWidth: 1 },
+  secondary: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.three, borderRadius: 8, borderWidth: 1 },
+  secondaryLabel: { textAlign: 'center' },
   pressed: { opacity: 0.6 },
   content: { gap: Spacing.three },
   header: { alignItems: 'center', gap: Spacing.one },

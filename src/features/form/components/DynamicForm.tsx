@@ -481,6 +481,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: Spacing.three,
   },
+  // Un libellé sur deux lignes reste au milieu.
+  buttonLabel: { textAlign: 'center' },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.8 },
 });
@@ -497,6 +499,7 @@ export function SubmitButton({
   destructive,
   onPress,
   testID = 'form-submit',
+  small = false,
 }: {
   label: string;
   busy: boolean;
@@ -504,6 +507,8 @@ export function SubmitButton({
   destructive: boolean;
   onPress: () => void;
   testID?: string;
+  /** À côté d'un second bouton : son libellé à la même taille que le sien, pour tenir dans la moitié de la largeur. */
+  small?: boolean;
 }) {
   const theme = useTheme();
   // Le premier appui après une frappe se perdait (il fallait toucher deux fois) : sur iOS, `TextInput` prend la main à
@@ -546,7 +551,7 @@ export function SubmitButton({
         pressed && styles.pressed,
       ]}>
       {submitting && <ActivityIndicator color={theme.onPrimary} />}
-      <ThemedText style={{ color: theme.onPrimary }}>{label}</ThemedText>
+      <ThemedText type={small ? 'smallBold' : 'default'} style={[styles.buttonLabel, { color: theme.onPrimary }]}>{label}</ThemedText>
     </Pressable>
   );
 }
