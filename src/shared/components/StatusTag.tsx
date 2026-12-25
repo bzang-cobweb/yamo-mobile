@@ -18,6 +18,8 @@ export const TONE_COLORS: Record<string, string> = {
   neutral: '#8A8F98',
   // Un jour bloqué : anthracite, visible même en petit point (décision 2026-12-02-bloque-anthracite).
   blocked: '#3C4048',
+  // Une place payée, « Sponsorisé » : doré (décision web 2026-12-25-sponsorise-dore).
+  gold: '#B8860B',
 };
 
 /**

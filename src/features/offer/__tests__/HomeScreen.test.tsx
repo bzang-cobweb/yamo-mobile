@@ -118,7 +118,7 @@ describe('HomeScreen', () => {
   });
 
   it('une annonce placée par sa mise en avant porte « Sponsorisé » sur sa photo (décision web 2026-12-20-annonce-sponsorisee)', async () => {
-    mockState = { isPending: false, isError: false, error: null, data: [{ title: 'Douala', filter: { region: '34' }, items: [{ ...item('1', 'Studio · Douala'), tag: { label: 'Sponsorisé', tone: 'neutral', on_image: true } }, item('2', 'Villa · Douala')] }] };
+    mockState = { isPending: false, isError: false, error: null, data: [{ title: 'Douala', filter: { region: '34' }, items: [{ ...item('1', 'Studio · Douala'), tag: { label: 'Sponsorisé', tone: 'gold', on_image: true } }, item('2', 'Villa · Douala')] }] };
     await show();
 
     expect(screen.getByTestId('home-item-1')).toHaveTextContent(/Sponsorisé/);
