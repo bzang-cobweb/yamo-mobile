@@ -233,15 +233,16 @@ function useServedEntry(onDone: () => void, onSheet?: (link: string) => void, on
     }
   }
 
-  /** Ce que l'entrée ouvre (un formulaire, une page servie, un lien), et comment le serveur le dit. */
+  /** Ce que l'entrée ouvre (un formulaire, une page servie, une liste et ses filtres, un lien), et comment le serveur le dit. */
   function target(entry: ProfileSubMenuAction | ProfileSubMenuFooter): ServedTarget | null {
     const form = 'form' in entry && entry.form ? entry.form : null;
     const menu = 'menu' in entry && entry.menu ? entry.menu : null;
-    if (!form && !menu && !entry.link) {
+    const list = 'list' in entry && entry.list ? entry.list : null;
+    if (!form && !menu && !list && !entry.link) {
       return null;
     }
 
-    return { form, record: 'record' in entry ? (entry.record ?? null) : null, menu, link: entry.link ?? null, opens_in: 'opens_in' in entry ? (entry.opens_in ?? null) : null };
+    return { form, record: 'record' in entry ? (entry.record ?? null) : null, menu, list, filter: 'filter' in entry ? (entry.filter ?? null) : null, link: entry.link ?? null, opens_in: 'opens_in' in entry ? (entry.opens_in ?? null) : null };
   }
 
   function knows(entry: ProfileSubMenuAction | ProfileSubMenuFooter): boolean {

@@ -480,9 +480,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     borderRadius: 8,
     paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
   },
-  // Un libellé sur deux lignes reste au milieu.
-  buttonLabel: { textAlign: 'center' },
+  // Un libellé long passe sur deux lignes, au milieu, sans toucher les bords.
+  buttonLabel: { textAlign: 'center', flexShrink: 1 },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.8 },
 });

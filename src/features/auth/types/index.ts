@@ -204,6 +204,9 @@ export type ProfileSubMenuFooter = Partial<Omit<FormSubmit, 'label'>> & {
    * demandes qui la chevauchent (décision 2026-12-08-accepter-conflits-en-panneau).
    */
   menu?: string | null;
+  /** Une liste à ouvrir, ses filtres déjà choisis (« Voir d'autres annonces », décision web 2026-12-25-autres-annonces-si-l-annonceur-dit-non). */
+  list?: string | null;
+  filter?: Record<string, string> | null;
   /**
    * Un second bouton à côté, de la même forme (« Refuser » à côté d'« Accepter », « Annuler » à côté de « Modifier » sur la
    * page d'une demande, décision 2026-12-07-page-demande) ; en rouge, bordé, s'il est destructif.

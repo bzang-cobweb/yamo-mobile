@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
+import * as filters from '@/features/list/utils/filters';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 
@@ -325,6 +326,17 @@ describe('ProfileSubMenuScreen', () => {
     expect(screen.getByTestId('profile-submenu-footer')).toHaveTextContent('Prolonger');
     await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/forms/[form]', params: { form: 'subscription.extend', record: 'partner.10' } });
+  });
+
+  it('le bouton servi en bas ouvre une liste, ses filtres déjà choisis ; un texte long passe à la ligne (décision web 2026-12-25-autres-annonces-si-l-annonceur-dit-non)', async () => {
+    const setFilterValues = jest.spyOn(filters, 'setFilterValues');
+    mockSubMenu = { title: 'Réservation', footer: { label: "Voir d'autres annonces", list: 'offer.browse', filter: { region: '34' } }, data: [] };
+    await show();
+
+    expect(StyleSheet.flatten(screen.getByText("Voir d'autres annonces").props.style)).toMatchObject({ textAlign: 'center', flexShrink: 1 });
+    await fireEvent.press(screen.getByTestId('profile-submenu-footer'));
+    expect(setFilterValues).toHaveBeenCalledWith('offer.browse', { region: '34' });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lists/[list]', params: { list: 'offer.browse' } });
   });
 
   it('un second bouton servi, à gauche : « Refuser » à côté d’« Accepter » (décision 2026-12-07-page-demande)', async () => {
