@@ -45,10 +45,11 @@ export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null
   }
 
   // Une action irréversible (« Supprimer » un pack) : un simple lien rouge, centré, sans fond, sans icône ni chevron
-  // (décision web 2026-12-15-lien-supprimer-rouge).
+  // (décision web 2026-12-15-lien-supprimer-rouge). Sans rien à ouvrir, c'est un texte (une absence) : à gauche, comme les blocs
+  // (décision web 2026-12-26-texte-rouge-a-gauche).
   if (destructive) {
     return (
-      <Pressable testID={testID} accessibilityRole="button" disabled={href === null} onPress={open} hitSlop={8} style={({ pressed }) => [styles.plain, pressed && styles.pressed]}>
+      <Pressable testID={testID} accessibilityRole={href === null ? 'text' : 'button'} disabled={href === null} onPress={open} hitSlop={8} style={({ pressed }) => [styles.plain, href === null && styles.plainText, pressed && styles.pressed]}>
         <ThemedText style={{ color: ERROR_COLOR }}>{label}</ThemedText>
       </Pressable>
     );
@@ -102,5 +103,6 @@ const styles = StyleSheet.create({
   },
   label: { flex: 1 },
   plain: { alignSelf: 'center', paddingVertical: Spacing.three },
+  plainText: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.7 },
 });

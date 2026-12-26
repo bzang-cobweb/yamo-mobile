@@ -362,10 +362,10 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
         )
       )}
 
-      {/* Une note à part, sous le titre : un avertissement, en orange (décision 2026-11-22-formulaire-note), avant la
-          description (décision 2026-12-04-note-avant-description). */}
+      {/* Une note à part, sous le titre : un avertissement, en orange (décision 2026-11-22-formulaire-note), à la taille du
+          texte (décision web 2026-12-26-note-a-la-taille-du-texte), avant la description (décision 2026-12-04-note-avant-description). */}
       {definition.notice ? (
-        <ThemedText type="small" style={[{ color: TONE_COLORS.warning }, titleAlign]} testID="form-notice">
+        <ThemedText style={[{ color: TONE_COLORS.warning }, titleAlign]} testID="form-notice">
           {definition.notice}
         </ThemedText>
       ) : null}
