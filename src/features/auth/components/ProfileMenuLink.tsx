@@ -19,6 +19,8 @@ type Props = {
   icon?: { ios: string; android: string } | null;
   /** La ligne grise sous le libellé (la valeur actuelle, masquée, ou « Non renseigné ») ; `null` : aucune. */
   description?: string | null;
+  /** Toute la ligne grise, même pour un lien qui ouvre ; servi par l'API (décision web 2026-12-28-dates-entieres). */
+  descriptionFull?: boolean;
   /** Une action irréversible (« Supprimer » un pack) : un simple lien rouge, centré, sans fond, sans icône ni chevron. */
   destructive?: boolean;
   testID: string;
@@ -28,7 +30,7 @@ type Props = {
  * Ligne du profil qui ouvre un de ses formulaires, une liste ou un sous-menu ; son icône d'abord, sa ligne grise sous
  * le libellé s'il en a une (contrat 2026-11-28-panneau-et-profil, point 4).
  */
-export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null, description = null, destructive = false, testID }: Props) {
+export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null, description = null, descriptionFull = false, destructive = false, testID }: Props) {
   const theme = useTheme();
 
   function open() {
@@ -74,9 +76,10 @@ export function ProfileMenuLink({ href, onBeforeOpen, onOpen, label, icon = null
       <View style={styles.label}>
         <ThemedText>{label}</ThemedText>
         {/* Sur une ligne, coupée par « … », pour un lien qui ouvre (décision 2026-12-05-menu-deuxieme-ligne-coupee) ; une ligne
-            qui montre sans ouvrir (`info` : l'historique, les statistiques) garde tout son texte. */}
+            qui montre sans ouvrir (`info` : l'historique, les statistiques) garde tout son texte, et un lien à qui le serveur le
+            demande (`description_full`, décision web 2026-12-28-dates-entieres). */}
         {description !== null && description !== '' && (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={href !== null ? 1 : undefined} testID={`${testID}-description`}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={href !== null && !descriptionFull ? 1 : undefined} testID={`${testID}-description`}>
             {description}
           </ThemedText>
         )}

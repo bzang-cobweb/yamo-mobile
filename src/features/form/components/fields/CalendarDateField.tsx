@@ -36,8 +36,26 @@ export function CalendarDateField({ field, value, onChange, error, disabled, aft
   const start = isEnd ? (afterValue ?? '') : '';
   // Fin de période : au plus tard le premier jour pris après le début.
   const limit = isEnd && start ? ([...unavailable].filter((day) => day > start).sort()[0] ?? null) : null;
-  const first = parseIsoDate(value) ?? parseIsoDate(start) ?? parseIsoDate(min ?? '') ?? new Date();
-  const [month, setMonth] = useState(new Date(first.getFullYear(), first.getMonth(), 1));
+  const [month, setMonth] = useState(firstMonth);
+
+  /** Le mois montré à l'ouverture : celui de la date choisie, sinon, pour une fin, celui du lendemain du début. */
+  function firstMonth(): Date {
+    const begin = parseIsoDate(start);
+    const next = begin && new Date(begin.getFullYear(), begin.getMonth(), begin.getDate() + 1);
+    // Une fin restée avant un nouveau début ne se choisit plus : le début compte.
+    const chosen = isEnd && value <= start ? null : parseIsoDate(value);
+    const first = chosen ?? next ?? parseIsoDate(min ?? '') ?? new Date();
+
+    return new Date(first.getFullYear(), first.getMonth(), 1);
+  }
+
+  /** Le début a pu être choisi depuis l'affichage du champ : le mois se recalcule à chaque ouverture. */
+  function toggle() {
+    if (!open) {
+      setMonth(firstMonth());
+    }
+    setOpen(!open);
+  }
 
   function isDisabled(day: string): boolean {
     if ((min && day < min) || (max && day > max)) {
@@ -84,7 +102,7 @@ export function CalendarDateField({ field, value, onChange, error, disabled, aft
         accessibilityValue={{ text: date ? formatDate(date, locale, formats.value) : undefined }}
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
-        onPress={() => setOpen((current) => !current)}
+        onPress={toggle}
         style={inputStyle}>
         <ThemedText themeColor={date ? 'text' : 'textSecondary'}>{date ? formatDate(date, locale, formats.value) : (field.placeholder ?? t('form.selectPlaceholder'))}</ThemedText>
       </Pressable>

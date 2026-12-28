@@ -84,4 +84,29 @@ describe('CalendarDateField (décision 2026-11-19-contrat-calendrier-offre)', ()
     expect(screen.getByTestId('field-check_out-hint')).toHaveTextContent("Choisissez d'abord l'arrivée.");
     expect(disabled('field-check_out-grid-day-2026-12-10')).toBe(true);
   });
+
+  it('un départ s’ouvre sur le mois de l’arrivée, choisie ou changée après l’affichage du formulaire', async () => {
+    const definition = { ...field('check_out', { unavailable: [], after: 'check_in' }), range: { min: '2026-12-01', max: '2027-12-31' } };
+    const at = (afterValue?: string, value = '') => (
+      <I18nContext.Provider value={TEST_I18N}>
+        <CalendarDateField field={definition} value={value} onChange={jest.fn()} afterValue={afterValue} />
+      </I18nContext.Provider>
+    );
+    const opensOn = async (month: RegExp) => {
+      await fireEvent.press(screen.getByTestId('field-check_out'));
+      expect(screen.getByTestId('field-check_out-grid-label')).toHaveTextContent(month);
+      await fireEvent.press(screen.getByTestId('field-check_out'));
+    };
+    await render(at());
+    await screen.rerender(at('2027-01-04'));
+    await opensOn(/janvier 2027/i);
+    // Arrivée le dernier jour du mois : le premier départ possible est au mois suivant.
+    await screen.rerender(at('2027-01-31'));
+    await opensOn(/février 2027/i);
+    // Un départ déjà choisi : son mois ; resté avant la nouvelle arrivée : celui de l'arrivée.
+    await screen.rerender(at('2027-01-04', '2027-03-02'));
+    await opensOn(/mars 2027/i);
+    await screen.rerender(at('2027-05-10', '2027-03-02'));
+    await opensOn(/mai 2027/i);
+  });
 });

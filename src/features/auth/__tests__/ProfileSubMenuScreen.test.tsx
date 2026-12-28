@@ -119,6 +119,7 @@ describe('ProfileSubMenuScreen', () => {
       title: 'Informations',
       data: [
         { key: 'price', label: 'Prix et disponibilité', form: 'offer.offer', record: '2.4', description: 'Loyer, Charges mensuelles, Caution, Avance de loyer, Disponible dès le, Statut' },
+        { key: 'dates', label: 'Dates', form: 'offer.booking.edit', record: '7', opens_in: 'sheet', description: 'Arrivée : 4 janv.\nDépart : 11 janv.', description_full: true },
         { key: 'before', label: 'Description (avant)', info: true, description: 'Un long texte qui doit rester entier, sur plusieurs lignes.' },
       ],
     };
@@ -126,6 +127,8 @@ describe('ProfileSubMenuScreen', () => {
 
     expect(screen.getByTestId('profile-link-price-description').props.numberOfLines).toBe(1);
     expect(screen.getByTestId('profile-link-before-description').props.numberOfLines).toBeUndefined();
+    // Un lien à qui le serveur demande tout son texte (décision web 2026-12-28-dates-entieres).
+    expect(screen.getByTestId('profile-link-dates-description').props.numberOfLines).toBeUndefined();
   });
 
   it('pendant le chargement : un indicateur, aucun lien', async () => {

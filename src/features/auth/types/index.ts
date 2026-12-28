@@ -138,6 +138,8 @@ export type ProfileMenuItem = {
   filter?: Record<string, string> | null;
   /** Une ligne qui montre sans ouvrir (l'historique, les statistiques) : pas de cible, pas de chevron. */
   info?: boolean;
+  /** Un lien qui ouvre garde tout le texte de sa ligne grise, au lieu d'une ligne coupée (« Dates » d'une réservation à modifier). */
+  description_full?: boolean;
   /**
    * Avec `menu` : `sheet`, le sous-menu s'ouvre dans un panneau à la hauteur de son contenu, par-dessus la page
    * (« Statistiques » d'une offre ou d'un partenaire, décision 2026-12-07-statistiques-en-panneau) ; sinon, sa page.
