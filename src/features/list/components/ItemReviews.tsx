@@ -79,7 +79,7 @@ export function ItemReviews({
               {/* « 4,8 (12) » après les étoiles, quand l'API le demande (décision 2026-12-02-mes-offres-avis-favoris). */}
               {rating.show_count && (
                 <ThemedText type="small" themeColor="textSecondary" style={textStyle} importantForAccessibility="no" testID={testID ? `${testID}-rating-count` : undefined}>
-                  {`${average} (${rating.count})`}
+                  {`${average} (${rating.count_text ?? rating.count})`}
                 </ThemedText>
               )}
             </View>

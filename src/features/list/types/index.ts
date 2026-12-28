@@ -120,7 +120,8 @@ export type ListItem = {
   /** `show_count` : la note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris). */
   /** `single_star` : une seule étoile au lieu de cinq, comme les autres pastilles (« Mon espace », décision 2026-12-04-note-une-etoile). */
   /** `show_value` : dans un avis, la note en chiffre après les étoiles, « (4,5) » (décision web 2026-12-19-avis-note-toujours). */
-  rating: { average: number; count: number; show_count?: boolean; single_star?: boolean; show_value?: boolean } | null;
+  /** `count_text` : le nombre abrégé par le serveur, « 1,2 K » (décision web 2026-12-29-nombres-en-k) ; absent : `count`. */
+  rating: { average: number; count: number; count_text?: string; show_count?: boolean; single_star?: boolean; show_value?: boolean } | null;
   /** Phrase mise en avant, en gras sur sa ligne ; `null` : aucune. */
   highlight: string | null;
   /** Dans une carte d'avis, une ligne grise sous le titre de l'offre : le titre saisi sous le titre composé (décision web 2026-12-10-avis-titre-compose). */

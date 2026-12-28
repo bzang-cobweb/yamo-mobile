@@ -7,7 +7,8 @@ import { Spacing } from '@/shared/theme/theme';
 
 /** Les vues, servies par l'API : le nombre, et le libellé lu par les lecteurs d'écran (« 12 vues »). */
 /** `beside_rating` : à droite des étoiles, sur leur ligne (« Mes offres », décision 2026-12-02-mes-offres-adresse-vues). */
-export type Views = { count: number; label: string; beside_rating?: boolean };
+/** `count_text` : le nombre abrégé par le serveur, « 1,2 K » (décision web 2026-12-29-nombres-en-k) ; absent : `count`. */
+export type Views = { count: number; count_text?: string; label: string; beside_rating?: boolean };
 
 /**
  * Un œil suivi du nombre de vues, en gris (décision 2026-11-25-vues-oeil) ; les lecteurs d'écran lisent « 12 vues ».
@@ -46,7 +47,7 @@ export function ViewsCount({
         size={compact ? 13 : 16}
       />
       <ThemedText type="small" themeColor="textSecondary" style={compact && styles.compact} testID={testID ? `${testID}-count` : undefined}>
-        {views.count.toLocaleString()}
+        {views.count_text ?? views.count.toLocaleString()}
       </ThemedText>
     </View>
   );

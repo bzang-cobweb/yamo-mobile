@@ -67,4 +67,5 @@ export type HomePartners = {
 };
 
 /** Un nombre servi avec son libellé (« 3 clics »). */
-export type PartnerCount = { count: number; label: string };
+/** `count_text` : le nombre abrégé par le serveur, « 1,2 K » (décision web 2026-12-29-nombres-en-k) ; absent : `count`. */
+export type PartnerCount = { count: number; count_text?: string; label: string };

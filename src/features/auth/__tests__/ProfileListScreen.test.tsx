@@ -1670,6 +1670,14 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-item-1-rating')).toBeTruthy();
     });
 
+    it('les grands nombres comme le serveur les abrège, « 1,2 K » (décision web 2026-12-29-nombres-en-k)', async () => {
+      mockList = list([item('1', { rating: { average: 4.8, count: 1240, count_text: '1,2 K', show_count: true }, views: { count: 15300, count_text: '15,3 K', label: '15300 vues', beside_rating: true } })]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-views-1-count')).toHaveTextContent('15,3 K');
+      expect(screen.getByTestId('profile-list-item-1-rating-count')).toHaveTextContent(/\(1,2 K\)$/);
+    });
+
     it('un avis servi en entier (`quote_full`) n’est pas coupé (décision web 2026-12-29-avis-en-entier)', async () => {
       mockList = list([item('1', { title: 'Paul', quote: 'Un long commentaire.', quote_full: true, rating: { average: 5, count: 1 }, layout: 'review' })]);
       await renderScreen();

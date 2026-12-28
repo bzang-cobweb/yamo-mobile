@@ -28,7 +28,7 @@ export function PartnerStatistics({ partner }: { partner: Partner }) {
           <View key={row.key} style={[styles.row, { borderBottomColor: theme.backgroundSelected }]} testID={`partner-statistics-${row.key}`}>
             <ThemedText themeColor="textSecondary">{row.label}</ThemedText>
             <ThemedText type="smallBold" accessibilityLabel={row.value.label} testID={`partner-statistics-${row.key}-count`}>
-              {row.value.count}
+              {row.value.count_text ?? row.value.count}
             </ThemedText>
           </View>
         ) : null,
