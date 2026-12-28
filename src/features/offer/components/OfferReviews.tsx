@@ -153,7 +153,7 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
           }}
           style={({ pressed }) => [styles.button, { borderColor: theme.primary }, pressed && styles.pressed]}>
           <ThemedText type="smallBold" style={{ color: theme.primary }}>
-            {t('offer.allReviews', { count: String(reviews.count) })}
+            {reviews.all_label}
           </ThemedText>
         </Pressable>
       )}

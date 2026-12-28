@@ -132,6 +132,8 @@ export type OfferReviews = {
   write?: { link: string; opens_in?: OpensIn } | null;
   /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
   delete: ListItemDelete | null;
+  /** Le texte du bouton vers tous les avis, au singulier pour un seul (décision web 2026-12-29-voir-l-avis) ; `null` sans avis. */
+  all_label: string | null;
   /**
    * « Voir tous les avis » ouvre ce panneau, titré `title` (décision 2026-12-02-avis-en-panneau-servi) ; absent, ou un
    * panneau que l'app ne connaît pas : la page des avis.

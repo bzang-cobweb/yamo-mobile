@@ -304,7 +304,7 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
   const insets = useSafeAreaInsets();
   const booking = offer.booking;
   const edit = offer.edit;
-  const empty = { average: null, count: 0, latest: [], mine: null, can_review: false, delete: null };
+  const empty = { average: null, all_label: null, count: 0, latest: [], mine: null, can_review: false, delete: null };
   const reviews = offer.reviews ?? empty;
   const removeReview = useReviewRemoval(reviews, onReviewChanged);
   const actions = offer.reviews ? reviewActions(offer.reviews, user !== null).bar.filter((action) => action !== 'delete' || removeReview !== null) : [];

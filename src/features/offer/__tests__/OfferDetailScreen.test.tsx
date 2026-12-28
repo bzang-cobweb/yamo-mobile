@@ -109,6 +109,7 @@ const OFFER: OfferDetail = {
   status: null,
   reviews: {
     average: 4.5,
+    all_label: 'Voir tous les 2 avis',
     count: 2,
     latest: [
       { id: '2', author: 'Paul', rating: 5, comment: 'Propre et calme.', created_at: '2026-11-19T09:00:00+00:00', date: '19 nov. 2026' },
