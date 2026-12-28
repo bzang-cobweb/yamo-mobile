@@ -49,4 +49,13 @@ describe('FormService.validateStep : enregistrement', () => {
 
     expect(client.post).toHaveBeenCalledWith('/v1/forms/offer.offer/steps/1?record=22', { content_locale: 'de' });
   });
+
+  it('rend ce qui se lit à l’étape suivante, `null` sans rien (204)', async () => {
+    const summary = { text: null, lines: [{ label: 'Total', value: '257 500 FCFA', strong: true }] };
+    const client = { post: jest.fn().mockResolvedValueOnce({ data: { summary } }).mockResolvedValueOnce(undefined) };
+    const service = new FormService(client as unknown as ApiClient);
+
+    expect(await service.validateStep('offer.booking', 1, {}, '34')).toEqual(summary);
+    expect(await service.validateStep('offer.offer', 1, {})).toBeNull();
+  });
 });

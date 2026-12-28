@@ -1,7 +1,7 @@
 import { apiClient, type ApiClient } from '@/shared/api/ApiClient';
 import { appendFile, type FormFile } from '@/shared/api/form-file';
 
-import type { FieldSuggestion, FormDefinition, FormResponse, FormValues } from '../types';
+import type { FieldSuggestion, FormDefinition, FormResponse, FormStepSummary, FormValues } from '../types';
 
 /** Adresse d'envoi d'un fichier acceptée (décision 2026-11-19-contrat-champ-upload-photos). */
 const UPLOAD_ENDPOINT = /^\/v1\/forms\/[a-z0-9._-]+\/uploads\/[a-z0-9_]+$/;
@@ -31,10 +31,13 @@ export class FormService {
    * partir de 1) sans rien enregistrer ; une étape invalide lève une `ApiError` 422.
    * `record` : les étapes d'un formulaire lié à un enregistrement peuvent différer
    * (l'étape « Langue » d'une offre modifiée, décision 2026-11-19-contrat-langue-saisie-allemand).
+   * Rend ce qui se lit en tête de l'étape suivante (un total, contrat web 2026-12-28-total-avant-envoi), ou `null` (204).
    */
-  async validateStep(name: string, step: number, values: FormValues, record?: string): Promise<void> {
+  async validateStep(name: string, step: number, values: FormValues, record?: string): Promise<FormStepSummary | null> {
     const query = record ? `?record=${encodeURIComponent(record)}` : '';
-    await this.client.post<void>(`/v1/forms/${encodeURIComponent(name)}/steps/${step}${query}`, values);
+    const response = await this.client.post<{ data: { summary: FormStepSummary } } | undefined>(`/v1/forms/${encodeURIComponent(name)}/steps/${step}${query}`, values);
+
+    return response?.data?.summary ?? null;
   }
 
   /**

@@ -57,7 +57,7 @@ describe('BackHeader', () => {
   });
 
   it('formulaire à étapes : pas de croix à l’étape 1 ; à partir de la 2e, elle ferme la page (décision 2026-11-26-croix-etapes-seulement)', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     await renderScreen();
 
     expect(screen.queryByTestId('back-header-close')).toBeNull();
@@ -68,7 +68,7 @@ describe('BackHeader', () => {
   });
 
   it('à l’étape 1, revient à l’écran précédent ; à partir de l’étape 2, à l’étape précédente', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     await renderScreen();
 
     await fireEvent.press(screen.getByTestId('form-submit'));

@@ -67,7 +67,7 @@ describe('DynamicForm à étapes', () => {
   });
 
   it('une étape peut servir le libellé de son bouton (« Prendre ce pack ») ; la dernière garde celui de l’envoi', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     const steps = [{ ...register.steps![0], next_label: 'Prendre ce pack' }, ...register.steps!.slice(1)];
     await render(
       <I18nContext.Provider value={TEST_I18N}>
@@ -82,7 +82,7 @@ describe('DynamicForm à étapes', () => {
   });
 
   it('`inline_submit` : le bouton de cette étape sous ses champs, celui des autres dans la barre fixe', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     const steps = [{ ...register.steps![0], inline_submit: true }, ...register.steps!.slice(1)];
     const footer = { set: jest.fn(), reveal: jest.fn() };
     mockFooter = footer;
@@ -101,8 +101,54 @@ describe('DynamicForm à étapes', () => {
     mockFooter = null;
   });
 
+  it('montre ce que l’API rend de l’étape en tête de la suivante, l’oublie en revenant et le refait en avançant', async () => {
+    const total = (value: string) => ({ text: 'Du 4 au 11 janv. · 2 voyageurs', lines: [{ label: 'Caution', value: '100 FCFA', strong: false }, { label: 'Total', value, strong: true }] });
+    jest.mocked(formService.validateStep).mockResolvedValueOnce(total('257 500 FCFA')).mockResolvedValueOnce(total('300 000 FCFA'));
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    // La seconde étape n'a aucun champ : seulement à lire, puis envoyer.
+    const steps = [{ title: null, fields: ['name', 'gender', 'email', 'password'] }, { title: 'Récapitulatif', fields: [] }];
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...register, steps, step_progress: false }} onSubmit={onSubmit} />
+      </I18nContext.Provider>,
+    );
+    expect(screen.queryByTestId('form-step-summary')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('form-step-title')).toHaveTextContent('Récapitulatif'));
+    expect(screen.queryByTestId('form-step-progress')).toBeNull();
+    expect(screen.getByTestId('form-step-summary-text')).toHaveTextContent('Du 4 au 11 janv. · 2 voyageurs');
+    expect(screen.getByTestId('form-step-summary-line-1')).toHaveTextContent('Total257 500 FCFA');
+    expect(screen.queryByTestId('field-name')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('form-previous'));
+    expect(screen.queryByTestId('form-step-summary')).toBeNull();
+    expect(screen.getByTestId('field-name').props.value).toBe('marie');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await waitFor(() => expect(screen.getByTestId('form-step-summary-line-1')).toHaveTextContent('Total300 000 FCFA'));
+
+    // Le dernier bouton envoie tout ce qui a été saisi.
+    expect(screen.getByTestId('form-submit')).toHaveTextContent('Créer mon compte');
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'marie' })));
+  });
+
+  it('trois étapes : revenir à la deuxième remontre ce qu’elle donnait à lire', async () => {
+    const summary = { text: null, lines: [{ label: 'Total', value: '100 FCFA', strong: true }] };
+    jest.mocked(formService.validateStep).mockResolvedValueOnce(summary).mockResolvedValueOnce(null);
+    await renderForm();
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await waitFor(() => expect(screen.getByTestId('form-step-summary')).toBeOnTheScreen());
+    await fireEvent.press(screen.getByTestId('form-submit'));
+    await waitFor(() => expect(screen.getByTestId('field-password')).toBeOnTheScreen());
+    expect(screen.queryByTestId('form-step-summary')).toBeNull();
+    await fireEvent.press(screen.getByTestId('form-previous'));
+    expect(screen.getByTestId('form-step-summary-line-0')).toHaveTextContent('Total100 FCFA');
+  });
+
   it('`intro_first_step` : le sous-titre et la description à la première étape seulement', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     await render(
       <I18nContext.Provider value={TEST_I18N}>
         <DynamicForm definition={{ ...register, subtitle: '2 packs disponibles', description: 'Aucune place.', intro_first_step: true }} onSubmit={jest.fn()} />
@@ -165,7 +211,7 @@ describe('DynamicForm à étapes', () => {
   });
 
   it('« Suivant » fait valider l’étape par l’API avec ses seuls champs, puis avance', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     const onSubmit = await renderForm();
 
     await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');
@@ -179,7 +225,7 @@ describe('DynamicForm à étapes', () => {
   });
 
   it('une étape dont la condition n’est pas remplie est sautée ; l’API valide l’étape par son rang (décision 2026-12-06-vente-arbitrages-audit)', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     const offer: FormDefinition = {
       ...register,
       fields: [
@@ -217,7 +263,7 @@ describe('DynamicForm à étapes', () => {
   });
 
   it('« Précédent » revient sans rien perdre ; la dernière étape envoie tout', async () => {
-    jest.mocked(formService.validateStep).mockResolvedValue(undefined);
+    jest.mocked(formService.validateStep).mockResolvedValue(null);
     const onSubmit = await renderForm();
 
     await fireEvent.changeText(screen.getByTestId('field-name'), 'marie');

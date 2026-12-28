@@ -13,13 +13,14 @@ import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
 import { formService } from '../services/FormService';
-import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormTarget, FormValues } from '../types';
+import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormStepSummary as StepSummary, FormTarget, FormValues } from '../types';
 import { conditionMet, countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isStepVisible, isVisible, submittedValues } from '../utils/values';
 import { ERROR_COLOR } from './FieldShell';
 import { FormActions } from './FormActions';
 import { FormAvatarHeader } from './FormAvatarHeader';
 import { FormField } from './FormField';
 import { FormReview } from './FormReview';
+import { FormStepSummary } from './FormStepSummary';
 import { CODE_LENGTH } from './fields/CodeField';
 
 type DynamicFormProps = {
@@ -106,6 +107,9 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   const allSteps = definition.steps ?? [];
   const steps = allSteps.filter((candidate) => isStepVisible(candidate, values));
   const [step, setStep] = useState(0);
+  // Ce que l'API a rendu, par étape qui le montre ; refait chaque fois qu'on y avance (contrat web 2026-12-28-total-avant-envoi).
+  const [summaries, setSummaries] = useState<Record<number, StepSummary | null>>({});
+  const summary = summaries[step] ?? null;
   const isLastStep = steps.length === 0 || step === steps.length - 1;
   // Une étape intermédiaire garde « Suivant » : seul l'envoi final peut être caché.
   const currentStep = steps[step];
@@ -287,7 +291,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       } else {
         // Étape intermédiaire : l'API valide ses seuls champs, puis l'étape suivante s'affiche.
         const names = new Set(namesOf(visibleFields));
-        await formService.validateStep(definition.name, allSteps.indexOf(currentStep) + 1, Object.fromEntries(Object.entries(all).filter(([name]) => names.has(name))), record);
+        const read = await formService.validateStep(definition.name, allSteps.indexOf(currentStep) + 1, Object.fromEntries(Object.entries(all).filter(([name]) => names.has(name))), record);
+        setSummaries((current) => ({ ...current, [step + 1]: read }));
         setStep(step + 1);
       }
     } catch (error) {
@@ -398,6 +403,8 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
           )}
         </View>
       )}
+
+      {summary && <FormStepSummary summary={summary} />}
 
       {visibleFields.map((field) => (
         <View

@@ -304,6 +304,12 @@ export type FormStep = {
   submit_when_filled?: string | null;
 };
 
+/**
+ * Ce que l'API rend d'une étape valable, à lire en tête de la suivante (contrat web 2026-12-28-total-avant-envoi) : un
+ * texte, et des lignes déjà écrites ; `strong` : en gras (le total).
+ */
+export type FormStepSummary = { text: string | null; lines: { label: string; value: string; strong: boolean }[] };
+
 export type FormResponse = { data: FormDefinition };
 
 /** Valeur d'un champ : texte, booléen (case, interrupteur), liste (cases multiples) ou liste de groupes. */
