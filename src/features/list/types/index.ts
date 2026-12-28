@@ -127,6 +127,8 @@ export type ListItem = {
   line?: string | null;
   /** Message cité sous le sous-titre (celui d'un membre avec sa demande) ; `null` (ou absent) : aucun. */
   quote?: string | null;
+  /** La citation en entier plutôt que sur une ligne (les avis, décision web 2026-12-29-avis-en-entier) ; absent : une ligne. */
+  quote_full?: boolean;
   /**
    * Cœur de favori sur la photo (décision 2026-11-19-contrat-vedette-favoris) : plein si
    * `active` ; PUT sur `endpoint` ajoute, DELETE retire ; `null` (ou absent) : pas de cœur.

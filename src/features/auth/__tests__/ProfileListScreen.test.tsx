@@ -1670,6 +1670,13 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-item-1-rating')).toBeTruthy();
     });
 
+    it('un avis servi en entier (`quote_full`) n’est pas coupé (décision web 2026-12-29-avis-en-entier)', async () => {
+      mockList = list([item('1', { title: 'Paul', quote: 'Un long commentaire.', quote_full: true, rating: { average: 5, count: 1 }, layout: 'review' })]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-quote-1').props.numberOfLines).toBeUndefined();
+    });
+
     it('un avis avec sa ligne mise en avant : sous le titre, avant la note (décision web 2026-12-10-vos-avis-carte)', async () => {
       mockList = list([item('1', { title: 'Studio', subtitle: null, highlight: 'Séjour du 10 oct. au 13 oct.', detail: '10 déc. 2026', quote: 'Parfait.', rating: { average: 5, count: 1 }, layout: 'review', framed: true })]);
       await renderScreen();
