@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormField } from '@/features/form/components/FormField';
@@ -92,9 +92,18 @@ export function FilterForm({ list, onDone }: { list: string; onDone: () => void 
           next[child.name] = '';
         }
       }
+      // Une fin de période restée avant son nouveau début est à choisir de nouveau (contrat web 2026-12-28-recherche-par-dates).
+      for (const end of fields.filter((field) => field.calendar?.after === name)) {
+        if (!value || String(next[end.name] ?? '') <= String(value)) {
+          next[end.name] = '';
+        }
+      }
 
       return next;
     });
+    // Son erreur, et celle de l'autre date de sa période.
+    const linked = new Set([name, ...fields.filter((field) => field.calendar?.after === name).map((field) => field.name)]);
+    setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => !linked.has(key))));
   }
 
   /** Un intervalle à l'envers (max sous le min) : erreur sous le champ, rien n'est appliqué. */
@@ -111,8 +120,22 @@ export function FilterForm({ list, onDone }: { list: string; onDone: () => void 
     );
   }
 
+  /** Une période (`calendar.after`) à une seule date : l'autre est demandée sous son champ, rien n'est appliqué. */
+  function periodErrors(): Record<string, string> {
+    return Object.fromEntries(
+      visibleFields.flatMap((end) => {
+        const start = end.calendar?.after;
+        if (!start || Boolean(values[start]) === Boolean(values[end.name])) {
+          return [];
+        }
+
+        return [[values[start] ? end.name : start, t('form.periodMissing')]];
+      }),
+    );
+  }
+
   function apply() {
-    const found = rangeErrors();
+    const found = { ...rangeErrors(), ...periodErrors() };
     setErrors(found);
 
     if (Object.keys(found).length > 0) {
@@ -145,6 +168,7 @@ export function FilterForm({ list, onDone }: { list: string; onDone: () => void 
             value={values[field.name] ?? initialValue(field)}
             error={errors[field.name]}
             onChange={(value) => change(field.name, value)}
+            afterValue={field.calendar?.after ? String(values[field.calendar.after] ?? '') : undefined}
           />
         ))}
       </ScrollView>

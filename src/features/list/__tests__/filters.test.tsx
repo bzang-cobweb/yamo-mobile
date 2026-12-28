@@ -167,6 +167,78 @@ describe('filtres d’une liste (décision 2026-11-19-contrat-filtres-vitrine)',
     expect(seen[seen.length - 1].values).toEqual({ type: 'other' });
   });
 
+  it('une période : le départ suit l’arrivée, une date seule demande l’autre (contrat web 2026-12-28-recherche-par-dates)', async () => {
+    const furnished = { field: 'rental_type', value: 'furnished', values: ['furnished'] };
+    const range = { min: '2027-01-02', max: '2027-12-28' };
+    setFilterFields('offer.browse', [
+      field({ name: 'rental_type', type: 'chips', options: [{ value: 'furnished', label: 'Location meublée' }, { value: 'sale', label: 'Vente' }] }),
+      field({ name: 'check_in', type: 'date', range, visible_when: furnished, calendar: { unavailable: [], after: null } } as never),
+      field({ name: 'check_out', type: 'date', range, visible_when: furnished, calendar: { unavailable: [], after: 'check_in' } } as never),
+    ]);
+    const seen: { values: Record<string, unknown> }[] = [];
+    function Probe() {
+      seen.push(useListFilters('offer.browse'));
+
+      return null;
+    }
+    const press = (id: string) =>
+      act(async () => {
+        fireEvent.press(screen.getByTestId(id));
+      });
+    const applied = () => seen[seen.length - 1].values;
+
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FilterScreen list="offer.browse" />
+        <Probe />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.queryByTestId('field-check_in')).toBeNull();
+    await press('field-rental_type-option-furnished');
+    await press('field-check_in');
+    await press('field-check_in-grid-next');
+    await press('field-check_in-grid-day-2027-02-10');
+
+    // L'arrivée seule : le départ est demandé, rien n'est appliqué.
+    await press('filter-apply');
+    expect(screen.getByTestId('check_out-error')).toHaveTextContent('Choisissez aussi cette date.');
+    expect(router.back).not.toHaveBeenCalled();
+
+    // Le départ s'ouvre sur le mois de l'arrivée ; choisi, l'erreur disparaît.
+    await press('field-check_out');
+    await press('field-check_out-grid-day-2027-02-14');
+    expect(screen.queryByTestId('check_out-error')).toBeNull();
+    await press('filter-apply');
+    expect(applied()).toEqual({ rental_type: ['furnished'], check_in: '2027-02-10', check_out: '2027-02-14' });
+
+    // Un autre type en plus : les dates choisies disparaissent et ne filtrent plus.
+    await press('field-rental_type-option-sale');
+    expect(screen.queryByTestId('field-check_in')).toBeNull();
+    await press('filter-apply');
+    expect(applied()).toEqual({ rental_type: ['furnished', 'sale'] });
+    await press('field-rental_type-option-sale');
+
+    // Une arrivée après le départ : le départ est à choisir de nouveau.
+    await press('field-check_in');
+    await press('field-check_in-grid-day-2027-02-20');
+    await press('filter-apply');
+    expect(screen.getByTestId('check_out-error')).toBeTruthy();
+
+    // Arrivée effacée : plus de période, plus d'erreur.
+    await press('field-check_in-clear');
+    expect(screen.queryByTestId('check_out-error')).toBeNull();
+    await press('filter-apply');
+    expect(applied()).toEqual({ rental_type: ['furnished'] });
+
+    // « Effacer les filtres » vide les deux dates.
+    await act(async () => setFilterValues('offer.browse', { rental_type: ['furnished'], check_in: '2027-02-10', check_out: '2027-02-14' }));
+    expect(applied()).toHaveProperty('check_out');
+    await press('filter-clear');
+    expect(applied()).toEqual({});
+
+  });
+
   it('un filtre caché filtre sans s’afficher, ne compte pas et reste après « Réinitialiser » (décision 2026-11-21-demandes-filtre-logement-cache)', async () => {
     const fields = [field({ name: 'status', type: 'select', options: [{ value: 'pending', label: 'En attente' }] }), field({ name: 'offer', type: 'hidden' })];
     setFilterFields('offer.bookings.received', fields);

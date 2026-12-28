@@ -10,6 +10,7 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FieldProps } from '../../types';
 import { dateBound, dateFormats, formatDate, parseIsoDate, toIsoDate } from '../../utils/dates';
 import { FieldShell } from '../FieldShell';
+import { ClearDate } from './ClearDate';
 import { useInputStyle } from './inputStyle';
 
 /** Un lundi connu, pour nommer les jours de la semaine dans la langue. */
@@ -106,6 +107,7 @@ export function CalendarDateField({ field, value, onChange, error, disabled, aft
         style={inputStyle}>
         <ThemedText themeColor={date ? 'text' : 'textSecondary'}>{date ? formatDate(date, locale, formats.value) : (field.placeholder ?? t('form.selectPlaceholder'))}</ThemedText>
       </Pressable>
+      {!field.required && date && <ClearDate name={field.name} disabled={disabled} onPress={() => onChange('')} />}
       <BottomSheet visible={open} title={field.label ?? ''} onClose={() => setOpen(false)} fitContent testID={`field-${field.name}-sheet`}>
         <View style={styles.grid}>
           {isEnd && !start ? (

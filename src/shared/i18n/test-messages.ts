@@ -129,6 +129,7 @@ export const TEST_MESSAGES: Messages = {
   'form.rangeMin': 'Min',
   'form.rangeMax': 'Max',
   'form.rangeOrder': 'Le maximum doit être au moins égal au minimum.',
+  'form.periodMissing': 'Choisissez aussi cette date.',
   'form.uploadAdd': 'Ajouter des photos',
   'form.uploadMain': 'Principale',
   'form.uploadMoveLeft': "Avancer d'une place",

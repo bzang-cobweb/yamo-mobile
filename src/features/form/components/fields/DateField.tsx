@@ -11,6 +11,7 @@ import { Spacing } from '@/shared/theme/theme';
 import type { FieldProps } from '../../types';
 import { dateBound, dateFormats, formatDate, parseIsoDate, toIsoDate } from '../../utils/dates';
 import { FieldShell } from '../FieldShell';
+import { ClearDate } from './ClearDate';
 import { DateCalendar } from './DateCalendar';
 import { useInputStyle } from './inputStyle';
 
@@ -64,18 +65,14 @@ export function DateField({ field, value, onChange, error, disabled }: FieldProp
       </Pressable>
 
       {!field.required && date && (
-        <View style={styles.actions}>
-          <Pressable
-            testID={`field-${field.name}-clear`}
-            accessibilityRole="button"
-            disabled={disabled}
-            onPress={() => {
-              setOpen(false);
-              onChange('');
-            }}>
-            <ThemedText type="linkPrimary">{t('form.clearDate')}</ThemedText>
-          </Pressable>
-        </View>
+        <ClearDate
+          name={field.name}
+          disabled={disabled}
+          onPress={() => {
+            setOpen(false);
+            onChange('');
+          }}
+        />
       )}
       <BottomSheet visible={open} title={field.label ?? ''} onClose={() => setOpen(false)} fitContent testID={`field-${field.name}-sheet`}>
         <View style={styles.picker}>
@@ -114,6 +111,5 @@ export function DateField({ field, value, onChange, error, disabled }: FieldProp
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', paddingTop: Spacing.one },
   picker: { padding: Spacing.four, alignItems: Platform.OS === 'android' ? 'stretch' : 'center' },
 });
