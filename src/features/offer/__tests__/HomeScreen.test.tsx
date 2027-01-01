@@ -98,6 +98,8 @@ describe('HomeScreen', () => {
     expect(within(screen.getByTestId('home-featured-grid')).getByTestId('home-featured-item-9')).toBeTruthy();
     // La taille et la police des cartes des villes.
     const featuredWidth = StyleSheet.flatten(screen.getByTestId('home-featured-item-7').props.style).width;
+    // Elle remplit son cadre, étiré à la hauteur de la rangée : deux cartes côte à côte, même hauteur.
+    expect(StyleSheet.flatten(screen.getByTestId('home-featured-item-7').props.style).flexGrow).toBe(1);
     expect(featuredWidth).toBe(StyleSheet.flatten(screen.getByTestId('home-item-1').props.style).width);
     expect(StyleSheet.flatten(screen.getByText('Villa · Bonapriso').props.style)).toMatchObject({ fontSize: 10 });
     expect(screen.getByTestId('home-featured-item-9')).toBeTruthy();

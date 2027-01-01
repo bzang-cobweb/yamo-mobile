@@ -166,7 +166,7 @@ function FeaturedBlock({ items, seen, cardWidth, round }: { items: ListItem[]; s
       <View style={styles.grid} testID="home-featured-grid" onLayout={onGridLayout}>
         {items.map((item) => (
           <View key={item.id} onLayout={onCardLayout(item.id)}>
-            <OfferCard item={item} testIDPrefix="home-featured-item" style={{ width: cardWidth }} compact />
+            <OfferCard item={item} testIDPrefix="home-featured-item" style={[styles.gridCard, { width: cardWidth }]} compact />
           </View>
         ))}
       </View>
@@ -223,4 +223,6 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.four },
   row: { paddingHorizontal: Spacing.four, gap: Spacing.two },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.four, gap: Spacing.two },
+  // La carte remplit son cadre (celui des vues comptées), étiré à la hauteur de la rangée : deux cartes côte à côte, même hauteur.
+  gridCard: { flexGrow: 1 },
 });
