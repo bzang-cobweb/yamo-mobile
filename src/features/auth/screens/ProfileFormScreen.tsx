@@ -11,7 +11,7 @@ import { BackStackProvider } from '@/shared/navigation/BackStack';
 import { useModal } from '@/shared/navigation/modal';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
+import { Spacing } from '@/shared/theme/theme';
 
 import { ChallengeFlow } from '../components/ChallengeFlow';
 import { useAuth } from '../hooks/useAuth';
@@ -19,6 +19,7 @@ import { profileFormService, profileSubmission, type ProfileSubmission } from '.
 import type { Challenge } from '../types';
 import { afterSuccess, SuccessHandlersContext, useSuccessHandlers } from '../utils/after-success';
 import { backToProfile, backWithNotice } from '../utils/profile-notice';
+import { profileContentStyle } from '@/features/auth/utils/profile-content-style';
 
 /**
  * Mise en page d'un écran du profil : en-tête fixé en haut (flèche de retour, titre de
@@ -229,14 +230,6 @@ export function ProfileForm({
     </SuccessHandlersContext.Provider>
   );
 }
-
-/** Marges et largeur du contenu d'un écran du profil. */
-export const profileContentStyle = {
-  width: '100%',
-  maxWidth: MaxContentWidth / 2,
-  alignSelf: 'center',
-  padding: Spacing.four,
-} as const;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

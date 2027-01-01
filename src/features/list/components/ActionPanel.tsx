@@ -15,6 +15,9 @@ const PANELS: Record<string, (record: string, onDone?: () => void) => ReactEleme
   // Un formulaire servi, l'enregistrement étant son lien (`/forms/partner.member?record=12.5`) : le panneau d'un membre
   // depuis la liste des membres (décision 2026-12-05-membre-formulaire-servi).
   form: (record, onDone) => <ServedFormPanel link={record} onDone={onDone} />,
+  // Le même à la hauteur maximale : un avis à lire, son lien « Signaler » et « Répondre » (contrat web
+  // 2027-01-01-signaler-un-avis).
+  'form.full': (record, onDone) => <ServedFormPanel link={record} fit={false} onDone={onDone} />,
   'partner.statistics': (record) => <PartnerStatisticsPanel id={record} />,
 };
 

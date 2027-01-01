@@ -5,6 +5,7 @@ import { I18nContext } from '@/shared/i18n/I18nContext';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
+import { closeSheets } from '../SheetStack';
 import { BottomSheet, SHEET_COLUMN_FROM, SheetLayer } from '../BottomSheet';
 
 jest.mock('@/shared/config', () => ({ API_URL: 'http://api.test' }));
@@ -42,6 +43,29 @@ describe('BottomSheet (décision 2026-11-26-bottom-sheet)', () => {
     expect(StyleSheet.flatten(screen.getAllByTestId('sheet-header').at(-1)?.props.style).borderBottomWidth).toBe(0);
   });
 
+
+  it('avant une page, tous les panneaux affichés se ferment, le dernier d’abord (contrat web 2027-01-01-signaler-un-avis)', async () => {
+    const closed: string[] = [];
+    const sheet = (name: string, visible: boolean) => (
+      <BottomSheet visible={visible} title={name} onClose={() => closed.push(name)} testID={name}>
+        <Text>{name}</Text>
+      </BottomSheet>
+    );
+    const view = (top: boolean) => (
+      <I18nContext.Provider value={TEST_I18N}>
+        {sheet('membre', true)}
+        {sheet('avis', top)}
+        {sheet('fermé', false)}
+      </I18nContext.Provider>
+    );
+    const { rerender } = await render(view(true));
+    closeSheets();
+    expect(closed).toEqual(['avis', 'membre']);
+
+    await rerender(view(false));
+    closeSheets();
+    expect(closed).toEqual(['avis', 'membre', 'membre']);
+  });
 
   it('par défaut, à sa taille maximale : toute la fenêtre sous une bande en haut, le contenu remplit la place', async () => {
     await show();

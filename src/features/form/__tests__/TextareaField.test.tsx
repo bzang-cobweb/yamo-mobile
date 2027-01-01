@@ -29,6 +29,16 @@ describe('TextareaField', () => {
     expect(input.props.scrollEnabled).toBe(true);
   });
 
+  it('en lecture seule, il garde son cadre et défile, sans se modifier (décision web 2027-01-01-titres-des-signalements)', async () => {
+    await render(<TextareaField field={field({ readonly: true, max_length: 1000 })} value="Bruyant." onChange={jest.fn()} disabled />);
+
+    const input = screen.getByTestId('field-description');
+    expect(input.props.editable).toBe(false);
+    expect(StyleSheet.flatten(input.props.style)).toMatchObject({ height: 120, paddingHorizontal: 16 });
+    expect(StyleSheet.flatten(input.props.style).backgroundColor).not.toBe('transparent');
+    expect(screen.queryByTestId('field-description-counter')).toBeNull();
+  });
+
   it('sans limite, ni maxLength ni compteur', async () => {
     await render(<TextareaField field={field({ max_length: null })} value="" onChange={jest.fn()} />);
 

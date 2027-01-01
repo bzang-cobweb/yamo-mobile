@@ -133,6 +133,8 @@ export type ListItem = {
   quote_full?: boolean;
   /** La réponse à l'avis cité, dessous, en entier (contrat web 2026-12-29-repondre-publiquement-a-un-avis) ; absent : aucune. */
   reply?: ReviewReplyData | null;
+  /** Une icône à droite d'un avis (« Signaler », décision web 2027-01-01-drapeau-par-texte) ; absent : aucune. */
+  quote_action?: ListItemAction | null;
   /**
    * Cœur de favori sur la photo (décision 2026-11-19-contrat-vedette-favoris) : plein si
    * `active` ; PUT sur `endpoint` ajoute, DELETE retire ; `null` (ou absent) : pas de cœur.

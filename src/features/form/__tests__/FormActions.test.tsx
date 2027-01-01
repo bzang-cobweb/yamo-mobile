@@ -103,6 +103,18 @@ describe('FormActions : les actions sous un formulaire', () => {
     alert.mockRestore();
   });
 
+  it('une action servie au centre y est, même sous un titre à gauche (décision web 2027-01-01-supprimer-avis-centre)', async () => {
+    const actions: FormAction[] = [{ type: 'link', key: 'left', label: 'Gauche' }, { type: 'link', key: 'remove', label: 'Supprimer', centered: true }];
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={{ ...definition(actions), title_align: 'start' }} onSubmit={jest.fn()} />
+      </I18nContext.Provider>,
+    );
+
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-left-line').props.style).justifyContent).toBe('flex-start');
+    expect(StyleSheet.flatten(screen.getByTestId('form-action-remove-line').props.style).justifyContent).toBe('center');
+  });
+
   it('un appel ou un e-mail s’ouvre dans l’application du téléphone, pas dans le navigateur (décision 2026-12-05-membre-formulaire-servi)', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await show([

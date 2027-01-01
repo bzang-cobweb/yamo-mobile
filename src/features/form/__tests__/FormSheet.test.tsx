@@ -46,7 +46,6 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
 
   return {
     formTitle: (definition?: { navigation_title?: string | null }) => definition?.navigation_title ?? '',
-    profileContentStyle: {},
     ProfileForm,
   };
 });

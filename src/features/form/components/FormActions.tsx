@@ -6,12 +6,15 @@ import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after
 import { errorMessage } from '@/features/auth/utils/error-message';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { formSheetLink } from '@/shared/navigation/served';
 import { ERROR_COLOR } from '@/shared/theme/colors';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { Spacing } from '@/shared/theme/theme';
 
+import { useFormLayer } from '../hooks/useFormLayer';
 import type { FormAction, FormTarget, FormValues } from '../types';
+import { formParams } from './DynamicForm';
 
 type Props = {
   actions: FormAction[];
@@ -34,6 +37,10 @@ type Props = {
 export function FormActions({ actions, onOpenForm, onReload, disabled = false, align = 'center' }: Props) {
   const { t } = useI18n();
   const handlers = useSuccessHandlers();
+
+  // Un formulaire par-dessus ce panneau : envoyé, son message affiché, ce panneau se ferme aussi et l'écran dessous se relit
+  // (décision web 2027-01-01-supprimer-avis-formulaire).
+  const openOver = useFormLayer(() => handlers.back(''), 'form-action-sheet');
 
   async function send(action: FormAction) {
     const submission = action.submission ? profileSubmission(action.submission) : null;
@@ -69,7 +76,12 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
       return;
     }
     if (action.form) {
-      onOpenForm(action.form);
+      const { name, params, opens_in: opensIn } = action.form;
+      if (opensIn === 'sheet' && openOver !== null) {
+        openOver(formSheetLink({ kind: 'form', form: name, params: formParams(params) }));
+      } else {
+        onOpenForm(action.form);
+      }
 
       return;
     }
@@ -89,7 +101,7 @@ export function FormActions({ actions, onOpenForm, onReload, disabled = false, a
     <View style={styles.actions} testID="form-actions">
       {actions.map((action) => (
         <View key={action.key} style={action.spaced === true && styles.spaced} testID={`form-action-${action.key}-item`}>
-          <ActionControl action={action} disabled={disabled} align={align} onPress={() => run(action)} />
+          <ActionControl action={action} disabled={disabled} align={action.centered ? 'center' : align} onPress={() => run(action)} />
         </View>
       ))}
     </View>

@@ -26,7 +26,7 @@ import { ThemedView } from '@/shared/theme/components/themed-view';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
 import { MaxContentWidth, Spacing } from '@/shared/theme/theme';
 
-import { OfferReviews, reviewActions, useReviewRemoval } from '../components/OfferReviews';
+import { OfferReviews } from '../components/OfferReviews';
 import { PhotoCarousel } from '../components/PhotoCarousel';
 import { SectionAction } from '../components/SectionAction';
 import { useOfferDetail } from '../hooks/useOfferDetail';
@@ -61,11 +61,11 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
   const queryClient = useQueryClient();
   const shown = useRef(false);
   const { refetch } = query;
-  // Le formulaire ouvert en panneau, quand le serveur le dit (décision 2026-12-06-ouverture-servie) : l'avis (donner,
-  // modifier, décision 2026-11-26-avis-en-panneau), la demande de réservation ou de visite ; `null` : aucun.
+  // Le formulaire ouvert en panneau, quand le serveur le dit (décision 2026-12-06-ouverture-servie) : la demande
+  // de réservation ou de visite, un message, un signalement ; `null` : aucun.
   const [sheetLink, setSheetLink] = useState<string | null>(null);
 
-  // Un avis donné ou retiré : la fiche, et les listes (note, dernier avis), sont à recharger ; son
+  // Un formulaire envoyé : la fiche et les listes sont à recharger ; son
   // message dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
   const changed = useCallback(
     (message: string | null, failed = false) => {
@@ -80,7 +80,7 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
 
   useFocusEffect(
     useCallback(() => {
-      // Le premier affichage charge déjà la fiche ; au retour (d'un avis, d'une demande), elle se recharge,
+      // Le premier affichage charge déjà la fiche ; au retour (d'une demande), elle se recharge,
       // le message du formulaire étant déjà dans le bandeau.
       if (shown.current) {
         changed(null);
@@ -189,7 +189,7 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
                       case 'reviews':
                         return offer.reviews ? (
                           <Accordion key={section.key} title={section.title} initiallyOpen={section.open} style={separated} testID={`offer-section-${section.key}`}>
-                            <OfferReviews offerId={offer.id} reviews={offer.reviews} onWrite={() => writeReview(offer, setSheetLink)} />
+                            <OfferReviews offerId={offer.id} reviews={offer.reviews} />
                           </Accordion>
                         ) : null;
                       default:
@@ -241,9 +241,9 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
                 </View>
               </ScrollView>
             )}
-            {/* Barre fixe en bas : les boutons d'avis, le prix et le bouton de réservation
-                (décisions 2026-11-19-contrat-reservations et 2026-11-20-boutons-avis-fiche). */}
-            {offer && <BookingBar offer={offer} onReviewChanged={changed} onWrite={() => writeReview(offer, setSheetLink)} onBook={() => openBooking(offer, user !== null, setSheetLink)} />}
+            {/* Barre fixe en bas : le prix et le bouton de réservation
+                (décision 2026-11-19-contrat-reservations). */}
+            {offer && <BookingBar offer={offer} onBook={() => openBooking(offer, user !== null, setSheetLink)} />}
             {/* Envoyé : le panneau se ferme, le message s'affiche, la fiche et les listes se rechargent. */}
             <FormSheet
               link={offer ? sheetLink : null}
@@ -267,8 +267,7 @@ export function OfferDetailScreen({ id, from }: { id: string; from?: string }) {
  * Laravel, lié à l'offre. Sa propre offre : « Modifier », qui ouvre le formulaire de
  * l'offre (décision 2026-11-19-fiche-bouton-modifier) ; après l'enregistrement, la
  * fiche se recharge ; à la place du prix, « Retirer », en rouge, qui retire l'offre après confirmation et revient en
- * arrière (décision 2026-11-22-retirer-depuis-la-fiche). Au-dessus, sur une ligne, les boutons d'avis que donne
- * `reviewActions` (décision 2026-11-20-boutons-avis-fiche). Rien à montrer : pas de barre.
+ * arrière (décision 2026-11-22-retirer-depuis-la-fiche). Rien à montrer : pas de barre.
  */
 /**
  * « Réserver » : le formulaire de réservation, là où le serveur le dit (décision 2026-12-06-ouverture-servie), ou la
@@ -289,25 +288,12 @@ function openBooking(offer: OfferDetail, signedIn: boolean, openSheet: (link: st
   router.push({ pathname: '/offers/[id]/book', params: { id: offer.id } });
 }
 
-/** Donner ou modifier son avis, là où le serveur le dit ; sans lien servi, rien (décision web 2026-12-19-sans-indication-une-page). */
-function writeReview(offer: OfferDetail, openSheet: (link: string) => void) {
-  const write = offer.reviews?.write;
-  if (write) {
-    openServedLink(write.link, write.opens_in, openSheet);
-  }
-}
-
-function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferDetail; onReviewChanged: (message: string | null, failed?: boolean) => void; onWrite: () => void; onBook: () => void }) {
+function BookingBar({ offer, onBook }: { offer: OfferDetail; onBook: () => void }) {
   const theme = useTheme();
   const { t } = useI18n();
-  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const booking = offer.booking;
   const edit = offer.edit;
-  const empty = { average: null, all_label: null, count: 0, latest: [], mine: null, can_review: false, delete: null };
-  const reviews = offer.reviews ?? empty;
-  const removeReview = useReviewRemoval(reviews, onReviewChanged);
-  const actions = offer.reviews ? reviewActions(offer.reviews, user !== null).bar.filter((action) => action !== 'delete' || removeReview !== null) : [];
 
   // Sa propre offre : « Retirer », en rouge, à la place du prix (décision 2026-11-22-retirer-depuis-la-fiche).
   const removal = edit && offer.delete ? profileSubmission(offer.delete) : null;
@@ -336,7 +322,7 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
 
   const unavailable = !booking && !edit ? (offer.unavailable ?? null) : null;
 
-  if (!offer.price && !booking && !edit && !unavailable && actions.length === 0) {
+  if (!offer.price && !booking && !edit && !unavailable) {
     return null;
   }
 
@@ -344,23 +330,6 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
     <View
       testID="offer-booking-bar"
       style={[styles.bar, { borderTopColor: theme.backgroundSelected, backgroundColor: theme.background, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
-      {actions.length > 0 && (
-        <View style={[styles.barReviews, { maxWidth: MaxContentWidth / 2 }]} testID="offer-review-bar">
-          {actions.map((action) => (
-            <Pressable
-              key={action}
-              testID={`offer-review-bar-${action}`}
-              accessibilityRole="button"
-              onPress={() => (action === 'delete' ? removeReview?.() : onWrite())}
-              style={({ pressed }) => [styles.reviewButton, { borderColor: action === 'delete' ? ERROR_COLOR : theme.primary }, pressed && styles.pressed]}>
-              <ThemedText type="smallBold" style={{ color: action === 'delete' ? ERROR_COLOR : theme.primary }}>
-                {action === 'delete' ? (reviews.delete?.label ?? '') : action === 'edit' ? t('offer.editReview') : t('offer.writeReview')}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </View>
-      )}
-      {(offer.price || booking || edit || unavailable) && (
       <View style={[styles.barContent, { maxWidth: MaxContentWidth / 2 }]}>
         <View style={styles.barPrice}>
           {removal && offer.delete ? (
@@ -415,7 +384,6 @@ function BookingBar({ offer, onReviewChanged, onWrite, onBook }: { offer: OfferD
           </Pressable>
         )}
       </View>
-      )}
     </View>
   );
 }
@@ -560,8 +528,6 @@ const styles = StyleSheet.create({
   bar: { borderTopWidth: 1, paddingTop: Spacing.three, paddingHorizontal: Spacing.four },
   barContent: { width: '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   barPrice: { flex: 1 },
-  barReviews: { width: '100%', alignSelf: 'center', flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.two },
-  reviewButton: { flex: 1, alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingVertical: Spacing.two },
   bookButton: { paddingVertical: Spacing.three, paddingHorizontal: Spacing.four, borderRadius: 12, alignItems: 'center' },
   pressed: { opacity: 0.7 },
 });

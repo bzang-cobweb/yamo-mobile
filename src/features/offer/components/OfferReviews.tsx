@@ -1,14 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/features/auth/components/Avatar';
-import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ActionPanel, knowsPanel } from '@/features/list/components/ActionPanel';
 import { setFilterValues } from '@/features/list/utils/filters';
-import { profileFormService, profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Stars } from '@/shared/components/Stars';
+import { ToastHost } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -19,84 +18,14 @@ import type { OfferReview as Review, OfferReviews as Reviews } from '../types';
 /** La liste de tous les avis d'une offre, servie par l'API, l'offre en filtre caché (décision 2026-11-25-liste-avis-generique). */
 export const OFFER_REVIEWS_LIST = 'offer.reviews';
 
-/** Le formulaire servi par l'API pour donner son avis. */
-export const REVIEW_FORM = 'offer.review';
-
-/** Un bouton d'avis : donner le sien, le modifier, le supprimer. */
-export type ReviewAction = 'write' | 'edit' | 'delete';
-
-/**
- * Les boutons d'avis de la fiche (décision 2026-11-20-boutons-avis-fiche) :
- * - aucun avis : « Donner votre avis » dans la section ;
- * - un seul avis, le sien : « Modifier votre avis » dans la section ;
- * - des avis, aucun du membre : « Voir tous les avis » dans la section, « Donner mon
- *   avis » dans la barre fixe du bas ;
- * - plusieurs avis dont le sien : « Voir tous les avis » dans la section, « Modifier »
- *   et « Supprimer » dans la barre fixe.
- * La suppression n'est jamais dans la section. Sans droit d'avis (visiteur,
- * propriétaire), seul « Voir tous les avis » reste.
- */
-export function reviewActions(reviews: Reviews, signedIn: boolean): { section: ReviewAction | null; all: boolean; bar: ReviewAction[] } {
-  const can = signedIn && reviews.can_review;
-  const mine = reviews.mine !== null;
-
-  if (reviews.count === 0) {
-    return { section: can && !mine ? 'write' : null, all: false, bar: [] };
-  }
-  if (mine && reviews.count === 1) {
-    return { section: can ? 'edit' : null, all: false, bar: [] };
-  }
-  if (mine) {
-    return { section: null, all: true, bar: can ? ['edit', ...(reviews.delete ? (['delete'] as const) : [])] : [] };
-  }
-
-  return { section: null, all: true, bar: can ? ['write'] : [] };
-}
-
-/**
- * Retirer son avis, après confirmation ; `onChanged` reçoit le message de l'API.
- * `null` : rien à retirer.
- */
-export function useReviewRemoval(reviews: Reviews, onChanged: (message: string | null, failed?: boolean) => void): (() => void) | null {
-  const { t } = useI18n();
-  const removal = reviews.delete ? profileSubmission(reviews.delete) : null;
-
-  if (removal === null || !reviews.delete) {
-    return null;
-  }
-  const remove = reviews.delete;
-
-  async function submit() {
-    if (removal === null) {
-      return;
-    }
-
-    try {
-      await profileFormService.submit(removal, {});
-      onChanged(removal.success.message);
-    } catch {
-      onChanged(t('error.unknown'), true);
-    }
-  }
-
-  return () =>
-    Alert.alert(remove.confirm, undefined, [
-      { text: t('list.cancel'), style: 'cancel' },
-      { text: remove.label, style: 'destructive', onPress: () => void submit() },
-    ]);
-}
-
 /**
  * Section « Avis » de la fiche (décision 2026-11-19-contrat-avis-offres) : la
- * moyenne dans le titre de la section, servi par l'API ; les derniers avis servis, puis le
- * bouton que donne `reviewActions` (« Donner votre avis », « Modifier votre avis » ou
- * « Voir tous les avis »). Un visiteur lit « Connectez-vous pour donner votre avis ».
+ * moyenne dans le titre de la section, servi par l'API ; les derniers avis servis, puis « Voir tous les avis ». À lire
+ * seulement : le sien se donne depuis sa réservation (décision web 2027-01-01-avis-depuis-la-reservation).
  */
-export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; reviews: Reviews; onWrite: () => void }) {
+export function OfferReviews({ offerId, reviews }: { offerId: string; reviews: Reviews }) {
   const { t } = useI18n();
-  const { user } = useAuth();
   const theme = useTheme();
-  const actions = reviewActions(reviews, user !== null);
   const allPanel = reviews.all_panel && knowsPanel(reviews.all_panel.name) ? reviews.all_panel : null;
   const [panelOpen, setPanelOpen] = useState(false);
   const { width } = useWindowDimensions();
@@ -137,7 +66,7 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
           ))}
         </ScrollView>
       )}
-      {actions.all && (
+      {reviews.count > 0 && (
         <Pressable
           testID="offer-reviews-all"
           accessibilityRole="button"
@@ -158,26 +87,9 @@ export function OfferReviews({ offerId, reviews, onWrite }: { offerId: string; r
         </Pressable>
       )}
 
-      {user === null ? (
-        <ThemedText type="small" themeColor="textSecondary" testID="offer-reviews-sign-in">
-          {t('offer.signInToReview')}
-        </ThemedText>
-      ) : (
-        actions.section !== null && (
-          <Pressable
-            testID="offer-review-write"
-            accessibilityRole="button"
-            onPress={onWrite}
-            style={({ pressed }) => [styles.button, { borderColor: theme.primary }, pressed && styles.pressed]}>
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
-              {actions.section === 'edit' ? t('offer.editReview') : t('offer.writeReview')}
-            </ThemedText>
-          </Pressable>
-        )
-      )}
       {/* Tous les avis, dans le panneau servi, à sa hauteur maximale. */}
       {allPanel && (
-        <BottomSheet visible={panelOpen} title={allPanel.title} onClose={() => setPanelOpen(false)} testID="offer-reviews-panel">
+        <BottomSheet visible={panelOpen} title={allPanel.title} onClose={() => setPanelOpen(false)} overlay={<ToastHost announce={false} />} testID="offer-reviews-panel">
           {panelOpen && <ActionPanel name={allPanel.name} record={offerId} />}
         </BottomSheet>
       )}

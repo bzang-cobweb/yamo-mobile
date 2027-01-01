@@ -3,6 +3,7 @@
  * `FormResource` du contrat `openapi.json`). L'app l'affiche, sans rien décider.
  */
 
+import type { ServedAction } from '@/shared/components/ActionIcon';
 import type { ReviewReplyData } from '@/shared/components/ReviewReply';
 
 export type FieldType =
@@ -192,6 +193,8 @@ export type FormDefinition = {
   avatar?: FormAvatar | null;
   /** Un avis à lire sous l'en-tête, comme une carte d'avis ; absent : aucun (décision web 2026-12-10-avis-lecture-carte). */
   review?: FormReview | null;
+  /** Le bouton fixe d'un formulaire qui n'envoie rien (« Ouvrir la discussion ») ; `null` ou absent : aucun (décision web 2027-01-01-mon-signalement-en-panneau). */
+  footer_action?: ServedAction | null;
   fields: FormFieldDefinition[];
   /** Étapes, dans l'ordre ; vide (ou absent) pour un formulaire d'un seul tenant. */
   steps?: FormStep[];
@@ -216,7 +219,8 @@ export type FormLink = { label: string; form: string; opens_in?: string | null }
  * Un formulaire qu'une action ouvre à la place du contenu courant : l'app appelle `GET forms/{name}` avec `params` en
  * query string (`auth.session.new-password`, `{ challenge, reset: 1 }`).
  */
-export type FormTarget = { name: string; params: Record<string, string | number | boolean> };
+/** `opens_in` à `sheet` : par-dessus le panneau qui l'ouvre (décision web 2027-01-01-supprimer-avis-formulaire). */
+export type FormTarget = { name: string; params: Record<string, string | number | boolean>; opens_in?: string };
 
 /**
  * Une action sous un formulaire (décision 2026-11-28-actions-sous-formulaire) : un lien texte (`link`) ou un bouton
@@ -233,7 +237,11 @@ export type FormAvatar = { name: string; initials: string; photo: string | null;
 
 /** Un avis à lire : la note (sur 5), la date formatée par le serveur, le texte. */
 /** Un avis à lire ; `reply`, la réponse dessous (contrat web 2026-12-29-repondre-publiquement-a-un-avis). */
-export type FormReview = { rating: number; date?: string | null; text?: string | null; reply?: ReviewReplyData | null };
+/**
+ * Un avis à lire sous l'en-tête (décision web 2026-12-10-avis-lecture-carte) ; `action` : son drapeau, à droite (décision web
+ * 2027-01-01-drapeau-par-texte) ; `answer` : « Répondre », le bouton fixe du panneau.
+ */
+export type FormReview = { rating: number; date?: string | null; text?: string | null; action?: ServedAction | null; reply?: ReviewReplyData | null; answer?: ServedAction | null };
 
 export type FormAction = {
   type: 'link' | 'button';
@@ -250,6 +258,8 @@ export type FormAction = {
   url?: string;
   /** Détachée de l'action précédente : un écart plus grand au-dessus (décision 2026-11-30-action-espacee). */
   spaced?: boolean;
+  /** Au centre, même quand le titre du formulaire est à gauche (décision web 2027-01-01-supprimer-avis-centre). */
+  centered?: boolean;
   /** La question posée avant (« Retirer ce membre du groupe ? »), décision 2026-12-05-membre-formulaire-servi. */
   confirm?: string;
   /** En rouge, sa confirmation aussi. */

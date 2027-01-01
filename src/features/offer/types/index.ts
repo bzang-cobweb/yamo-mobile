@@ -124,14 +124,6 @@ export type OfferReviews = {
   count: number;
   /** Les 5 derniers, du plus récent au plus ancien. */
   latest: OfferReview[];
-  /** Son avis, s'il en a donné un. */
-  mine: { rating: number; comment: string } | null;
-  /** Peut-il donner un avis (connecté, offre d'un autre) ? */
-  can_review: boolean;
-  /** Écrire ou modifier son avis : le formulaire et où l'ouvrir (décision 2026-12-06-ouverture-servie) ; absent : en panneau. */
-  write?: { link: string; opens_in?: OpensIn } | null;
-  /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
-  delete: ListItemDelete | null;
   /** Le texte du bouton vers tous les avis, au singulier pour un seul (décision web 2026-12-29-voir-l-avis) ; `null` sans avis. */
   all_label: string | null;
   /**

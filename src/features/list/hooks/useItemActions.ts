@@ -6,6 +6,7 @@ import { submitAndFollow, useSuccessHandlers } from '@/features/auth/utils/after
 import { ApiError } from '@/shared/api/errors';
 import { showToast } from '@/shared/components/Toast';
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { useSheetStack } from '@/shared/components/SheetStack';
 import { formSheetLink, openServed, type OpenServedOptions } from '@/shared/navigation/served';
 
 import type { ListItemAction } from '../types';
@@ -36,6 +37,7 @@ type Options = {
 export function useItemActions({ onDone, onPanel, onSheet }: Options) {
   const { t } = useI18n();
   const handlers = useSuccessHandlers();
+  const stack = useSheetStack();
 
   async function run(action: ListItemAction) {
     // Un panneau de l'app, par-dessus la liste (« Statistiques » d'un partenaire).
@@ -73,6 +75,11 @@ export function useItemActions({ onDone, onPanel, onSheet }: Options) {
     // un écran de l'app (« Calendrier » ouvert sur un jour, `?day=`, décision 2026-12-03-actions-carte-app-link), une page
     // servie, un profil.
     if (action.link || (action.list && action.filter)) {
+      // Depuis une liste en panneau (les avis d'une annonce), la page s'ouvrait derrière lui : il se ferme d'abord (contrat
+      // web 2027-01-01-signaler-un-avis, « Voir mon signalement »).
+      if (action.opens_in !== 'sheet') {
+        stack?.close();
+      }
       openServed({ link: action.link ?? null, list: action.list ?? null, filter: action.filter ?? null, opens_in: action.opens_in ?? null }, { sheet, onDone: () => void onDone() });
 
       return;

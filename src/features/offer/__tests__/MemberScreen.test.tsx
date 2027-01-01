@@ -18,7 +18,6 @@ jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), ca
 // Le contenu d'un formulaire est testé à part : ici, où il s'ouvre.
 jest.mock('@/features/auth/screens/ProfileFormScreen', () => ({
   formTitle: (definition?: { navigation_title?: string | null }) => definition?.navigation_title ?? '',
-  profileContentStyle: {},
   ProfileForm: () => null,
 }));
 jest.mock('react-native-safe-area-context', () => {

@@ -8,6 +8,7 @@ import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { ActionIcon, deleteAction, useServedAction } from '@/shared/components/ActionIcon';
 import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
+import { ReviewIcon } from '@/shared/components/ReviewIcon';
 import { ReviewReply } from '@/shared/components/ReviewReply';
 import { Stars } from '@/shared/components/Stars';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
@@ -181,6 +182,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           </ThemedText>
         )}
       </View>
+      {item.quote_action && <ReviewIcon action={item.quote_action} testID={`${prefix}-flag-${item.id}`} />}
     </View>
   ) : (
     itemTitle
@@ -478,6 +480,8 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
           <Pressable
             testID={`${prefix}-item-${item.id}`}
             accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
+            // Sans rien à ouvrir, pas un seul bloc pour le lecteur d'écran : le drapeau y serait inatteignable.
+            accessible={Boolean(tap || edit || link)}
             disabled={!tap && !edit && !link}
             onPress={pressCard}
             style={({ pressed }) => [styles.itemText, pressed && styles.pressed]}>
@@ -518,6 +522,8 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
         <Pressable
           testID={`${prefix}-item-${item.id}`}
           accessibilityRole={tap ? 'button' : edit || link ? 'link' : undefined}
+          // Sans rien à ouvrir, pas un seul bloc pour le lecteur d'écran : le drapeau y serait inatteignable.
+          accessible={Boolean(tap || edit || link)}
           disabled={!tap && !edit && !link}
           onPress={pressCard}
           style={({ pressed }) => [styles.itemText, side && styles.sideRow, menu && !hasPhoto && !side && styles.besideMenu, pressed && styles.pressed]}>

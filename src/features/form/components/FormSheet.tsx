@@ -12,7 +12,8 @@ import { BackStackProvider, useBack, useCurrentFormStep } from '@/shared/navigat
 import { formSheetLink, openServed, type OpensIn } from '@/shared/navigation/served';
 import { Spacing } from '@/shared/theme/theme';
 
-import { formTitle, ProfileForm, profileContentStyle } from '@/features/auth/screens/ProfileFormScreen';
+import { formTitle, ProfileForm } from '@/features/auth/screens/ProfileFormScreen';
+import { profileContentStyle } from '@/features/auth/utils/profile-content-style';
 import { SuccessHandlersContext } from '@/features/auth/utils/after-success';
 
 /** Le lien d'un formulaire servi (`/forms/offer.booking.cancel?record=9` ; l'ancien `/profile/…` des liens déjà envoyés) : son nom et son enregistrement. */

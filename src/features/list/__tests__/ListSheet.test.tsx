@@ -18,17 +18,23 @@ jest.mock('react-native-safe-area-context', () => ({
 
 // La liste et le formulaire servis sont testés à part : ici, le panneau qui les enchaîne.
 const mockListProps = jest.fn();
+const mockReload = jest.fn();
 jest.mock('@/features/auth/screens/ProfileListScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
   const { useSuccessHandlers } = jest.requireActual<typeof import('@/features/auth/utils/after-success')>('@/features/auth/utils/after-success');
+
+  const { useFormLayer } = jest.requireActual<typeof import('@/features/form/hooks/useFormLayer')>('@/features/form/hooks/useFormLayer');
 
   return {
     ProfileListScreen: (props: { list: string; bare?: boolean; onOpenForm?: (target: { form: string; record?: string }) => void }) => {
       mockListProps(props);
       const handlers = useSuccessHandlers();
+      const openLayer = useFormLayer(mockReload, 'layer-form');
 
       return (
         <>
+          {/* Le drapeau d'une carte : son formulaire, posé par-dessus la liste. */}
+          <Pressable testID="flag" onPress={() => openLayer?.('/forms/offer.review.report?record=offer_review.7')} />
           <Text testID="served-list">{props.list}</Text>
           {/* Le pied de page « Créer une liste ». */}
           <Pressable testID="footer" onPress={() => props.onOpenForm?.({ form: 'offer.wishlist.create', record: '7' })} />
@@ -45,7 +51,6 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
 
   return {
     formTitle: (definition?: { navigation_title?: string | null }) => definition?.navigation_title ?? '',
-    profileContentStyle: {},
     ProfileForm: ({ form, record, onDone }: { form: string; record?: string; onDone: (success: { action: string; message: string }) => void }) => {
       const handlers = useSuccessHandlers();
 
@@ -194,5 +199,16 @@ describe('ListSheet : une liste servie dans un panneau (décision 2026-12-01-pan
 
     expect(screen.getByTestId('sheet-close')).toBeTruthy();
     expect(screen.queryByTestId('sheet-form-close')).toBeNull();
+  });
+
+  it('un signalement envoyé depuis un drapeau laisse la liste ouverte, et la relit (décision web 2027-01-01-drapeau-par-texte)', async () => {
+    const onDone = jest.fn();
+    await show(onDone);
+    await fireEvent.press(screen.getByTestId('flag'));
+    await fireEvent.press(await screen.findByTestId('form-submit'));
+
+    expect(onDone).not.toHaveBeenCalled();
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('served-list')).toBeTruthy();
   });
 });

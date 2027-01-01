@@ -9,7 +9,7 @@ import { BarAction } from '@/shared/components/BarAction';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
 import { FixedButtonBar } from '@/shared/components/FixedButtonBar';
-import { showToast } from '@/shared/components/Toast';
+import { showToast, ToastHost } from '@/shared/components/Toast';
 import { useListDefinition } from '@/features/list/hooks/useListDefinition';
 import { ITEM_LINK, LIST_LINK } from '@/features/list/services/ListService';
 import { ActionHost, toItemAction } from '@/shared/components/ActionIcon';
@@ -25,6 +25,7 @@ import { FilterSheet } from '@/features/list/components/FilterSheet';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { ListSheet } from '@/features/list/components/ListSheet';
 import { FormSheet } from '@/features/form/components/FormSheet';
+import { useFormLayer } from '@/features/form/hooks/useFormLayer';
 import { formSheetLink, openServed, type ResolvedTarget } from '@/shared/navigation/served';
 import { List } from '@/shared/components/List';
 import { SEARCH_DELAY, useDebounced } from '@/shared/hooks/useDebounced';
@@ -36,7 +37,9 @@ import { Spacing } from '@/shared/theme/theme';
 import { useAuth } from '../hooks/useAuth';
 import { profileFormService, profileSubmission } from '../services/ProfileFormService';
 import { verifyByCode } from '../utils/code-page';
-import { profileContentStyle, ProfileScreenShell } from './ProfileFormScreen';
+import { profileContentStyle } from '@/features/auth/utils/profile-content-style';
+
+import { ProfileScreenShell } from './ProfileFormScreen';
 
 /** L'écran d'une liste servie : `/lists/partner.invitations`. */
 
@@ -142,7 +145,7 @@ export function ProfileListScreen({
   // Un panneau que cette version de l'app ne connaît pas : rien.
   // Un formulaire servi en panneau par une carte (une invitation reçue, décision web 2026-12-14-invitations-recues-liste) :
   // le panneau des formulaires du haut, qui recharge la liste une fois envoyé.
-  const { press: pressAction } = useItemActions({ onDone: reload, onPanel: (action) => action.panel && knowsPanel(action.panel.name) && setPanel(action), onSheet: (link) => setHeaderForm(link) });
+  const { press: pressAction } = useItemActions({ onDone: reload, onPanel: (action) => action.panel && knowsPanel(action.panel.name) && setPanel(action), onSheet: (link) => openFormLink(link) });
 
   // Un menu ⋮ ouvert se ferme au premier toucher ailleurs, qui ne fait rien d'autre (décision
   // 2026-11-21-menu-fermer-ailleurs) : vrai s'il y en avait un.
@@ -159,6 +162,10 @@ export function ProfileListScreen({
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   // Le formulaire ouvert depuis ce menu, en panneau : son lien (`/forms/offer.wishlist?record=3`), ou `null`.
   const [headerForm, setHeaderForm] = useState<string | null>(null);
+  // La liste est elle-même dans un panneau (les avis d'une annonce) : il se pose par-dessus, dans la même fenêtre (contrat
+  // web 2027-01-01-signaler-un-avis) ; deux fenêtres iOS empilées bloquaient l'écran.
+  const formLayer = useFormLayer(() => void reload(), 'profile-list-header-form');
+  const openFormLink = (link: string) => (formLayer ?? setHeaderForm)(link);
   // Une liste servie ouverte par le menu du haut, dans un panneau (« Tarifs », décision 2026-12-04-tarifs-en-panneau).
   const [headerList, setHeaderList] = useState<{ list: string; filter: Record<string, string> } | null>(null);
 
@@ -367,7 +374,7 @@ export function ProfileListScreen({
   const body = (
     // Ce que la liste sait faire pour les icônes qu'elle affiche (croix, corbeille…) : un formulaire servi dans le panneau
     // du haut, un panneau de l'app, et se recharger après un envoi (décision web 2026-12-15-composant-icone-action).
-    <ActionHost onSheet={setHeaderForm} onPanel={(action) => action.panel && knowsPanel(action.panel.name) && setPanel(action)} onDone={reload}>
+    <ActionHost onSheet={openFormLink} onPanel={(action) => action.panel && knowsPanel(action.panel.name) && setPanel(action)} onDone={reload}>
       {/* Menu ouvert : un toucher ailleurs que sur un bouton ou une carte (entre les cartes, l'intitulé, le vide) le
           referme (décision 2026-11-24-menu-se-ferme-au-toucher). */}
       <View
@@ -514,6 +521,7 @@ export function ProfileListScreen({
           setPanel(null);
           void reload();
         }}
+        overlay={<ToastHost announce={false} />}
         testID="profile-list-panel">
         {panel?.panel && (
           <ActionPanel
@@ -535,7 +543,7 @@ export function ProfileListScreen({
     barAction || headerMenu ? (
       <View style={styles.barRight}>
         {barAction && (
-          <ActionHost onSheet={setHeaderForm} onDone={reload}>
+          <ActionHost onSheet={openFormLink} onDone={reload}>
             <BarAction action={barAction} testID={`profile-list-bar-${barAction.key}`} />
           </ActionHost>
         )}

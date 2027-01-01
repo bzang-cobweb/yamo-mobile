@@ -22,7 +22,6 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    profileContentStyle: {},
     formTitle: (definition?: { title?: string }) => definition?.title ?? '',
     ProfileForm: ({ form, record, onDone }: { form: string; record?: string; onDone: (success: { action: string; message: string }) => void }) => (
       <Pressable testID="profile-form" onPress={() => onDone({ action: 'back', message: 'Demande acceptée.' })}>

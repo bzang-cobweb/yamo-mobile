@@ -8,7 +8,7 @@ import { ERROR_COLOR } from '../FieldShell';
 /**
  * Style commun des zones de saisie, selon le thème et l'état d'erreur. En lecture seule, sans fond ni marges
  * intérieures : la valeur se lit alignée sur son libellé, sans avoir l'air d'un champ à remplir (décision
- * 2026-11-27-lecture-seule-sans-fond).
+ * 2026-11-27-lecture-seule-sans-fond) ; sauf un texte long, qui garde son cadre (`TextareaField`).
  */
 export function useInputStyle(hasError: boolean, readonly = false) {
   const theme = useTheme();

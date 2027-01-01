@@ -50,7 +50,6 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    profileContentStyle: {},
     formTitle: (definition?: { title?: string }) => definition?.title ?? '',
     ProfileForm: ({ form, record, onDone }: { form: string; record?: string; onDone: (success: { action: string; message: string }) => void }) => (
       <Pressable testID="profile-form" onPress={() => onDone({ action: 'back', message: 'Message envoyé.' })}>
@@ -115,19 +114,7 @@ const OFFER: OfferDetail = {
       { id: '2', author: 'Paul', rating: 5, comment: 'Propre et calme.', created_at: '2026-11-19T09:00:00+00:00', date: '19 nov. 2026' },
       { id: '1', author: 'Awa', rating: 4, comment: 'Très bon accueil.', created_at: '2026-11-18T09:00:00+00:00', date: '18 nov. 2026' },
     ],
-    mine: null,
-    can_review: false,
-    delete: null,
   },
-};
-
-const DELETE = {
-  label: 'Supprimer votre avis',
-  confirm: 'Supprimer votre avis sur cette offre ?',
-  method: 'DELETE',
-  endpoint: '/v1/offers/7/review',
-  destructive: true,
-  success: { action: 'back', message: 'Votre avis est supprimé.' },
 };
 
 async function show() {
@@ -560,8 +547,7 @@ describe('OfferDetailScreen : avis', () => {
     expect(JSON.stringify(screen.getAllByTestId('offer-review-stars-value')[0])).not.toContain('#E0E1E6');
     expect(screen.getByText('Paul')).toBeTruthy();
     expect(screen.getByText('Propre et calme.')).toBeTruthy();
-    expect(screen.getByTestId('offer-reviews-sign-in').props.children).toBe('Connectez-vous pour donner votre avis.');
-    expect(screen.queryByTestId('offer-review-write')).toBeNull();
+    expect(screen.queryByText(/votre avis/)).toBeNull();
   });
 
   it('des avis : « Voir tous les avis » ouvre la liste complète, même quand tous sont servis', async () => {
@@ -572,8 +558,6 @@ describe('OfferDetailScreen : avis', () => {
     expect(screen.getByText('Voir tous les 2 avis')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('offer-reviews-all'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/offers/[id]/reviews', params: { id: OFFER.id } });
-    // Un visiteur n'a aucun bouton d'avis dans la barre.
-    expect(screen.queryByTestId('offer-review-bar')).toBeNull();
   });
 
   it('« Voir tous les avis » ouvre le panneau que sert l’API, titré « Avis » (décision 2026-12-02-avis-en-panneau-servi)', async () => {
@@ -613,87 +597,13 @@ describe('OfferDetailScreen : avis', () => {
     expect(screen.queryByTestId('offer-reviews')).toBeNull();
   });
 
-  it('aucun avis : « Donner votre avis » dans la section', async () => {
+  it('les avis se lisent seulement : aucun bouton pour donner, modifier ou supprimer le sien (décision web 2027-01-01-avis-depuis-la-reservation)', async () => {
     mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, average: null, count: 0, latest: [], can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'sheet' } } }, isPending: false, error: null };
-    await show();
-    await openSections();
-
-    expect(screen.getByTestId('offer-review-write')).toHaveTextContent('Donner votre avis');
-    expect(screen.queryByTestId('offer-reviews-all')).toBeNull();
-    expect(screen.queryByTestId('offer-review-bar')).toBeNull();
-    // Le formulaire d'avis dans un panneau à sa hauteur, pas un écran (décision 2026-11-26-avis-en-panneau).
-    jest.mocked(router.push).mockClear();
-    await fireEvent.press(screen.getByTestId('offer-review-write'));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByTestId('profile-form')).toHaveTextContent('offer.review:7');
-    // Envoyé : le panneau se ferme, le message s'affiche, la fiche se recharge.
-    mockRefetch.mockClear();
-    await act(async () => fireEvent.press(screen.getByTestId('profile-form')));
-    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
-    expect(currentToast()?.message).toBe('Message envoyé.');
-    expect(mockRefetch).toHaveBeenCalled();
-  });
-
-  it('un seul avis, le sien : « Modifier votre avis » dans la section, sans suppression', async () => {
-    mockUser = { id: 3 };
-    const mine = { rating: 4, comment: 'Très bon accueil.' };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, count: 1, latest: OFFER.reviews!.latest.slice(1), can_review: true, mine, delete: DELETE } }, isPending: false, error: null };
-    await show();
-    await openSections();
-
-    expect(screen.getByTestId('offer-review-write')).toHaveTextContent('Modifier votre avis');
-    expect(screen.queryByTestId('offer-reviews-all')).toBeNull();
-    expect(screen.queryByTestId('offer-review-bar')).toBeNull();
-    expect(screen.queryByText('Supprimer votre avis')).toBeNull();
-  });
-
-  it('des avis, aucun du membre : « Voir tous les avis » ; « Donner votre avis » dans la barre ; le propriétaire n’a pas de bouton', async () => {
-    mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'sheet' } } }, isPending: false, error: null };
     await show();
     await openSections();
 
     expect(screen.getByTestId('offer-reviews-all')).toBeTruthy();
-    expect(screen.queryByTestId('offer-review-write')).toBeNull();
-    const bar = screen.getByTestId('offer-review-bar');
-    expect(within(bar).getByText('Donner votre avis')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
-    expect(screen.getByTestId('profile-form')).toHaveTextContent('offer.review:7');
-    await fireEvent.press(screen.getByTestId('offer-form-sheet-close'));
-    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
-
-    mockState = { data: OFFER, isPending: false, error: null };
-    await show();
-    await openSections();
-    expect(screen.queryByTestId('offer-review-bar')).toBeNull();
-    expect(screen.queryByTestId('offer-reviews-sign-in')).toBeNull();
-  });
-
-  it('plusieurs avis dont le sien : « Voir tous les avis » ; « Modifier » et « Supprimer » dans la barre, après confirmation', async () => {
-    mockUser = { id: 3 };
-    mockState = {
-      data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, mine: { rating: 4, comment: 'Très bon accueil.' }, delete: DELETE } },
-      isPending: false,
-      error: null,
-    };
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
-    await show();
-    await openSections();
-
-    expect(screen.getByTestId('offer-reviews-all')).toBeTruthy();
-    expect(screen.queryByTestId('offer-review-write')).toBeNull();
-    expect(screen.queryByTestId('offer-review-delete')).toBeNull();
-    expect(screen.getByTestId('offer-review-bar-edit')).toHaveTextContent('Modifier votre avis');
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('offer-review-bar-delete'));
-    });
-
-    expect(alert).toHaveBeenCalledWith('Supprimer votre avis sur cette offre ?', undefined, expect.any(Array));
-    expect(mockSubmit).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', endpoint: '/v1/offers/7/review' }), {});
-    // Dans le bandeau flottant (décision 2026-11-21-bandeau-messages).
-    expect(currentToast()).toMatchObject({ message: 'Votre avis est supprimé.', tone: 'success' });
-    expect(mockRefetch).toHaveBeenCalled();
+    expect(screen.queryByText(/votre avis/)).toBeNull();
   });
 });
 
@@ -744,15 +654,6 @@ describe('OfferDetailScreen : barre de réservation (décision 2026-11-19-contra
     await fireEvent.press(screen.getByTestId('offer-booking'));
     // `page` : une vraie page (contrat web 2026-12-19-ouverture-servie-partout).
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.booking', record: OFFER.id } });
-    expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
-  });
-
-  it('l’avis aussi : le serveur peut l’ouvrir sur sa page (décision 2026-12-06-ouverture-servie)', async () => {
-    mockUser = { id: 3 };
-    mockState = { data: { ...OFFER, reviews: { ...OFFER.reviews!, can_review: true, write: { link: `/forms/offer.review?record=${OFFER.id}`, opens_in: 'page' } } }, isPending: false, error: null };
-    await show();
-    await fireEvent.press(screen.getByTestId('offer-review-bar-write'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/forms/page/[form]', params: { form: 'offer.review', record: OFFER.id } });
     expect(screen.queryByTestId('offer-form-sheet')).toBeNull();
   });
 

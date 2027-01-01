@@ -37,7 +37,6 @@ jest.mock('@/features/auth/screens/ProfileFormScreen', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    profileContentStyle: {},
     formTitle: (definition?: { title?: string }) => definition?.title ?? '',
     ProfileForm: ({ form, record, onDone }: { form: string; record?: string; onDone: (success: { action: string; message: string }) => void }) => (
       <Pressable testID="profile-form" onPress={() => onDone({ action: 'back', message: 'Demande modifiée.' })}>
@@ -656,12 +655,12 @@ describe('NotificationDetailScreen', () => {
     expect(notificationService.conversation).toHaveBeenCalledTimes(2);
   });
 
-  it('un bouton vers un autre écran que le profil (« Laisser un avis ») l’ouvre ; au retour, la demande est relue (décision 2026-11-21-detail-reservation-modifier)', async () => {
-    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, link: '/offers/5/review', link_label: 'Laisser un avis' });
+  it('un bouton vers un autre écran que le profil (« Voir le calendrier ») l’ouvre ; au retour, la demande est relue (décision 2026-11-21-detail-reservation-modifier)', async () => {
+    jest.spyOn(notificationService, 'conversation').mockResolvedValue({ ...NOTIFICATION, link: '/offers/5/calendar', link_label: 'Voir le calendrier' });
     await show();
 
     await fireEvent.press(await screen.findByTestId('notification-detail-open-button'));
-    expect(router.push).toHaveBeenLastCalledWith('/offers/5/review');
+    expect(router.push).toHaveBeenLastCalledWith('/offers/5/calendar');
     expect(screen.queryByTestId('notification-detail-form')).toBeNull();
 
     // La première mise au premier plan ne relit rien ; la suivante (retour de l'écran), si.

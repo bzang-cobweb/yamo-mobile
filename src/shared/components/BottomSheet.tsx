@@ -1,9 +1,10 @@
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InResizingWindow } from '@/shared/components/FixedFooterLayout';
+import { closeSheets, registerSheet, SheetStackContext, useSheetStack, type SheetStack } from '@/shared/components/SheetStack';
 import { useI18n } from '@/shared/i18n/I18nContext';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { ThemedView } from '@/shared/theme/components/themed-view';
@@ -48,26 +49,112 @@ type Props = {
   testID?: string;
 };
 
+/** Dit à la fenêtre comment fermer ce qui est posé (`key`) ; sans `close`, ce n'est plus posé. */
+type SetBack = SheetStack['back'];
+
+const NO_BACK: SetBack = () => undefined;
+
 /**
  * Un panneau qui monte du bas (décisions 2026-11-25-filtres-en-panneau et 2026-11-26-bottom-sheet) : un fond assombri
  * qui ferme au toucher, la ligne du titre et d'une croix (« Fermer »), bordée en bas, puis `children`, sans rien
  * ajouter autour. Les filtres d'une liste, les demandes d'un jour du calendrier.
  */
 export function BottomSheet(props: Props) {
+  // Le retour d'Android : ce qui est posé par-dessus le panneau se ferme d'abord, puis le panneau.
+  // Posés l'un sur l'autre, le dernier d'abord.
+  const back = useRef(new Map<object, () => void>());
+  const setBack = useCallback<SetBack>((key, close) => {
+    back.current.delete(key);
+    if (close) {
+      back.current.set(key, close);
+    }
+  }, []);
+  const onBack = () => ([...back.current.values()].at(-1) ?? props.onClose)();
+
   return (
     // Android : la fenêtre du `Modal` passe sous les barres du système, comme sur iOS ; sinon elle commence sous la barre
     // d'état (marge du haut nulle : le panneau touchait presque le haut de l'écran) et s'arrête au-dessus de la barre de
     // navigation (bande noire en bas).
-    <Modal visible={props.visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={props.onClose}>
+    <Modal visible={props.visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onBack}>
       {/* Les marges de la fenêtre du panneau, pas celles de l'écran qui l'ouvre : sur un écran de la pile (le calendrier),
           la fenêtre du `Modal` ne commence pas en haut de l'écran (décision 2026-11-26-bottom-sheet). */}
       <SafeAreaProvider>
         {/* Android redimensionne cette fenêtre à l'ouverture du clavier : la barre d'un formulaire ne remonte pas en plus. */}
         <InResizingWindow>
-          <Sheet {...props} />
+          <StackedSheet {...props} setBack={setBack} />
         </InResizingWindow>
       </SafeAreaProvider>
     </Modal>
+  );
+}
+
+/**
+ * Ce que le contenu d'un panneau, ou d'une couche, pose par-dessus lui (`useSheetStack`) : sa pile, et de quoi l'afficher.
+ */
+function useLayers(setBack: SetBack): { stack: SheetStack; layers: ReactNode } {
+  const [layer, setLayer] = useState<ReactNode>(null);
+  const [menu, setMenu] = useState<ReactNode>(null);
+  const [keys] = useState(() => ({ layer: {}, menu: {} }));
+  const stack = useMemo<SheetStack>(
+    () => ({
+      back: setBack,
+      cover: (next, onBack) => {
+        setBack(keys.layer, onBack);
+        setLayer(next);
+      },
+      menu: (next, onBack) => {
+        setBack(keys.menu, onBack);
+        setMenu(next);
+      },
+      close: closeSheets,
+    }),
+    [setBack, keys],
+  );
+  // Retiré avec ce qu'il portait : le retour d'Android ne le vise plus.
+  useEffect(
+    () => () => {
+      setBack(keys.layer);
+      setBack(keys.menu);
+    },
+    [setBack, keys],
+  );
+
+  return {
+    stack,
+    layers: (
+      <>
+        {layer}
+        {menu}
+      </>
+    ),
+  };
+}
+
+/**
+ * Le panneau, et la couche que son contenu pose par-dessus (`useSheetStack`, contrat web 2027-01-01-signaler-un-avis) : le
+ * formulaire « Signaler » d'un avis lu dans ce panneau. Par-dessus ce que l'écran y pose
+ * déjà (`overlay`), sauf le bandeau des messages, toujours devant.
+ */
+function StackedSheet({ overlay, setBack, ...props }: Props & { setBack: SetBack }) {
+  const { stack, layers } = useLayers(setBack);
+  const onClose = useRef(props.onClose);
+  useEffect(() => {
+    onClose.current = props.onClose;
+  });
+  useEffect(() => (props.visible ? registerSheet(() => onClose.current()) : undefined), [props.visible]);
+
+  return (
+    <SheetStackContext.Provider value={stack}>
+      <Sheet
+        {...props}
+        overlay={
+          <>
+            {overlay}
+            {layers}
+          </>
+        }
+      />
+    </SheetStackContext.Provider>
   );
 }
 
@@ -79,12 +166,13 @@ export const SHEET_LAYER_DURATION = 300;
  * 2026-12-01-formulaire-par-dessus-la-liste) : le même panneau que `BottomSheet`, sans `Modal` à lui. Deux fenêtres
  * iOS imbriquées qui se ferment ensemble laissaient une fenêtre invisible qui bloquait l'app ; une couche dans la
  * fenêtre du premier se ferme avec lui. Comme un `Modal` (`slide`), il monte du bas, fond compris, et redescend quand
- * `visible` passe à faux ; `onHidden` dit qu'il est sorti, pour cesser de le rendre (décision
+ * `visible` passe à faux ; ce que son contenu pose se pose sur elle ; `onHidden` dit qu'il est sorti, pour cesser de le rendre (décision
  * 2026-12-01-couche-animee).
  */
 export function SheetLayer({ visible = true, onHidden, ...props }: Omit<Props, 'visible'> & { visible?: boolean; onHidden?: () => void }) {
   const { height } = useWindowDimensions();
   const progress = useRef(new Animated.Value(0)).current;
+  const { stack, layers } = useLayers(useSheetStack()?.back ?? NO_BACK);
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -106,7 +194,18 @@ export function SheetLayer({ visible = true, onHidden, ...props }: Omit<Props, '
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY }] }]} pointerEvents={visible ? 'auto' : 'none'} testID={`${props.testID ?? 'bottom-sheet'}-layer`}>
-      <Sheet {...props} visible={visible} />
+      <SheetStackContext.Provider value={stack}>
+        <Sheet
+          {...props}
+          visible={visible}
+          overlay={
+            <>
+              {props.overlay}
+              {layers}
+            </>
+          }
+        />
+      </SheetStackContext.Provider>
     </Animated.View>
   );
 }

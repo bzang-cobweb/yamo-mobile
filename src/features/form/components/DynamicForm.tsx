@@ -16,6 +16,7 @@ import { formService } from '../services/FormService';
 import type { FieldValue, FormDefinition, FormErrors, FormFieldDefinition, FormStepSummary as StepSummary, FormTarget, FormValues } from '../types';
 import { conditionMet, countryKey, dependentOptions, fieldError, hasPendingUploads, initialValues, isStepVisible, isVisible, submittedValues } from '../utils/values';
 import { ERROR_COLOR } from './FieldShell';
+import { FooterAction } from './FooterAction';
 import { FormActions } from './FormActions';
 import { FormAvatarHeader } from './FormAvatarHeader';
 import { FormField } from './FormField';
@@ -438,6 +439,9 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
 
       {/* Sans barre fixe : le bouton sous les champs (aucun si l'envoi est caché). */}
       {footer === null && showSubmit && <SubmitButton label={buttonLabel} busy={busy} submitting={submitting} destructive={destructive} onPress={() => void submit()} />}
+
+      {/* Rien à envoyer, mais un bouton servi : « Ouvrir la discussion » (décision web 2027-01-01-mon-signalement-en-panneau). */}
+      {definition.footer_action ? <FooterAction action={definition.footer_action} testID="form-footer-action" /> : null}
 
       {/* Les liens servis sous le formulaire, chacun vers un autre formulaire : « Vérifier mon adresse » sous le
           changement d'e-mail (décision 2026-11-27-formulaire-liens). */}

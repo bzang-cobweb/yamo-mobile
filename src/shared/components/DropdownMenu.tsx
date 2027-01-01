@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useSheetStack } from '@/shared/components/SheetStack';
 import { ERROR_COLOR } from '@/shared/theme/colors';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -53,6 +54,46 @@ export function DropdownMenu({ entries, open, onOpenChange, accessibilityLabel, 
     onOpenChange(true);
   }
 
+  const floating = (
+    <>
+      {/* Toucher ailleurs ferme le menu, et rien d'autre. */}
+      <Pressable style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={() => onOpenChange(false)} testID={`${testID}-backdrop`} />
+      <View style={[styles.list, place ?? styles.unplaced, { borderColor: theme.backgroundSelected, backgroundColor: theme.background, shadowColor: theme.text }]} testID={`${testID}-list`}>
+        {entries.map((entry) => (
+          <Pressable
+            key={entry.key}
+            testID={`${testID}-${entry.key}`}
+            accessibilityRole="button"
+            onPress={() => {
+              onOpenChange(false);
+              entry.onPress();
+            }}
+            style={({ pressed }) => [styles.entry, pressed && { backgroundColor: theme.backgroundSelected }]}>
+            <ThemedText type="small" style={entry.danger ? styles.danger : undefined}>
+              {entry.label}
+            </ThemedText>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
+
+  // Dans un panneau : une seule fenêtre iOS. Le menu et le panneau, fermés au même instant (« Voir mon signalement »),
+  // laissaient une fenêtre invisible qui bloquait l'écran (contrat web 2027-01-01-signaler-un-avis).
+  const stack = useSheetStack();
+  const latest = useRef({ floating, onOpenChange });
+  useEffect(() => {
+    latest.current = { floating, onOpenChange };
+  });
+  useEffect(() => {
+    if (stack === null || !open) {
+      return;
+    }
+    stack.menu(latest.current.floating, () => latest.current.onOpenChange(false));
+
+    return () => stack.menu(null);
+  }, [stack, open, place]);
+
   return (
     <View ref={anchor} style={[styles.menu, style]} testID={testID} collapsable={false}>
       <Pressable
@@ -65,27 +106,12 @@ export function DropdownMenu({ entries, open, onOpenChange, accessibilityLabel, 
         style={({ pressed }) => [styles.toggle, { backgroundColor: theme.background, shadowColor: theme.text }, pressed && styles.pressed]}>
         <SymbolView name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={20} tintColor={theme.text} style={styles.vertical} />
       </Pressable>
-      <Modal visible={open} transparent animationType="none" onRequestClose={() => onOpenChange(false)} supportedOrientations={['portrait', 'landscape']}>
-        {/* Toucher ailleurs ferme le menu, et rien d'autre. */}
-        <Pressable style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={() => onOpenChange(false)} testID={`${testID}-backdrop`} />
-        <View style={[styles.list, place ?? styles.unplaced, { borderColor: theme.backgroundSelected, backgroundColor: theme.background, shadowColor: theme.text }]} testID={`${testID}-list`}>
-          {entries.map((entry) => (
-            <Pressable
-              key={entry.key}
-              testID={`${testID}-${entry.key}`}
-              accessibilityRole="button"
-              onPress={() => {
-                onOpenChange(false);
-                entry.onPress();
-              }}
-              style={({ pressed }) => [styles.entry, pressed && { backgroundColor: theme.backgroundSelected }]}>
-              <ThemedText type="small" style={entry.danger ? styles.danger : undefined}>
-                {entry.label}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </View>
-      </Modal>
+      {/* Dans un panneau, ses entrées sont dans la fenêtre du panneau, posées par l'effet plus haut. */}
+      {stack === null && (
+        <Modal visible={open} transparent animationType="none" onRequestClose={() => onOpenChange(false)} supportedOrientations={['portrait', 'landscape']}>
+          {floating}
+        </Modal>
+      )}
     </View>
   );
 }
