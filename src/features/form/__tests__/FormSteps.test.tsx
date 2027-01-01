@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { ApiError } from '@/shared/api/errors';
+import { ApiError, NetworkError } from '@/shared/api/errors';
 import { I18nContext } from '@/shared/i18n/I18nContext';
 import { TEST_I18N } from '@/shared/i18n/test-messages';
 
@@ -98,6 +98,30 @@ describe('DynamicForm à étapes', () => {
     await fireEvent.press(screen.getByTestId('form-submit'));
     // L'étape suivante : son bouton dans la barre.
     await waitFor(() => expect(footer.set.mock.calls.some(([, node]) => node !== null)).toBe(true));
+    mockFooter = null;
+  });
+
+  it.each([
+    ['le réseau coupé', () => new NetworkError('offline'), null],
+    ['une erreur sans champ', () => new ApiError(429, 'Trop de tentatives.', {}), 'Trop de tentatives.'],
+    ['une erreur sur un champ caché', () => new ApiError(422, 'Invalid', { answer: ['Déjà répondu.'] }), 'Déjà répondu.'],
+  ])('défile jusqu’au message, que la barre du bouton cacherait : %s', async (_case, error, text) => {
+    const footer = { set: jest.fn(), reveal: jest.fn() };
+    mockFooter = footer;
+    const definition = { ...register, steps: [], fields: [field({ name: 'answer', type: 'hidden', default: 'accept' }), field({ name: 'name', type: 'text' })], submit: { label: 'Envoyer', inline: true } };
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <DynamicForm definition={definition} onSubmit={jest.fn().mockRejectedValue(error())} />
+      </I18nContext.Provider>,
+    );
+    await fireEvent.press(screen.getByTestId('form-submit'));
+
+    const message = await screen.findByTestId('form-message');
+    if (text !== null) {
+      expect(message).toHaveTextContent(text);
+    }
+    await waitFor(() => expect(footer.reveal).toHaveBeenCalledTimes(1));
+    expect(footer.reveal.mock.calls[0][0]).not.toBeNull();
     mockFooter = null;
   });
 

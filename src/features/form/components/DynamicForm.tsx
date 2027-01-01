@@ -217,6 +217,7 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
   const fieldViews = useRef<Record<string, RevealTarget | null>>({});
   // La dernière version de `submit` (elle lit l'état courant), pour le bouton de la barre.
   const submitRef = useRef<() => Promise<void>>(async () => undefined);
+  const messageView = useRef<RevealTarget>(null);
   const [revealError, setRevealError] = useState(0);
   const busy = submitting || uploading;
   // Une étape peut servir le libellé de son bouton (« Prendre ce pack ») ; sinon « Suivant ».
@@ -261,15 +262,14 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
     }
   }, [layout, step]);
 
-  // Un envoi refusé : jusqu'au premier champ en erreur, dans l'ordre d'affichage.
+  // Un envoi refusé : jusqu'au premier champ en erreur, dans l'ordre d'affichage ; sans champ, jusqu'au message, écrit sous
+  // les champs et donc derrière la barre du bouton dans un formulaire long (décision web 2027-01-01-message-d-erreur-visible).
   useEffect(() => {
     if (revealError === 0 || layout === null) {
       return;
     }
-    const first = visibleFields.find((field) => errorOf(field) !== undefined);
-    if (first) {
-      layout.reveal(fieldViews.current[first.name] ?? null);
-    }
+    const first = visibleFields.find((field) => field.type !== 'hidden' && errorOf(field) !== undefined);
+    layout.reveal(first ? (fieldViews.current[first.name] ?? null) : messageView.current);
     // Seulement après un envoi refusé, pas à chaque frappe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealError]);
@@ -298,17 +298,18 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       }
     } catch (error) {
       if (error instanceof ApiError) {
-        const fieldNames = namesOf(visibleFields);
+        // Un champ caché n'affiche pas son erreur : elle se lit en message.
+        const fieldNames = namesOf(visibleFields.filter((field) => field.type !== 'hidden'));
         setErrors(error.errors);
         // Erreur qui ne vise aucun champ affiché (trop d'essais, champ ajouté par l'app…) : message général.
         const onFields = Object.keys(error.errors).some((key) => fieldNames.includes(key.split('.')[0]));
         setMessage(onFields ? null : (Object.values(error.errors)[0]?.[0] ?? error.message));
-        setRevealError((count) => count + 1);
       } else if (error instanceof NetworkError) {
         setMessage(t('offline.message'));
       } else {
         setMessage(t('error.unknown'));
       }
+      setRevealError((count) => count + 1);
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -432,9 +433,11 @@ export function DynamicForm({ definition, onSubmit, hideTitle = false, onReload,
       ))}
 
       {message && (
-        <ThemedText type="small" style={styles.message} accessibilityRole="alert" testID="form-message">
-          {message}
-        </ThemedText>
+        <View ref={messageView} collapsable={false}>
+          <ThemedText type="small" style={styles.message} accessibilityRole="alert" testID="form-message">
+            {message}
+          </ThemedText>
+        </View>
       )}
 
       {/* Sans barre fixe : le bouton sous les champs (aucun si l'envoi est caché). */}
