@@ -1685,6 +1685,15 @@ describe('ProfileListScreen (toute liste du profil, sans la connaître d’avanc
       expect(screen.getByTestId('profile-list-quote-1').props.numberOfLines).toBeUndefined();
     });
 
+    it('la réponse servie sous un avis ; sans réponse, rien (contrat web 2026-12-29-repondre-publiquement-a-un-avis)', async () => {
+      const review = { title: 'Paul', quote: 'Bruyant.', quote_full: true, rating: { average: 2, count: 1 }, layout: 'review' as const };
+      mockList = list([item('1', { ...review, reply: { title: "Réponse de l'annonceur · 3 janv. 2027", text: 'Les travaux sont finis.' } }), item('2', review)]);
+      await renderScreen();
+
+      expect(screen.getByTestId('profile-list-reply-1')).toHaveTextContent("Réponse de l'annonceur · 3 janv. 2027Les travaux sont finis.");
+      expect(screen.queryByTestId('profile-list-reply-2')).toBeNull();
+    });
+
     it('un avis avec sa ligne mise en avant : sous le titre, avant la note (décision web 2026-12-10-vos-avis-carte)', async () => {
       mockList = list([item('1', { title: 'Studio', subtitle: null, highlight: 'Séjour du 10 oct. au 13 oct.', detail: '10 déc. 2026', quote: 'Parfait.', rating: { average: 5, count: 1 }, layout: 'review', framed: true })]);
       await renderScreen();

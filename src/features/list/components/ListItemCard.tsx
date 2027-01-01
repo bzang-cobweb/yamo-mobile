@@ -8,6 +8,7 @@ import { profileSubmission } from '@/features/auth/services/ProfileFormService';
 import { ERROR_COLOR } from '@/features/form/components/FieldShell';
 import { ActionIcon, deleteAction, useServedAction } from '@/shared/components/ActionIcon';
 import { CARD_BODY, CARD_COMPACT_BODY, CARD_COMPACT_STARS, CARD_COMPACT_TEXT, CARD_GAP, CARD_PADDING } from '@/shared/components/List';
+import { ReviewReply } from '@/shared/components/ReviewReply';
 import { Stars } from '@/shared/components/Stars';
 import { StatusTag, TONE_COLORS } from '@/shared/components/StatusTag';
 import { DropdownMenu } from '@/shared/components/DropdownMenu';
@@ -244,6 +245,7 @@ export function ListItemCard({ item, menu = false, open = false, onMenuChange, o
                   {item.quote}
                 </ThemedText>
               )}
+              {item.reply && <ReviewReply reply={item.reply} testID={`${prefix}-reply-${item.id}`} />}
             </View>
     );
   // La date de la dernière notification, après le message, alignée à droite (décision 2026-11-22-demandes-date-apres-message) ;

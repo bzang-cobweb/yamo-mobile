@@ -22,6 +22,16 @@ describe('FormReview (un avis à lire dans un formulaire servi, décision web 20
     expect(StyleSheet.flatten(screen.getByTestId('form-review-text').props.style)).toMatchObject({ fontStyle: 'italic' });
   });
 
+  it('la réponse servie sous le texte, en entier (contrat web 2026-12-29-repondre-publiquement-a-un-avis)', async () => {
+    await render(
+      <I18nContext.Provider value={TEST_I18N}>
+        <FormReview review={{ rating: 2, text: 'Bruyant.', reply: { title: "Réponse de l'annonceur · 3 janv. 2027", text: 'Les travaux sont finis.' } }} />
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByTestId('form-review-reply')).toHaveTextContent("Réponse de l'annonceur · 3 janv. 2027Les travaux sont finis.");
+  });
+
   it('sans texte ni date : seulement les étoiles et la note', async () => {
     await render(
       <I18nContext.Provider value={TEST_I18N}>

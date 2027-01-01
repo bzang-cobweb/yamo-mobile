@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useI18n } from '@/shared/i18n/I18nContext';
+import { ReviewReply } from '@/shared/components/ReviewReply';
 import { Stars } from '@/shared/components/Stars';
 import { ThemedText } from '@/shared/theme/components/themed-text';
 import { useTheme } from '@/shared/theme/hooks/use-theme';
@@ -36,6 +37,7 @@ export function FormReview({ review }: { review: Review }) {
           {review.text}
         </ThemedText>
       ) : null}
+      {review.reply ? <ReviewReply reply={review.reply} testID="form-review-reply" /> : null}
     </View>
   );
 }

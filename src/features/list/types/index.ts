@@ -1,5 +1,6 @@
 import type { ServedBarAction } from '@/shared/components/BarAction';
 import type { FormFieldDefinition, FormSubmit } from '@/features/form/types';
+import type { ReviewReplyData } from '@/shared/components/ReviewReply';
 import type { Views } from '@/shared/components/ViewsCount';
 import type { SeenTarget } from '@/shared/seen/SeenTracker';
 
@@ -130,6 +131,8 @@ export type ListItem = {
   quote?: string | null;
   /** La citation en entier plutôt que sur une ligne (les avis, décision web 2026-12-29-avis-en-entier) ; absent : une ligne. */
   quote_full?: boolean;
+  /** La réponse à l'avis cité, dessous, en entier (contrat web 2026-12-29-repondre-publiquement-a-un-avis) ; absent : aucune. */
+  reply?: ReviewReplyData | null;
   /**
    * Cœur de favori sur la photo (décision 2026-11-19-contrat-vedette-favoris) : plein si
    * `active` ; PUT sur `endpoint` ajoute, DELETE retire ; `null` (ou absent) : pas de cœur.

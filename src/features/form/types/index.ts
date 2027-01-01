@@ -3,6 +3,8 @@
  * `FormResource` du contrat `openapi.json`). L'app l'affiche, sans rien décider.
  */
 
+import type { ReviewReplyData } from '@/shared/components/ReviewReply';
+
 export type FieldType =
   | 'text'
   | 'hidden'
@@ -230,7 +232,8 @@ export type FormTarget = { name: string; params: Record<string, string | number 
 export type FormAvatar = { name: string; initials: string; photo: string | null; online: boolean; subtitle?: string | null; shape?: 'round' | 'rounded' | 'square' };
 
 /** Un avis à lire : la note (sur 5), la date formatée par le serveur, le texte. */
-export type FormReview = { rating: number; date?: string | null; text?: string | null };
+/** Un avis à lire ; `reply`, la réponse dessous (contrat web 2026-12-29-repondre-publiquement-a-un-avis). */
+export type FormReview = { rating: number; date?: string | null; text?: string | null; reply?: ReviewReplyData | null };
 
 export type FormAction = {
   type: 'link' | 'button';
